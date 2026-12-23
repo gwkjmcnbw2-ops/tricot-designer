@@ -19,7 +19,7 @@ header h1{font-size:20px;margin:0 0 4px}header p{font-size:12px;margin:0;opacity
 main{max-width:760px;margin:auto;padding:14px 12px calc(30px + env(safe-area-inset-bottom))}
 .card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 7px #102b3c0a}
 h2{font-size:15px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
-.barrow{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:center;margin:10px 0}
+.barrow{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;align-items:start;margin:12px 0}.barfields{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}.barfields input{display:block;width:100%;margin:0}.barfields label{margin:2px 0 0}.gb{font-weight:750;font-size:14px;padding-top:11px;line-height:1.2}
 .gb{font-weight:750;font-size:14px}.gb1{color:var(--blue)}.gb2{color:var(--red)}.gb3{color:var(--green)}.gb4{color:var(--purple)}
 label{display:block;font-size:12px;color:#53616c;margin:9px 0 5px}
 input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;border:1px solid #cbd5dc;border-radius:9px;padding:11px 10px;background:white;color:#17232d;font-size:16px;min-width:0}
@@ -37,7 +37,7 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .guidebar small{font-weight:400;margin-left:8px;opacity:.9}
 .status{font-size:12px;color:#a33;margin-top:8px;min-height:16px}.saved-row{display:flex;gap:8px;align-items:center}.saved-row select{flex:1}
 footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
-@media(min-width:600px){main{padding-top:20px}.barrow{grid-template-columns:56px 1fr}}
+@media(min-width:600px){main{padding-top:20px}.barrow{grid-template-columns:60px minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -65,7 +65,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <h2>③ 糸道描画</h2>
 <div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図"></svg></div>
 <div class="legend" id="legend"></div>
-<p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース0は最下段です。</p>
+<p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。</p>
 </section>
 <section class="card">
 <h2>④ 対応するガイドバー</h2>
@@ -78,8 +78,8 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <div class="actions"><button class="primary" id="saveBtn">現在の設定を保存</button></div>
 <label for="savedList">保存済みデータ</label>
 <div class="saved-row"><select id="savedList"><option value="">保存データを選択</option></select><button class="secondary" id="loadBtn">呼び出す</button></div>
-<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="exportBtn">図を画像保存</button></div>
-<p class="hint">保存データはこの端末のブラウザ内に保存されます。同じ端末・同じブラウザで呼び出せます。</p>
+<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><button class="secondary" id="exportBtn">図を画像保存</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
+<p class="hint">保存データは端末内に保存されます。JSONバックアップを別途保存しておくと、端末変更やデータ消去後にも復元できます。</p>
 </section>
 <footer>Tricot Designer · 試作版</footer>
 </main>
@@ -89,7 +89,7 @@ const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','','
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function renderInputs(){
- $('barInputs').innerHTML=state.orgs.map((v,i)=>`<div class="barrow"><div class="gb gb${i+1}">GB${i+1}</div><div><input type="text" data-org="${i}" value="${escapeHtml(v)}" placeholder="組織例：1-0/1-2"><label>線の配置指定</label><input type="text" data-pattern="${i}" value="${escapeHtml(state.patterns[i])}" placeholder="空欄＝非表示 / ○FS＝全幅"></div></div>`).join('');
+ $('barInputs').innerHTML=state.orgs.map((v,i)=>`<div class="barrow"><div class="gb gb${i+1}">GB${i+1}</div><div class="barfields"><input type="text" data-org="${i}" value="${escapeHtml(v)}" placeholder="組織例：1-0/1-2"><label>線の配置指定</label><input type="text" data-pattern="${i}" value="${escapeHtml(state.patterns[i])}" placeholder="空欄＝非表示 / ○FS＝全幅"></div></div>`).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-pattern]').forEach(el=>el.addEventListener('input',e=>{state.patterns[+e.target.dataset.pattern]=e.target.value;draw()}));
 }
@@ -129,20 +129,20 @@ function draw(){
  }
  if(!Number.isFinite(courses)||courses<1||courses>60)err='コース数は1〜60で指定してください。';
  $('status').textContent=err;
- const W=360,H=330,L=48,R=344,T=30,B=288, sx=n=>R-(n/max)*(R-L), y=c=>B-(B-T)*c/courses;
+ const W=360,H=330,L=48,R=344,T=30,B=288, sx=n=>R-(n/max)*(R-L), y=row=>B-(B-T)*row/Math.max(1,courses-1);
  let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
  for(let n=0;n<=max;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#aebbc4" stroke-width="1"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
- for(let c=0;c<=courses;c++){svg+=`<line x1="${L}" y1="${y(c)}" x2="${R}" y2="${y(c)}" stroke="#dce4e9" stroke-width="1"/><text x="37" y="${y(c)+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
+ for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#dce4e9" stroke-width="1"/><text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
  if(!err){
-  for(const i of active){
+  for(const i of [...active].sort((a,b)=>b-a)){
    const org=parsed[i],pat=pats[i];if(pat.hidden||!org||!org.length)continue;
    for(const off of pat.offsets){
     let segment=[];
     const flush=()=>{if(segment.length>1)svg+=`<polyline points="${segment.join(' ')}" fill="none" stroke="${COLORS[i]}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;segment=[];};
-    for(let c=0;c<=courses;c++){
-     const p=org[c%org.length],a=p[0]+off,b=p[1]+off;
+    for(let c=1;c<=courses;c++){
+     const p=org[(c-1)%org.length],a=p[0]+off,b=p[1]+off;
      if(a>max||b>max){flush();continue;}
-     segment.push(`${(sx(a)+sx(b))/2},${y(c)}`);
+     segment.push(`${(sx(a)+sx(b))/2},${y(c-1)}`);
     }flush();
    }
   }
@@ -157,13 +157,23 @@ $('maxNeedle').addEventListener('change',e=>{state.maxNeedle=+e.target.value;dra
 $('courses').addEventListener('input',e=>{state.courses=+e.target.value;draw()});
 $('drawBtn').addEventListener('click',draw);
 $('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;setView('all');renderInputs();draw();});
-function getSaved(){try{return JSON.parse(localStorage.getItem('tricotDesignerSaved')||'{}')}catch{return {}}}
-function refreshSaved(){const saved=getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
-$('saveBtn').addEventListener('click',()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns]};localStorage.setItem('tricotDesignerSaved',JSON.stringify(saved));refreshSaved();$('savedList').value=name;$('status').textContent=`「${name}」を保存しました。`;});
-$('loadBtn').addEventListener('click',()=>{const name=$('savedList').value,saved=getSaved();if(!name||!saved[name])return;state={...saved[name]};$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;setView(state.view);renderInputs();draw();});
-$('deleteBtn').addEventListener('click',()=>{const name=$('savedList').value;if(!name)return;const saved=getSaved();delete saved[name];localStorage.setItem('tricotDesignerSaved',JSON.stringify(saved));refreshSaved();});
+const DB_NAME='TricotDesignerDB',DB_STORE='saved';
+function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
+async function writeDB(data){const db=await openSavedDB();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(data,'all');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('IndexedDB write aborted'));});}
+function getSavedFallback(){try{return JSON.parse(localStorage.getItem('tricotDesignerSaved')||'{}')}catch{return {};}}
+async function getSaved(){try{const data=await readDB();if(Object.keys(data).length)return data;}catch(e){}return getSavedFallback();}
+async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.stringify(data));try{await writeDB(data);return true;}catch(e){return false;}}
+async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
+async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
+$('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name]};$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;setView(state.view);renderInputs();draw();});
+$('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
+$('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
+$('restoreBtn').addEventListener('click',()=>$('backupFile').click());
+$('backupFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||typeof imported!=='object'||Array.isArray(imported))throw new Error('invalid');const current=await getSaved();await storeSaved({...current,...imported});await refreshSaved();$('status').textContent='バックアップを復元しました。';}catch(err){$('status').textContent='バックアップファイルを読み込めません。JSON形式を確認してください。';}e.target.value='';});
 $('exportBtn').addEventListener('click',()=>{const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');const source=new XMLSerializer().serializeToString(svg);const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-diagram.svg';a.click();URL.revokeObjectURL(url);});
-renderInputs();refreshSaved();draw();
+renderInputs();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
