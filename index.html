@@ -85,13 +85,21 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 </main>
 <script>
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],view:'all',maxNeedle:12,courses:8};
+const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],view:'all',maxNeedle:12,courses:8};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function renderInputs(){
- $('barInputs').innerHTML=state.orgs.map((v,i)=>`<div class="barrow"><div class="gb gb${i+1}">GB${i+1}</div><div class="barfields"><input type="text" data-org="${i}" value="${escapeHtml(v)}" placeholder="組織例：1-0/1-2"><label>線の配置指定</label><input type="text" data-pattern="${i}" value="${escapeHtml(state.patterns[i])}" placeholder="空欄＝非表示 / ○FS＝全幅"></div></div>`).join('');
+ $('barInputs').innerHTML=state.orgs.map((v,i)=>
+ '<div class="barrow"><div class="gb gb'+(i+1)+'">GB'+(i+1)+'</div><div class="barfields">'+
+ '<input type="text" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
+ '<label>線の配置指定</label><input type="text" data-pattern="'+i+'" value="'+escapeHtml(state.patterns[i])+'" placeholder="空欄＝非表示 / ○FS＝全幅">'+
+ '<div class="grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
+ '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div></div></div>'
+ ).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-pattern]').forEach(el=>el.addEventListener('input',e=>{state.patterns[+e.target.dataset.pattern]=e.target.value;draw()}));
+ document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;draw()}));
+ document.querySelectorAll('[data-yarn]').forEach(el=>el.addEventListener('change',e=>{state.yarnTypes[+e.target.dataset.yarn]=e.target.value;draw()}));
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseOrg(s){
