@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tricot Designer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Tricot Designer</title>
+<style>
+:root{color-scheme:light;--navy:#173b57;--bg:#f3f6f8;--line:#d9e1e7;--muted:#657582;--blue:#1685d5;--red:#db5555;--green:#26945a;--purple:#8957bd}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#17232d}
+header{background:var(--navy);color:white;padding:17px 16px 15px;padding-top:calc(17px + env(safe-area-inset-top))}
+header h1{font-size:20px;margin:0 0 4px}header p{font-size:12px;margin:0;opacity:.8}
+main{max-width:760px;margin:auto;padding:14px 12px calc(30px + env(safe-area-inset-bottom))}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 7px #102b3c0a}
+h2{font-size:15px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.barrow{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:center;margin:10px 0}
+.gb{font-weight:750;font-size:14px}.gb1{color:var(--blue)}.gb2{color:var(--red)}.gb3{color:var(--green)}.gb4{color:var(--purple)}
+label{display:block;font-size:12px;color:#53616c;margin:9px 0 5px}
+input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;border:1px solid #cbd5dc;border-radius:9px;padding:11px 10px;background:white;color:#17232d;font-size:16px;min-width:0}
+input:focus,select:focus{outline:2px solid #9acdf0;border-color:#4b9dd5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.segment{display:flex;gap:6px;flex-wrap:wrap}.segment button{border:1px solid #cbd5dc;background:#fff;border-radius:9px;padding:9px 11px;font-size:13px;color:#263744}.segment button.active{background:var(--navy);color:white;border-color:var(--navy)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button.primary{background:var(--navy);color:white;border:0;border-radius:10px;padding:11px 14px;font-weight:650}
+button.secondary{background:white;border:1px solid #cbd5dc;border-radius:10px;padding:10px 12px;color:#263744}
+button.danger{color:#a13a3a}
+#diagramWrap{overflow:hidden;border-radius:10px;background:#fbfcfd;border:1px solid #e5ebef}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 0}.legend span{font-size:12px;display:flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.guidebars{display:flex;flex-direction:column;gap:7px}.guidebar{height:35px;border-radius:8px;display:flex;align-items:center;padding:0 10px;color:white;font-size:13px;font-weight:700}
+.guidebar small{font-weight:400;margin-left:8px;opacity:.9}
+.status{font-size:12px;color:#a33;margin-top:8px;min-height:16px}.saved-row{display:flex;gap:8px;align-items:center}.saved-row select{flex:1}
+footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
+@media(min-width:600px){main{padding-top:20px}.barrow{grid-template-columns:56px 1fr}}
+</style>
+</head>
+<body>
+<header><h1>Tricot Designer</h1><p>トリコット編成・糸道設計ツール</p></header>
+<main>
+<section class="card">
+<h2>① 組織・配置設定</h2>
+<div id="barInputs"></div>
+<p class="hint">組織は 1-0/1-2 の形式。配置指定は ○FS（全幅）、○4×2（4本配置・2本空けて繰り返し）。配置欄が空欄のGBは表示しません。</p>
+</section>
+<section class="card">
+<h2>② 表示設定</h2>
+<label>表示するバー</label>
+<div class="segment" id="viewChoices">
+<button data-view="all" class="active">全バー</button><button data-view="0">GB1</button><button data-view="1">GB2</button><button data-view="2">GB3</button><button data-view="3">GB4</button>
+</div>
+<div class="grid">
+<div><label for="maxNeedle">針位置の最大値</label><select id="maxNeedle"><option>4</option><option>6</option><option>8</option><option>10</option><option selected>12</option><option>16</option><option>20</option><option>24</option><option>32</option></select></div>
+<div><label for="courses">コース数</label><input id="courses" type="number" min="1" max="60" value="8"></div>
+</div>
+<div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
+<div class="status" id="status" role="status"></div>
+</section>
+<section class="card">
+<h2>③ 糸道描画</h2>
+<div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図"></svg></div>
+<div class="legend" id="legend"></div>
+<p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース0は最下段です。</p>
+</section>
+<section class="card">
+<h2>④ 対応するガイドバー</h2>
+<div class="guidebars" id="guidebars"></div>
+<p class="hint">糸道の色と対応するGBの色を統一しています。</p>
+</section>
+<section class="card">
+<h2>⑤ 組織データの保存・呼び出し</h2>
+<label for="saveName">保存名</label><input id="saveName" type="text" placeholder="例：試作A・4バー">
+<div class="actions"><button class="primary" id="saveBtn">現在の設定を保存</button></div>
+<label for="savedList">保存済みデータ</label>
+<div class="saved-row"><select id="savedList"><option value="">保存データを選択</option></select><button class="secondary" id="loadBtn">呼び出す</button></div>
+<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="exportBtn">図を画像保存</button></div>
+<p class="hint">保存データはこの端末のブラウザ内に保存されます。同じ端末・同じブラウザで呼び出せます。</p>
+</section>
+<footer>Tricot Designer · 試作版</footer>
+</main>
+<script>
+const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
+const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],view:'all',maxNeedle:12,courses:8};
+let state=structuredClone(DEFAULT);
+const $=id=>document.getElementById(id);
+function renderInputs(){
+ $('barInputs').innerHTML=state.orgs.map((v,i)=>`<div class="barrow"><div class="gb gb${i+1}">GB${i+1}</div><div><input type="text" data-org="${i}" value="${escapeHtml(v)}" placeholder="組織例：1-0/1-2"><label>線の配置指定</label><input type="text" data-pattern="${i}" value="${escapeHtml(state.patterns[i])}" placeholder="空欄＝非表示 / ○FS＝全幅"></div></div>`).join('');
+ document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
+ document.querySelectorAll('[data-pattern]').forEach(el=>el.addEventListener('input',e=>{state.patterns[+e.target.dataset.pattern]=e.target.value;draw()}));
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function parseOrg(s){
+ if(!s.trim())return [];
+ const parts=s.trim().replace(/\s/g,'').split('/');
+ const out=[];
+ for(const part of parts){const m=part.match(/^(\d+)-(\d+)$/);if(!m)return null;out.push([+m[1],+m[2]]);}
+ return out;
+}
+function parsePattern(s,max){
+ const v=s.trim().replace(/\s/g,'');
+ if(!v)return {hidden:true,offsets:[]};
+ if(v==='○FS')return {hidden:false,offsets:Array.from({length:max},(_,i)=>i)};
+ const re=/([○×])(\d+)/g;let m,last=0,pos=0,offsets=[];
+ while((m=re.exec(v))!==null){
+  if(m.index!==last)return null;
+  const count=+m[2];if(count<1)return null;
+  if(m[1]==='○')for(let j=0;j<count;j++)offsets.push(pos+j);
+  pos+=count;last=re.lastIndex;
+ }
+ if(last!==v.length||!last)return null;
+ const repeated=[];
+ for(let start=0;start<max;start+=pos){for(const off of offsets)if(start+off<max)repeated.push(start+off);}
+ return {hidden:false,offsets:repeated};
+}
+function draw(){
+ const max=+state.maxNeedle,courses=+state.courses;
+ const active=state.view==='all'?[0,1,2,3]:[+state.view];
+ const parsed=state.orgs.map(parseOrg),pats=state.patterns.map(s=>parsePattern(s,max));
+ let err='';
+ for(const i of active){
+  if(!pats[i])err=`GB${i+1}：配置指定を確認してください（例：○FS、○4×2）。`;
+  else if(parsed[i]===null)err=`GB${i+1}：組織は 1-0/1-2 の形式で入力してください。`;
+  else if(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max))err=`GB${i+1}：針位置の最大値を超えています。`;
+ }
+ if(!Number.isFinite(courses)||courses<1||courses>60)err='コース数は1〜60で指定してください。';
+ $('status').textContent=err;
+ const W=360,H=330,L=48,R=344,T=30,B=288, sx=n=>R-(n/max)*(R-L), y=c=>B-(B-T)*c/courses;
+ let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
+ for(let n=0;n<=max;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#aebbc4" stroke-width="1"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
+ for(let c=0;c<=courses;c++){svg+=`<line x1="${L}" y1="${y(c)}" x2="${R}" y2="${y(c)}" stroke="#dce4e9" stroke-width="1"/><text x="37" y="${y(c)+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
+ if(!err){
+  for(const i of active){
+   const org=parsed[i],pat=pats[i];if(pat.hidden||!org||!org.length)continue;
+   for(const off of pat.offsets){
+    let segment=[];
+    const flush=()=>{if(segment.length>1)svg+=`<polyline points="${segment.join(' ')}" fill="none" stroke="${COLORS[i]}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;segment=[];};
+    for(let c=0;c<=courses;c++){
+     const p=org[c%org.length],a=p[0]+off,b=p[1]+off;
+     if(a>max||b>max){flush();continue;}
+     segment.push(`${(sx(a)+sx(b))/2},${y(c)}`);
+    }flush();
+   }
+  }
+ }
+ $('diagram').innerHTML=svg;
+ $('legend').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<span><i class="dot" style="background:${COLORS[i]}"></i>GB${i+1}</span>`).join('');
+ $('guidebars').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<div class="guidebar" style="background:${COLORS[i]}">GB${i+1}<small>${escapeHtml(state.patterns[i])}</small></div>`).join('')||'<p class="hint">表示するガイドバーはありません。</p>';
+}
+function setView(v){state.view=v;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));draw();}
+$('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
+$('maxNeedle').addEventListener('change',e=>{state.maxNeedle=+e.target.value;draw()});
+$('courses').addEventListener('input',e=>{state.courses=+e.target.value;draw()});
+$('drawBtn').addEventListener('click',draw);
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;setView('all');renderInputs();draw();});
+function getSaved(){try{return JSON.parse(localStorage.getItem('tricotDesignerSaved')||'{}')}catch{return {}}}
+function refreshSaved(){const saved=getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
+$('saveBtn').addEventListener('click',()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns]};localStorage.setItem('tricotDesignerSaved',JSON.stringify(saved));refreshSaved();$('savedList').value=name;$('status').textContent=`「${name}」を保存しました。`;});
+$('loadBtn').addEventListener('click',()=>{const name=$('savedList').value,saved=getSaved();if(!name||!saved[name])return;state={...saved[name]};$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;setView(state.view);renderInputs();draw();});
+$('deleteBtn').addEventListener('click',()=>{const name=$('savedList').value;if(!name)return;const saved=getSaved();delete saved[name];localStorage.setItem('tricotDesignerSaved',JSON.stringify(saved));refreshSaved();});
+$('exportBtn').addEventListener('click',()=>{const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');const source=new XMLSerializer().serializeToString(svg);const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-diagram.svg';a.click();URL.revokeObjectURL(url);});
+renderInputs();refreshSaved();draw();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
