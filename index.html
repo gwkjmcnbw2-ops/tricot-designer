@@ -55,14 +55,10 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <button data-view="all" class="active">全バー</button><button data-view="0">GB1</button><button data-view="1">GB2</button><button data-view="2">GB3</button><button data-view="3">GB4</button>
 </div>
 <div class="grid">
-<div><label for="maxNeedle">針位置の最大値</label><select id="maxNeedle"><option>4</option><option>6</option><option>8</option><option>10</option><option selected>12</option><option>16</option><option>20</option><option>24</option><option>32</option></select></div>
-<div><label for="courses">コース数</label><input id="courses" type="number" min="1" max="60" value="8"></div>
-</div>
-<div class="grid">
 <div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" type="number" min="1" max="300" step="0.1" value="38"></div>
 <div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div>
 </div>
-<p class="hint">W・Cは1インチあたりの本数。密度比に合わせて糸道図の縦横比を自動調整します。</p>
+<p class="hint">W・Cは1インチあたりの本数です。入力値から針数・コース数を自動設定し、1インチ相当の範囲を表示します。</p>
 <div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
 <div class="status" id="status" role="status"></div>
 </section>
@@ -70,7 +66,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <h2>③ 糸道描画</h2>
 <div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図"></svg></div>
 <div class="legend" id="legend"></div>
-<p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。</p>
+<p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。表示範囲はWPI・CPIから自動設定されます。</p>
 </section>
 <section class="card">
 <h2>④ 対応するガイドバー</h2>
@@ -90,7 +86,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 </main>
 <script>
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],view:'all',maxNeedle:12,courses:8,wDensity:38,cDensity:70};
+const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],view:'all',wDensity:38,cDensity:70};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function renderInputs(){
@@ -131,7 +127,8 @@ function parsePattern(s,max){
  return {hidden:false,offsets:repeated};
 }
 function draw(){
- const max=+state.maxNeedle,courses=+state.courses,wDensity=+state.wDensity,cDensity=+state.cDensity;
+ const wDensity=+state.wDensity,cDensity=+state.cDensity;
+ const needleCount=Math.max(1,Math.round(Number.isFinite(wDensity)&&wDensity>0?wDensity:38)),max=needleCount-1,courses=Math.max(1,Math.round(Number.isFinite(cDensity)&&cDensity>0?cDensity:70));
  const active=state.view==='all'?[0,1,2,3]:[+state.view];
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map(s=>parsePattern(s,max));
  let err='';
@@ -140,12 +137,11 @@ function draw(){
   else if(parsed[i]===null)err=`GB${i+1}：組織は 1-0/1-2 の形式で入力してください。`;
   else if(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max))err=`GB${i+1}：針位置の最大値を超えています。`;
  }
- if(!Number.isFinite(courses)||courses<1||courses>60)err='コース数は1〜60で指定してください。';
  if(!Number.isFinite(wDensity)||wDensity<=0||wDensity>300)err='ウェル密度Wは1〜300 WPIで指定してください。';
  if(!Number.isFinite(cDensity)||cDensity<=0||cDensity>300)err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
- const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70,safeCourses=Number.isFinite(courses)&&courses>0?courses:8;
- const W=360,L=48,R=344,T=30,xPitch=(R-L)/max,yPitch=xPitch*safeW/safeC,B=T+Math.max(0,safeCourses-1)*yPitch,H=Math.max(150,B+42),sx=n=>R-(n/max)*(R-L),y=row=>B-row*yPitch;
+ const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
+ const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch*safeW/safeC,B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  $('diagram').setAttribute('viewBox',`0 0 ${W} ${H}`);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
  const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(1,Math.min(8,2.3*Math.sqrt(d/75))):2.3;};
@@ -237,7 +233,7 @@ function draw(){
   return out;
  };
  let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
- for(let n=0;n<=max;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#aebbc4" stroke-width="1"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
+ for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#aebbc4" stroke-width="1"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
  for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#dce4e9" stroke-width="1"/><text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
  if(!err){
   for(const i of [...active].sort((a,b)=>b-a)){
@@ -259,12 +255,10 @@ function draw(){
 }
 function setView(v){state.view=v;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));draw();}
 $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
-$('maxNeedle').addEventListener('change',e=>{state.maxNeedle=+e.target.value;draw()});
-$('courses').addEventListener('input',e=>{state.courses=+e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView('all');renderInputs();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView('all');renderInputs();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
@@ -275,7 +269,7 @@ async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView(state.view);renderInputs();draw();});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView(state.view);renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
