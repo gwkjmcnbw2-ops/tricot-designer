@@ -137,11 +137,11 @@ function draw(){
   else if(parsed[i]===null)err=`GB${i+1}：組織は 1-0/1-2 の形式で入力してください。`;
   else if(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max))err=`GB${i+1}：針位置の最大値を超えています。`;
  }
- if(!Number.isFinite(wDensity)||wDensity<=0||wDensity>300)err='ウェル密度Wは1〜300 WPIで指定してください。';
- if(!Number.isFinite(cDensity)||cDensity<=0||cDensity>300)err='コース密度Cは1〜300 CPIで指定してください。';
+ if(!Number.isFinite(wDensity)||wDensity<1||wDensity>300)err='ウェル密度Wは1〜300 WPIで指定してください。';
+ if(!Number.isFinite(cDensity)||cDensity<1||cDensity>300)err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
  const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
- const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch*safeW/safeC,B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
+ const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch*needleCount/courses,B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  $('diagram').setAttribute('viewBox',`0 0 ${W} ${H}`);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
  const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(1,Math.min(8,2.3*Math.sqrt(d/75))):2.3;};
