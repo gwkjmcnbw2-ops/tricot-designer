@@ -95,7 +95,7 @@ function renderInputs(){
  '<input type="text" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
  '<label>線の配置指定</label><input type="text" data-pattern="'+i+'" value="'+escapeHtml(state.patterns[i])+'" placeholder="空欄＝非表示 / ○FS＝全幅">'+
  '<div class="grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
- '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div></div></div>'
+ '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div></div></div>'
  ).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-pattern]').forEach(el=>el.addEventListener('input',e=>{state.patterns[+e.target.dataset.pattern]=e.target.value;draw()}));
@@ -186,6 +186,9 @@ function draw(){
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
    out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  }else if(type==='PU'){
+   // PU：モノフィラと同じ単線形状で、半透明の樹脂糸として表示
+   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-opacity=".46" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='SPUN'){
    // スパン：芯糸に密度の高い長短の毛羽を加える
    out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -202,7 +205,7 @@ function draw(){
    }
   }
   // モノフィラ以外：繊維が束になって見えるよう、斜めの巻き筋と細い縦筋を追加
-  if(type!=='MONO'){
+  if(type==='FDY'||type==='DTY'||type==='SPUN'){
    const xy=pts.map(p=>p.split(',').map(Number));
    for(let j=0;j<xy.length-1;j++){
     const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
