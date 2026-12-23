@@ -160,17 +160,16 @@ function draw(){
   if(!basePath)return '';
   let out='';
   if(type==='FDY'){
-   // FDY：複数本のフィラメントを束ね、まとまりと各糸条の分離を両立
-   const strandWidth=Math.max(.42,w*.19),gap=Math.max(.8,w*.34);
+   // FDY：単線ではなく、間隔を空けた複数フィラメントの束として明確に描く
+   const strandWidth=Math.max(.48,w*.22),gap=Math.max(1.35,w*.62);
    [-2,-1,0,1,2].forEach(n=>{
     const d=offsetPath(pts,n*gap);
-    const opacity=n===0?'.98':(Math.abs(n)===1?'.78':'.58');
-    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+opacity+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+(n===0?'.98':'.82')+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
    });
-   // 束の外周を淡くまとめ、単線のモノフィラと見分けやすくする
+   // 束の両端に細い輪郭を加え、モノフィラの単線と視覚的に分離
    [-1,1].forEach(n=>{
-    const d=offsetPath(pts,n*(gap*2.65));
-    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity=".32" stroke-width="'+Math.max(.4,w*.11)+'" stroke-linecap="round"/>';
+    const d=offsetPath(pts,n*(gap*2.75));
+    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity=".28" stroke-width="'+Math.max(.4,w*.1)+'" stroke-linecap="round"/>';
    });
   }else if(type==='DTY'){
    // DTY：糸道に沿ってクリンプした波形
@@ -191,6 +190,22 @@ function draw(){
      const h=(k%3===0?Math.max(2.8,w*.95):Math.max(1.8,w*.68));
      const along=(k%2?1:-1)*Math.max(.8,w*.22);
      out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+(k%3===0?'.95':'.72')+'" stroke-width="'+Math.max(.65,w*.27)+'" stroke-linecap="round"/>';
+    }
+   }
+  }
+  // モノフィラ以外：糸の表面に斜めの細い撚り・繊維筋を追加
+  if(type!=='MONO'){
+   const xy=pts.map(p=>p.split(',').map(Number));
+   for(let j=0;j<xy.length-1;j++){
+    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
+    const count=Math.max(1,Math.floor(len/5.5));
+    for(let k=0;k<count;k++){
+     const t=(k+.5)/count,x=x1+dx*t,y=y1+dy*t;
+     const half=Math.max(.8,Math.min(1.8,w*.32));
+     const sx=dx/len,sy=dy/len;
+     const nx=-sy,ny=sx;
+     const vx=(sx+nx)*half,vy=(sy+ny)*half;
+     out+='<line x1="'+(x-vx).toFixed(2)+'" y1="'+(y-vy).toFixed(2)+'" x2="'+(x+vx).toFixed(2)+'" y2="'+(y+vy).toFixed(2)+'" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.42':'.55')+'" stroke-width="'+Math.max(.35,w*.12)+'" stroke-linecap="round"/>';
     }
    }
   }
