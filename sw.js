@@ -1,4 +1,4 @@
-const CACHE='tricot-designer-v14';
+const CACHE='tricot-designer-v15';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',event=>{
