@@ -157,7 +157,9 @@ function draw(){
  };
  const drawThread=(pts,i)=>{
   const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),color=COLORS[i];
-  const basePath=pathFor(pts,type,w),straightPath=pathFor(pts,'FDY',w);
+  // FDYの束の見かけ幅を基準に、単線系の糸も同じ繊度で同程度の視認太さに補正
+  const visualW=type==='FDY'?w:w*1.14;
+  const basePath=pathFor(pts,type,visualW),straightPath=pathFor(pts,'FDY',visualW);
   if(!basePath)return '';
   let out='';
   if(type==='FDY'){
@@ -174,11 +176,11 @@ function draw(){
    });
   }else if(type==='DTY'){
    // DTY：糸道に沿ってクリンプした波形
-   out+='<path d="'+basePath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+basePath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
    out+='<path d="'+basePath+'" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="'+Math.max(.45,w*.16)+'" stroke-linecap="round"/>';
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
-   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='SPUN'){
    // スパン：芯糸に密度の高い長短の毛羽を加える
    out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -188,9 +190,9 @@ function draw(){
     const count=Math.max(6,Math.floor(len/2.8));
     for(let k=1;k<=count;k++){
      const t=k/(count+1),x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1);
-     const h=(k%3===0?w*.42:w*.3);
-     const along=(k%2?1:-1)*Math.max(.8,w*.22);
-     out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+(k%3===0?'.95':'.72')+'" stroke-width="'+Math.max(.65,w*.27)+'" stroke-linecap="round"/>';
+     const h=(k%3===0?visualW*.42:visualW*.3);
+     const along=(k%2?1:-1)*Math.max(.8,visualW*.22);
+     out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+(k%3===0?'.95':'.72')+'" stroke-width="'+Math.max(.65,visualW*.27)+'" stroke-linecap="round"/>';
     }
    }
   }
@@ -205,21 +207,21 @@ function draw(){
     const count=Math.max(1,Math.floor(len/pitch));
     for(let k=0;k<count;k++){
      const t=(k+.5)/count,x=x1+dx*t,y=y1+dy*t;
-     const halfAlong=w*.38;
-     const halfAcross=w*.28;
+     const halfAlong=visualW*.38;
+     const halfAcross=visualW*.28;
      // 斜め筋を交互に反転させ、単なる横線ではなく撚り・繊維の巻き付きに見せる
      const direction=k%2===0?1:-1;
      const vx=sx*halfAlong+nx*halfAcross*direction;
      const vy=sy*halfAlong+ny*halfAcross*direction;
-     out+='<line x1="'+(x-vx).toFixed(2)+'" y1="'+(y-vy).toFixed(2)+'" x2="'+(x+vx).toFixed(2)+'" y2="'+(y+vy).toFixed(2)+'" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.58':'.72')+'" stroke-width="'+Math.max(.42,w*.16)+'" stroke-linecap="round"/>';
+     out+='<line x1="'+(x-vx).toFixed(2)+'" y1="'+(y-vy).toFixed(2)+'" x2="'+(x+vx).toFixed(2)+'" y2="'+(y+vy).toFixed(2)+'" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.58':'.72')+'" stroke-width="'+Math.max(.42,visualW*.16)+'" stroke-linecap="round"/>';
      // 筋の片側にごく細い影を置いて、糸表面の凹凸感を出す
      const ox=nx*direction*.38,oy=ny*direction*.38;
-     out+='<line x1="'+(x-vx+ox).toFixed(2)+'" y1="'+(y-vy+oy).toFixed(2)+'" x2="'+(x+vx+ox).toFixed(2)+'" y2="'+(y+vy+oy).toFixed(2)+'" stroke="'+color+'" stroke-opacity=".38" stroke-width="'+Math.max(.35,w*.11)+'" stroke-linecap="round"/>';
+     out+='<line x1="'+(x-vx+ox).toFixed(2)+'" y1="'+(y-vy+oy).toFixed(2)+'" x2="'+(x+vx+ox).toFixed(2)+'" y2="'+(y+vy+oy).toFixed(2)+'" stroke="'+color+'" stroke-opacity=".38" stroke-width="'+Math.max(.35,visualW*.11)+'" stroke-linecap="round"/>';
     }
     // 糸の長手方向に細い光沢筋を通し、繊維束らしい立体感を補う
     if(type==='DTY'||type==='SPUN'){
-     const d=offsetPath([xy[j].join(','),xy[j+1].join(',')],-Math.max(.45,w*.2));
-     out+='<path d="'+d+'" fill="none" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.26':'.34')+'" stroke-width="'+Math.max(.35,w*.1)+'" stroke-linecap="round"/>';
+     const d=offsetPath([xy[j].join(','),xy[j+1].join(',')],-Math.max(.45,visualW*.2));
+     out+='<path d="'+d+'" fill="none" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.26':'.34')+'" stroke-width="'+Math.max(.35,visualW*.1)+'" stroke-linecap="round"/>';
     }
    }
   }
