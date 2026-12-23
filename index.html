@@ -138,6 +138,19 @@ function draw(){
  if(!Number.isFinite(courses)||courses<1||courses>60)err='コース数は1〜60で指定してください。';
  $('status').textContent=err;
  const W=360,H=330,L=48,R=344,T=30,B=288, sx=n=>R-(n/max)*(R-L), y=row=>B-(B-T)*row/Math.max(1,courses-1);
+ const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(1,Math.min(8,2.3*Math.sqrt(d/75))):2.3;};
+ const pathFor=(pts,type,width)=>{
+  if(pts.length<2)return '';const xy=pts.map(p=>p.split(',').map(Number));
+  if(type==='DTY'){let out=[];for(let j=0;j<xy.length-1;j++){const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(8,Math.ceil(len/2.5));for(let k=(j===0?0:1);k<=steps;k++){const t=k/steps,phase=t*len*2*Math.PI/5.5,amp=Math.max(.65,width*.34),off=Math.sin(phase)*amp;out.push([x1+dx*t+nx*off,y1+dy*t+ny*off]);}}return 'M'+out.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');}
+  return 'M'+xy.map(p=>p.join(',')).join(' L');
+ };
+ const drawThread=(pts,i)=>{
+  const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),path=pathFor(pts,type,w),color=COLORS[i];if(!path)return '';let out='';
+  if(type==='MONO'){out+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+path+'" fill="none" stroke="#ffffff" stroke-opacity=".62" stroke-width="'+Math.max(.45,w*.22)+'" stroke-linecap="round"/>';}
+  else{out+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';}
+  if(type==='SPUN'){const xy=pts.map(p=>p.split(',').map(Number));for(let j=0;j<xy.length-1;j++){const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;for(let k=1;k<=4;k++){const t=k/5,x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1),h=Math.max(1.2,w*.45);out+='<line x1="'+x.toFixed(2)+'" y1="'+y.toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*.7).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*.7).toFixed(2)+'" stroke="'+color+'" stroke-width="'+Math.max(.55,w*.2)+'" stroke-linecap="round"/>';}}}
+  return out;
+ };
  let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
  for(let n=0;n<=max;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#aebbc4" stroke-width="1"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
  for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#dce4e9" stroke-width="1"/><text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
@@ -146,7 +159,7 @@ function draw(){
    const org=parsed[i],pat=pats[i];if(pat.hidden||!org||!org.length)continue;
    for(const off of pat.offsets){
     let segment=[];
-    const flush=()=>{if(segment.length>1)svg+=`<polyline points="${segment.join(' ')}" fill="none" stroke="${COLORS[i]}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;segment=[];};
+    const flush=()=>{if(segment.length>1)svg+=drawThread(segment,i);segment=[];};
     for(let c=1;c<=courses;c++){
      const p=org[(c-1)%org.length],a=p[0]+off,b=p[1]+off;
      if(a>max||b>max){flush();continue;}
@@ -175,7 +188,7 @@ async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name]};$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;setView(state.view);renderInputs();draw();});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY']};$('maxNeedle').value=state.maxNeedle;$('courses').value=state.courses;setView(state.view);renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
