@@ -27,6 +27,7 @@ input:focus,select:focus{outline:2px solid #9acdf0;border-color:#4b9dd5}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .segment{display:flex;gap:6px;flex-wrap:wrap}.segment button{border:1px solid #cbd5dc;background:#fff;border-radius:9px;padding:9px 11px;font-size:13px;color:#263744}.segment button.active{background:var(--navy);color:white;border-color:var(--navy)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.placement{display:grid;grid-template-columns:22px minmax(0,1fr) 22px minmax(0,1fr) auto;gap:6px;align-items:center}.placement>span{text-align:center;font-weight:750;font-size:18px}.placement input{padding:9px 6px;text-align:center}.fs-btn{padding:9px 11px!important;font-weight:700}.fs-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
 button.primary{background:var(--navy);color:white;border:0;border-radius:10px;padding:11px 14px;font-weight:650}
 button.secondary{background:white;border:1px solid #cbd5dc;border-radius:10px;padding:10px 12px;color:#263744}
 button.danger{color:#a13a3a}
@@ -46,7 +47,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <section class="card">
 <h2>① 組織・配置設定</h2>
 <div id="barInputs"></div>
-<p class="hint">組織は 1-0/1-2 の形式。配置指定は ○FS（全幅）、○4×2（4本配置・2本空けて繰り返し）。配置欄が空欄のGBは表示しません。</p>
+<p class="hint">組織は 1-0/1-2 の形式。配置指定は○に配置本数、×に空ける本数を入力します。F.S.ボタンで全幅配置。両方空欄のGBは表示しません。</p>
 </section>
 <section class="card">
 <h2>② 表示設定</h2>
@@ -89,16 +90,32 @@ const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
 const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],view:'all',wDensity:38,cDensity:70};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
+function getPatternFields(s){
+ if(s==='○FS')return {full:true,on:'',off:''};
+ const m=String(s||'').match(/^○(\d+)×(\d+)$/);
+ return m?{full:false,on:m[1],off:m[2]}:{full:false,on:'',off:''};
+}
+function updatePattern(i){
+ const on=$('barInputs').querySelector('[data-p-on="'+i+'"]').value;
+ const off=$('barInputs').querySelector('[data-p-off="'+i+'"]').value;
+ state.patterns[i]=(on!==''&&off!=='')?'○'+on+'×'+off:'';
+ draw();
+}
 function renderInputs(){
- $('barInputs').innerHTML=state.orgs.map((v,i)=>
- '<div class="barrow"><div class="gb gb'+(i+1)+'">GB'+(i+1)+'</div><div class="barfields">'+
+ $('barInputs').innerHTML=state.orgs.map((v,i)=>{
+ const p=getPatternFields(state.patterns[i]);
+ return '<div class="barrow"><div class="gb gb'+(i+1)+'">GB'+(i+1)+'</div><div class="barfields">'+
  '<input type="text" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
- '<label>線の配置指定</label><input type="text" data-pattern="'+i+'" value="'+escapeHtml(state.patterns[i])+'" placeholder="空欄＝非表示 / ○FS＝全幅">'+
+ '<label>線の配置指定</label><div class="placement">'+
+ '<span>○</span><input type="number" data-p-on="'+i+'" min="1" max="300" step="1" value="'+p.on+'" placeholder="本数" '+(p.full?'disabled':'')+'>'+
+ '<span>×</span><input type="number" data-p-off="'+i+'" min="1" max="300" step="1" value="'+p.off+'" placeholder="空ける" '+(p.full?'disabled':'')+'>'+
+ '<button type="button" class="secondary fs-btn '+(p.full?'active':'')+'" data-fs="'+i+'">F.S.</button></div>'+
  '<div class="grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
- '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div></div></div>'
- ).join('');
+ '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div></div></div>';
+ }).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
- document.querySelectorAll('[data-pattern]').forEach(el=>el.addEventListener('input',e=>{state.patterns[+e.target.dataset.pattern]=e.target.value;draw()}));
+ document.querySelectorAll('[data-p-on],[data-p-off]').forEach(el=>el.addEventListener('input',e=>{const i=+(e.target.dataset.pOn!==undefined?e.target.dataset.pOn:e.target.dataset.pOff);updatePattern(i)}));
+ document.querySelectorAll('[data-fs]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.fs;state.patterns[i]=state.patterns[i]==='○FS'?'':'○FS';renderInputs();draw()}));
  document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;draw()}));
  document.querySelectorAll('[data-yarn]').forEach(el=>el.addEventListener('change',e=>{state.yarnTypes[+e.target.dataset.yarn]=e.target.value;draw()}));
 }
