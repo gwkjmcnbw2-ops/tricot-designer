@@ -193,19 +193,32 @@ function draw(){
     }
    }
   }
-  // モノフィラ以外：糸の表面に斜めの細い撚り・繊維筋を追加
+  // モノフィラ以外：繊維が束になって見えるよう、斜めの巻き筋と細い縦筋を追加
   if(type!=='MONO'){
    const xy=pts.map(p=>p.split(',').map(Number));
    for(let j=0;j<xy.length-1;j++){
     const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
-    const count=Math.max(1,Math.floor(len/5.5));
+    const sx=dx/len,sy=dy/len,nx=-sy,ny=sx;
+    // 糸の太さに応じて斜め筋の間隔と長さを調整
+    const pitch=Math.max(3.2,Math.min(5.2,w*1.65));
+    const count=Math.max(1,Math.floor(len/pitch));
     for(let k=0;k<count;k++){
      const t=(k+.5)/count,x=x1+dx*t,y=y1+dy*t;
-     const half=Math.max(.8,Math.min(1.8,w*.32));
-     const sx=dx/len,sy=dy/len;
-     const nx=-sy,ny=sx;
-     const vx=(sx+nx)*half,vy=(sy+ny)*half;
-     out+='<line x1="'+(x-vx).toFixed(2)+'" y1="'+(y-vy).toFixed(2)+'" x2="'+(x+vx).toFixed(2)+'" y2="'+(y+vy).toFixed(2)+'" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.42':'.55')+'" stroke-width="'+Math.max(.35,w*.12)+'" stroke-linecap="round"/>';
+     const halfAlong=Math.max(1.35,Math.min(2.5,w*.58));
+     const halfAcross=Math.max(.85,Math.min(2.2,w*.48));
+     // 斜め筋を交互に反転させ、単なる横線ではなく撚り・繊維の巻き付きに見せる
+     const direction=k%2===0?1:-1;
+     const vx=sx*halfAlong+nx*halfAcross*direction;
+     const vy=sy*halfAlong+ny*halfAcross*direction;
+     out+='<line x1="'+(x-vx).toFixed(2)+'" y1="'+(y-vy).toFixed(2)+'" x2="'+(x+vx).toFixed(2)+'" y2="'+(y+vy).toFixed(2)+'" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.58':'.72')+'" stroke-width="'+Math.max(.42,w*.16)+'" stroke-linecap="round"/>';
+     // 筋の片側にごく細い影を置いて、糸表面の凹凸感を出す
+     const ox=nx*direction*.38,oy=ny*direction*.38;
+     out+='<line x1="'+(x-vx+ox).toFixed(2)+'" y1="'+(y-vy+oy).toFixed(2)+'" x2="'+(x+vx+ox).toFixed(2)+'" y2="'+(y+vy+oy).toFixed(2)+'" stroke="'+color+'" stroke-opacity=".38" stroke-width="'+Math.max(.35,w*.11)+'" stroke-linecap="round"/>';
+    }
+    // 糸の長手方向に細い光沢筋を通し、繊維束らしい立体感を補う
+    if(type==='DTY'||type==='SPUN'){
+     const d=offsetPath([xy[j].join(','),xy[j+1].join(',')],-Math.max(.45,w*.2));
+     out+='<path d="'+d+'" fill="none" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.26':'.34')+'" stroke-width="'+Math.max(.35,w*.1)+'" stroke-linecap="round"/>';
     }
    }
   }
