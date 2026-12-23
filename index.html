@@ -160,11 +160,17 @@ function draw(){
   if(!basePath)return '';
   let out='';
   if(type==='FDY'){
-   // FDY：まとまった束の中に複数のフィラメントが見える表現
-   const strandWidth=Math.max(.55,w*.34),gap=Math.max(.7,w*.31);
-   [-1,0,1].forEach(n=>{
+   // FDY：複数本のフィラメントを束ね、まとまりと各糸条の分離を両立
+   const strandWidth=Math.max(.42,w*.19),gap=Math.max(.8,w*.34);
+   [-2,-1,0,1,2].forEach(n=>{
     const d=offsetPath(pts,n*gap);
-    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+    const opacity=n===0?'.98':(Math.abs(n)===1?'.78':'.58');
+    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+opacity+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   });
+   // 束の外周を淡くまとめ、単線のモノフィラと見分けやすくする
+   [-1,1].forEach(n=>{
+    const d=offsetPath(pts,n*(gap*2.65));
+    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity=".32" stroke-width="'+Math.max(.4,w*.11)+'" stroke-linecap="round"/>';
    });
   }else if(type==='DTY'){
    // DTY：糸道に沿ってクリンプした波形
@@ -174,15 +180,17 @@ function draw(){
    // モノフィラ：単一の均一な直線状フィラメント
    out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='SPUN'){
-   // スパン：芯糸に短い毛羽を加えた表現
+   // スパン：芯糸に密度の高い長短の毛羽を加える
    out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
    const xy=pts.map(p=>p.split(',').map(Number));
    for(let j=0;j<xy.length-1;j++){
     const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
-    const count=Math.max(3,Math.floor(len/5));
+    const count=Math.max(6,Math.floor(len/2.8));
     for(let k=1;k<=count;k++){
-     const t=k/(count+1),x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1),h=Math.max(1.4,w*.65);
-     out+='<line x1="'+x.toFixed(2)+'" y1="'+y.toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*.6).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*.6).toFixed(2)+'" stroke="'+color+'" stroke-width="'+Math.max(.55,w*.24)+'" stroke-linecap="round"/>';
+     const t=k/(count+1),x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1);
+     const h=(k%3===0?Math.max(2.8,w*.95):Math.max(1.8,w*.68));
+     const along=(k%2?1:-1)*Math.max(.8,w*.22);
+     out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+(k%3===0?'.95':'.72')+'" stroke-width="'+Math.max(.65,w*.27)+'" stroke-linecap="round"/>';
     }
    }
   }
