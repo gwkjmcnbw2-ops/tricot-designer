@@ -144,11 +144,48 @@ function draw(){
   if(type==='DTY'){let out=[];for(let j=0;j<xy.length-1;j++){const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(8,Math.ceil(len/2.5));for(let k=(j===0?0:1);k<=steps;k++){const t=k/steps,phase=t*len*2*Math.PI/5.5,amp=Math.max(.65,width*.34),off=Math.sin(phase)*amp;out.push([x1+dx*t+nx*off,y1+dy*t+ny*off]);}}return 'M'+out.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');}
   return 'M'+xy.map(p=>p.join(',')).join(' L');
  };
+ const offsetPath=(pts,offset)=>{
+  const xy=pts.map(p=>p.split(',').map(Number));
+  if(xy.length<2)return '';
+  const shifted=xy.map((p,j)=>{
+   const prev=xy[Math.max(0,j-1)],next=xy[Math.min(xy.length-1,j+1)];
+   const dx=next[0]-prev[0],dy=next[1]-prev[1],len=Math.hypot(dx,dy)||1;
+   return [p[0]-dy/len*offset,p[1]+dx/len*offset];
+  });
+  return 'M'+shifted.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
+ };
  const drawThread=(pts,i)=>{
-  const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),path=pathFor(pts,type,w),color=COLORS[i];if(!path)return '';let out='';
-  if(type==='MONO'){out+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+path+'" fill="none" stroke="#ffffff" stroke-opacity=".62" stroke-width="'+Math.max(.45,w*.22)+'" stroke-linecap="round"/>';}
-  else{out+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';}
-  if(type==='SPUN'){const xy=pts.map(p=>p.split(',').map(Number));for(let j=0;j<xy.length-1;j++){const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;for(let k=1;k<=4;k++){const t=k/5,x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1),h=Math.max(1.2,w*.45);out+='<line x1="'+x.toFixed(2)+'" y1="'+y.toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*.7).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*.7).toFixed(2)+'" stroke="'+color+'" stroke-width="'+Math.max(.55,w*.2)+'" stroke-linecap="round"/>';}}}
+  const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),color=COLORS[i];
+  const basePath=pathFor(pts,type,w),straightPath=pathFor(pts,'FDY',w);
+  if(!basePath)return '';
+  let out='';
+  if(type==='FDY'){
+   // FDY：まとまった束の中に複数のフィラメントが見える表現
+   const strandWidth=Math.max(.55,w*.34),gap=Math.max(.7,w*.31);
+   [-1,0,1].forEach(n=>{
+    const d=offsetPath(pts,n*gap);
+    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   });
+  }else if(type==='DTY'){
+   // DTY：糸道に沿ってクリンプした波形
+   out+='<path d="'+basePath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+basePath+'" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="'+Math.max(.45,w*.16)+'" stroke-linecap="round"/>';
+  }else if(type==='MONO'){
+   // モノフィラ：単一の均一な直線状フィラメント
+   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  }else if(type==='SPUN'){
+   // スパン：芯糸に短い毛羽を加えた表現
+   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   const xy=pts.map(p=>p.split(',').map(Number));
+   for(let j=0;j<xy.length-1;j++){
+    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+    const count=Math.max(3,Math.floor(len/5));
+    for(let k=1;k<=count;k++){
+     const t=k/(count+1),x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1),h=Math.max(1.4,w*.65);
+     out+='<line x1="'+x.toFixed(2)+'" y1="'+y.toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*.6).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*.6).toFixed(2)+'" stroke="'+color+'" stroke-width="'+Math.max(.55,w*.24)+'" stroke-linecap="round"/>';
+    }
+   }
+  }
   return out;
  };
  let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
