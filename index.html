@@ -517,7 +517,7 @@ function draw(){
 function updateDesignMeta(){
  $('designGauge').textContent=`${state.gauge||28}G`;
  $('designStitchC').textContent=state.stitchC!==''&&state.stitchC!=null?state.stitchC:'—';
- $('designDensity').textContent=`W/C：${state.wDensity||38} / ${state.cDensity||70}（WPI / CPI）`;
+ $('designDensity').textContent=`仕上げ密度：${state.wDensity||38}W/${state.cDensity||70}C`;
 }
 function updateViewButtons(){
  const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number):[+state.view]);
