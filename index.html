@@ -57,11 +57,11 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <button data-view="all" class="active">全バー</button><button data-view="0">GB1</button><button data-view="1">GB2</button><button data-view="2">GB3</button><button data-view="3">GB4</button>
 </div>
 <div class="grid">
-<div><label for="zoomPercent">表示倍率（%）</label><input id="zoomPercent" type="number" min="50" max="500" step="10" value="100"></div>
+<div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="10" max="1000" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" type="number" min="1" max="300" step="0.1" value="38"></div>
 <div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div>
 </div>
-<p class="hint">表示倍率100%を1インチ四方の表示基準とします。倍率を上げると中央を拡大、下げると広い範囲を表示します。W・Cは1インチあたりの本数です。</p>
+<p class="hint">表示倍率100%を基準に、10〜1000%で拡大・縮小できます。W・Cは1インチあたりの本数です。</p>
 <div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
 <div class="status" id="status" role="status"></div>
 </section>
@@ -147,7 +147,7 @@ function parsePattern(s,max,startOffset=0){
  return {hidden:false,offsets:repeated};
 }
 function draw(){
- const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(50,Math.min(500,Number($('zoomPercent')?.value)||100))/100;
+ const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(10,Math.min(1000,Number($('zoomPercent')?.value)||100))/100;
  const needleCount=Math.max(1,Math.round(Number.isFinite(wDensity)&&wDensity>0?wDensity:38)),max=needleCount-1,courses=Math.max(1,Math.round(Number.isFinite(cDensity)&&cDensity>0?cDensity:70));
  const active=state.view==='all'?[0,1,2,3]:[+state.view];
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
@@ -231,35 +231,6 @@ function draw(){
     }
    }
   }
-  // モノフィラ以外：繊維が束になって見えるよう、斜めの巻き筋と細い縦筋を追加
-  if(type==='FDY'||type==='DTY'||type==='SPUN'){
-   const xy=pts.map(p=>p.split(',').map(Number));
-   for(let j=0;j<xy.length-1;j++){
-    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
-    const sx=dx/len,sy=dy/len,nx=-sy,ny=sx;
-    // 糸の太さに応じて斜め筋の間隔と長さを調整
-    const pitch=Math.max(4.8,visualW*2.4);
-    const count=Math.max(1,Math.floor(len/pitch));
-    for(let k=0;k<count;k++){
-     const t=(k+.5)/count,x=x1+dx*t,y=y1+dy*t;
-     const halfAlong=visualW*.72;
-     const halfAcross=visualW*.34;
-     // 同じ向きの斜め筋を連続させ、糸の撚り方向（右撚り）を読み取れるようにする
-     const direction=1;
-     const vx=sx*halfAlong+nx*halfAcross*direction;
-     const vy=sy*halfAlong+ny*halfAcross*direction;
-     out+='<line x1="'+(x-vx).toFixed(2)+'" y1="'+(y-vy).toFixed(2)+'" x2="'+(x+vx).toFixed(2)+'" y2="'+(y+vy).toFixed(2)+'" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.72':'.82')+'" stroke-width="'+Math.max(.32,visualW*.14)+'" stroke-linecap="round"/>';
-     // 斜め筋の片側に細い暗部を重ね、円筒表面に巻き付く糸束を表現
-     const ox=nx*.42,oy=ny*.42;
-     out+='<line x1="'+(x-vx+ox).toFixed(2)+'" y1="'+(y-vy+oy).toFixed(2)+'" x2="'+(x+vx+ox).toFixed(2)+'" y2="'+(y+vy+oy).toFixed(2)+'" stroke="#26323a" stroke-opacity=".42" stroke-width="'+Math.max(.28,visualW*.12)+'" stroke-linecap="round"/>';
-    }
-    // 糸の長手方向に細い光沢筋を通し、繊維束らしい立体感を補う
-    if(type==='DTY'||type==='SPUN'){
-     const d=offsetPath([xy[j].join(','),xy[j+1].join(',')],-Math.max(.45,visualW*.2));
-     out+='<path d="'+d+'" fill="none" stroke="#ffffff" stroke-opacity="'+(type==='SPUN'?'.26':'.34')+'" stroke-width="'+Math.max(.35,visualW*.1)+'" stroke-linecap="round"/>';
-    }
-   }
-  }
   // 上側に細い反射光を置き、糸表面の丸みを強調（PUは控えめな反射）
   const highlight=offsetPath(pts,-Math.max(.35,visualW*.22));
   out+='<path d="'+highlight+'" fill="none" stroke="#ffffff" stroke-opacity="'+(type==='PU'?'.32':type==='SPUN'?'.42':'.68')+'" stroke-width="'+Math.max(.35,visualW*.18)+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -288,11 +259,11 @@ function draw(){
 }
 function setView(v){state.view=v;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));draw();}
 $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
-$('zoomPercent').addEventListener('input',draw);
+$('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView('all');renderInputs();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView('all');renderInputs();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
