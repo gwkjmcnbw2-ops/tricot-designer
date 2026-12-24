@@ -134,11 +134,9 @@ header .brand{min-width:0}
 .layout-switch button.active{background:#fff;color:var(--navy);border-color:#fff}
 main.layout-desktop{max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start;column-gap:20px;row-gap:16px}
 main.layout-desktop>section:nth-of-type(1){grid-column:1;grid-row:1}
-main.layout-desktop>section:nth-of-type(2){grid-column:2;grid-row:1}
-main.layout-desktop>section:nth-of-type(3){grid-column:2;grid-row:2}
-main.layout-desktop>section:nth-of-type(4){grid-column:2;grid-row:3}
-main.layout-desktop>section:nth-of-type(5){grid-column:2;grid-row:4}
-main.layout-desktop>section:nth-of-type(6){grid-column:1/-1;grid-row:5}
+main.layout-desktop>.desktop-right{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+main.layout-desktop>.desktop-right>.card{margin:0;min-width:0}
+main.layout-desktop>section:nth-of-type(2){grid-column:1/-1;grid-row:2}
 main.layout-desktop>.card{margin-bottom:0;min-width:0}
 main.layout-desktop #diagramWrap{max-height:780px}
 @media(max-width:760px){
@@ -165,6 +163,7 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <div id="barInputs"></div>
 <p class="hint">組織は 1-0/1-2 の形式。開始位置は右端を0として指定します。配置指定は○に配置本数、×に空ける本数を入力。F.S.ボタンで全幅配置（開始位置は無効）。</p>
 </section>
+<div class="desktop-right">
 <section class="card">
 <h2>② 表示設定</h2>
 <label>表示するバー（複数選択可）</label>
@@ -199,6 +198,7 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <div class="gsm-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div>
 
 </section>
+</div>
 <section class="card">
 <h2>⑥ 組織データの保存・呼び出し</h2>
 <label for="saveName">保存名</label><input id="saveName" type="text" placeholder="例：試作A・4バー">
