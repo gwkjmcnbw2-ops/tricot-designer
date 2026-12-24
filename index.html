@@ -82,15 +82,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <p class="hint">理論目付は、各バーの繊度・ランナー長（1本あたり／480コース）・配置率・WPI・CPIから算出します。ランナー長はmm/ラックで入力してください。</p>
 <div id="theoryGsm"><p class="hint">組織・繊度・ランナー長を入力すると表示します。</p></div>
 <div class="gsm-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div>
-<div class="divider-line"></div>
-<strong>実測目付</strong>
-<div class="grid">
-<div><label for="sampleWidth">試料幅（mm）</label><input id="sampleWidth" type="number" min="0" step="0.1" placeholder="例：100"></div>
-<div><label for="sampleLength">試料長さ（mm）</label><input id="sampleLength" type="number" min="0" step="0.1" placeholder="例：100"></div>
-<div><label for="sampleWeight">試料重量（g）</label><input id="sampleWeight" type="number" min="0" step="0.001" placeholder="例：1.25"></div>
-</div>
-<div class="gsm-total"><span>実測目付</span><strong id="measuredGsm">—</strong></div>
-<p class="hint">実測目付＝試料重量÷試料面積。染色・仕上げ後の生地重量を使えば、加工後の目付を確認できます。</p>
+
 </section>
 <section class="card">
 <h2>⑥ 組織データの保存・呼び出し</h2>
@@ -98,14 +90,15 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <div class="actions"><button class="primary" id="saveBtn">現在の設定を保存</button></div>
 <label for="savedList">保存済みデータ</label>
 <div class="saved-row"><select id="savedList"><option value="">保存データを選択</option></select><button class="secondary" id="loadBtn">呼び出す</button></div>
-<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><button class="secondary" id="exportBtn">図を画像保存</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
+<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><button class="secondary" id="exportBtn">写真に保存（PNG）</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
+<p class="hint">画像保存はPNG形式です。iPhoneでは共有メニューの「画像を保存」、または表示画像を長押しして写真アプリに保存できます。</p>
 <p class="hint">保存データは端末内に保存されます。JSONバックアップを別途保存しておくと、端末変更やデータ消去後にも復元できます。</p>
 </section>
 <footer>Tricot Designer · 試作版</footer>
 </main>
 <script>
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],sampleWidth:'',sampleLength:'',sampleWeight:'',view:'all',wDensity:38,cDensity:70};
+const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],view:'all',wDensity:38,cDensity:70};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function getPatternFields(s){
@@ -183,9 +176,6 @@ function updateGsm(){
  }
  $('theoryGsm').innerHTML=rows.join('')||'<p class="hint">組織・繊度・ランナー長を入力すると、バーごとの理論目付を表示します。</p>';
  $('totalGsm').textContent=rows.length?total.toFixed(1)+' g/m²':'—';
- const sw=Number(state.sampleWidth),sl=Number(state.sampleLength),sm=Number(state.sampleWeight);
- const measured=sw>0&&sl>0&&sm>=0&&Number.isFinite(sw)&&Number.isFinite(sl)&&Number.isFinite(sm)?sm/(sw*sl/1000000):NaN;
- $('measuredGsm').textContent=Number.isFinite(measured)?measured.toFixed(1)+' g/m²':'—';
 }
 function draw(){
  const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
@@ -315,7 +305,7 @@ $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-vi
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
- ['sampleWidth','sampleLength','sampleWeight'].forEach(id=>$(id).addEventListener('input',e=>{state[id]=e.target.value;updateGsm()}));
+ 
 $('drawBtn').addEventListener('click',draw);
 $('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView('all');renderInputs();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
@@ -328,12 +318,37 @@ async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],sampleWidth:saved[name].sampleWidth||'',sampleLength:saved[name].sampleLength||'',sampleWeight:saved[name].sampleWeight||'',wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('sampleWidth').value=state.sampleWidth;$('sampleLength').value=state.sampleLength;$('sampleWeight').value=state.sampleWeight;updateViewButtons();renderInputs();draw();});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;updateViewButtons();renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||typeof imported!=='object'||Array.isArray(imported))throw new Error('invalid');const current=await getSaved();await storeSaved({...current,...imported});await refreshSaved();$('status').textContent='バックアップを復元しました。';}catch(err){$('status').textContent='バックアップファイルを読み込めません。JSON形式を確認してください。';}e.target.value='';});
-$('exportBtn').addEventListener('click',()=>{const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');const source=new XMLSerializer().serializeToString(svg);const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-diagram.svg';a.click();URL.revokeObjectURL(url);});
+$('exportBtn').addEventListener('click',async()=>{
+ const popup=window.open('about:blank','_blank');
+ try{
+  const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  const vb=svg.viewBox.baseVal;const width=Math.max(1080,Math.round(vb.width*3)),height=Math.max(990,Math.round(vb.height*3));
+  svg.setAttribute('width',width);svg.setAttribute('height',height);
+  const source=new XMLSerializer().serializeToString(svg);
+  const svgBlob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),svgUrl=URL.createObjectURL(svgBlob);
+  const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fbfcfd';ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+  URL.revokeObjectURL(svgUrl);
+  const pngBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!pngBlob)throw new Error('PNG conversion failed');
+  const file=new File([pngBlob],'tricot-diagram.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+   if(popup)popup.close();
+   await navigator.share({files:[file],title:'Tricot Designer 糸道図'});
+   $('status').textContent='共有メニューから「画像を保存」を選ぶと写真アプリに保存できます。';
+  }else{
+   const url=URL.createObjectURL(pngBlob);
+   if(popup){popup.location.href=url;}else{window.location.href=url;}
+   $('status').textContent='表示された画像を長押しして「写真に保存」を選んでください。';
+  }
+ }catch(err){if(popup&&!popup.closed)popup.close();if(err.name!=='AbortError')$('status').textContent='画像を作成できませんでした。もう一度お試しください。';}
+});
 renderInputs();updateViewButtons();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}
 </script>
