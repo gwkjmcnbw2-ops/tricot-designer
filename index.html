@@ -209,7 +209,6 @@ function draw(){
   }else if(type==='DTY'){
    // DTY：糸道に沿ってクリンプした波形
    out+='<path d="'+basePath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
-   out+='<path d="'+basePath+'" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="'+Math.max(.45,w*.16)+'" stroke-linecap="round"/>';
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
    out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -231,14 +230,11 @@ function draw(){
     }
    }
   }
-  // 上側に細い反射光を置き、糸表面の丸みを強調（PUは控えめな反射）
-  const highlight=offsetPath(pts,-Math.max(.35,visualW*.22));
-  out+='<path d="'+highlight+'" fill="none" stroke="#ffffff" stroke-opacity="'+(type==='PU'?'.32':type==='SPUN'?'.42':'.68')+'" stroke-width="'+Math.max(.35,visualW*.18)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   return out;
  };
  let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
- for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#aebbc4" stroke-width="1"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
- for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#dce4e9" stroke-width="1"/><text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
+ for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#e1e7eb" stroke-width=".55"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
+ for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#edf1f4" stroke-width=".5"/><text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
  if(!err){
   for(const i of [...active].sort((a,b)=>b-a)){
    const org=parsed[i],pat=pats[i];if(pat.hidden||!org||!org.length)continue;
