@@ -431,7 +431,7 @@ function draw(){
  };
  const colorFor=i=>/^#[0-9a-fA-F]{6}$/.test(state.colors?.[i]||'')?state.colors[i]:COLORS[i];
  const shadeHex=(hex,amount)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');};
- const threadDefs='<defs>'+active.map(i=>{const c=colorFor(i);return '<linearGradient id="threadGradient'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shadeHex(c,.48)+'"/><stop offset=".28" stop-color="'+shadeHex(c,.20)+'"/><stop offset=".58" stop-color="'+c+'"/><stop offset="1" stop-color="'+shadeHex(c,-.22)+'"/></linearGradient><pattern id="dtyShade'+i+'" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><rect width=".3" height="1.8" fill="'+shadeHex(c,.82)+'"/><rect x=".3" width="1.5" height="1.8" fill="'+shadeHex(c,-.78)+'"/></pattern>';}).join('')+'</defs>';
+ const threadDefs='<defs>'+active.map(i=>{const c=colorFor(i);return '<linearGradient id="threadGradient'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shadeHex(c,.48)+'"/><stop offset=".28" stop-color="'+shadeHex(c,.20)+'"/><stop offset=".58" stop-color="'+c+'"/><stop offset="1" stop-color="'+shadeHex(c,-.22)+'"/></linearGradient><pattern id="dtyShadeA'+i+'" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><rect width=".3" height="1.8" fill="'+shadeHex(c,.82)+'"/><rect x=".3" width="1.5" height="1.8" fill="'+shadeHex(c,-.78)+'"/></pattern><pattern id="dtyShadeB'+i+'" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><rect width="1.5" height="1.8" fill="'+shadeHex(c,-.78)+'"/><rect x="1.5" width=".3" height="1.8" fill="'+shadeHex(c,.82)+'"/></pattern>';}).join('')+'</defs>';
  const drawThread=(pts,i)=>{
   const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),color=colorFor(i);
   // FDYの束の見かけ幅を基準に、単線系の糸も同じ繊度で同程度の視認太さに補正
@@ -441,9 +441,15 @@ function draw(){
    // DTY：糸の軌跡は完全な直線。斜め方向の明暗帯を反復させて表面のクリンプ感を表現
    const xy=pts.map(p=>p.split(',').map(Number));
    if(xy.length<2)return '';
-   const body='M'+xy.map(p=>p[0]+','+p[1]).join(' L');
-   return '<path d="'+body+'" fill="none" stroke="#17232d" stroke-opacity=".34" stroke-width="'+(visualW*1.42)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
-          '<path d="'+body+'" fill="none" stroke="url(#dtyShade'+i+')" stroke-opacity="1" stroke-width="'+(visualW*1.10)+'" stroke-linecap="butt" stroke-linejoin="round"/>';
+   let dtyOut='';
+   for(let j=0;j<xy.length-1;j++){
+    const a=xy[j],b=xy[j+1],dx=b[0]-a[0],dy=b[1]-a[1];
+    const body='M'+a[0]+','+a[1]+' L'+b[0]+','+b[1];
+    const shade=(dx*dy>=0?'A':'B');
+    dtyOut+='<path d="'+body+'" fill="none" stroke="#17232d" stroke-opacity=".34" stroke-width="'+(visualW*1.42)+'" stroke-linecap="round"/>'+
+            '<path d="'+body+'" fill="none" stroke="url(#dtyShade'+shade+i+')" stroke-opacity="1" stroke-width="'+(visualW*1.10)+'" stroke-linecap="butt"/>';
+   }
+   return dtyOut;
   }
   const basePath=pathFor(pts,type,visualW);
   if(!basePath)return '';
