@@ -39,6 +39,7 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .guidebar small{font-weight:400;margin-left:8px;opacity:.9}
 .status{font-size:12px;color:#a33;margin-top:8px;min-height:16px}.saved-row{display:flex;gap:8px;align-items:center}.saved-row select{flex:1}
 footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
+.gsm-row,.gsm-total{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #edf1f4;font-size:13px}.gsm-row strong{font-variant-numeric:tabular-nums}.gsm-total{margin-top:8px;border-bottom:0;font-size:14px}.gsm-total strong{font-size:20px;color:var(--navy);font-variant-numeric:tabular-nums}.divider-line{height:1px;background:var(--line);margin:14px 0}
 @media(min-width:600px){main{padding-top:20px}.barrow{grid-template-columns:60px minmax(0,1fr)}}
 </style>
 </head>
@@ -77,7 +78,22 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <p class="hint">糸道の色と対応するGBの色を統一しています。</p>
 </section>
 <section class="card">
-<h2>⑤ 組織データの保存・呼び出し</h2>
+<h2>⑤ 目付計算</h2>
+<p class="hint">理論目付は、各バーの繊度・ランナー長（1本あたり／480コース）・配置率・WPI・CPIから算出します。ランナー長はmm/ラックで入力してください。</p>
+<div id="theoryGsm"><p class="hint">組織・繊度・ランナー長を入力すると表示します。</p></div>
+<div class="gsm-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div>
+<div class="divider-line"></div>
+<strong>実測目付</strong>
+<div class="grid">
+<div><label for="sampleWidth">試料幅（mm）</label><input id="sampleWidth" type="number" min="0" step="0.1" placeholder="例：100"></div>
+<div><label for="sampleLength">試料長さ（mm）</label><input id="sampleLength" type="number" min="0" step="0.1" placeholder="例：100"></div>
+<div><label for="sampleWeight">試料重量（g）</label><input id="sampleWeight" type="number" min="0" step="0.001" placeholder="例：1.25"></div>
+</div>
+<div class="gsm-total"><span>実測目付</span><strong id="measuredGsm">—</strong></div>
+<p class="hint">実測目付＝試料重量÷試料面積。染色・仕上げ後の生地重量を使えば、加工後の目付を確認できます。</p>
+</section>
+<section class="card">
+<h2>⑥ 組織データの保存・呼び出し</h2>
 <label for="saveName">保存名</label><input id="saveName" type="text" placeholder="例：試作A・4バー">
 <div class="actions"><button class="primary" id="saveBtn">現在の設定を保存</button></div>
 <label for="savedList">保存済みデータ</label>
@@ -89,7 +105,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 </main>
 <script>
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],view:'all',wDensity:38,cDensity:70};
+const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],sampleWidth:'',sampleLength:'',sampleWeight:'',view:'all',wDensity:38,cDensity:70};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function getPatternFields(s){
@@ -113,7 +129,7 @@ function renderInputs(){
  '<span>×</span><input type="number" data-p-off="'+i+'" min="1" max="300" step="1" value="'+p.off+'" placeholder="空ける" '+(p.full?'disabled':'')+'>'+
  '<button type="button" class="secondary fs-btn '+(p.full?'active':'')+'" data-fs="'+i+'">F.S.</button></div>'+
  '<div class="grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
- '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div></div></div>';
+ '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"></div></div>';
  }).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
@@ -121,6 +137,7 @@ function renderInputs(){
  document.querySelectorAll('[data-fs]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.fs;state.patterns[i]=state.patterns[i]==='○FS'?'':'○FS';renderInputs();draw()}));
  document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;draw()}));
  document.querySelectorAll('[data-yarn]').forEach(el=>el.addEventListener('change',e=>{state.yarnTypes[+e.target.dataset.yarn]=e.target.value;draw()}));
+ document.querySelectorAll('[data-runner]').forEach(el=>el.addEventListener('input',e=>{state.runnerLengths[+e.target.dataset.runner]=e.target.value;updateGsm()}));
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseOrg(s){
@@ -145,6 +162,30 @@ function parsePattern(s,max,startOffset=0){
  const repeated=[];
  for(let start=startOffset;start<max;start+=pos){for(const off of offsets)if(start+off<max)repeated.push(start+off);}
  return {hidden:false,offsets:repeated};
+}
+function runnerRatio(pattern){
+ const v=String(pattern||'').replace(/\s/g,'');
+ if(v==='○FS')return 1;
+ const re=/([○×])(\d+)/g;let m,last=0,on=0,total=0;
+ while((m=re.exec(v))!==null){if(m.index!==last)return 0;const n=Number(m[2]);if(!Number.isFinite(n)||n<1)return 0;if(m[1]==='○')on+=n;total+=n;last=re.lastIndex;}
+ return last===v.length&&total>0?on/total:0;
+}
+function updateGsm(){
+ const wpi=Number(state.wDensity),cpi=Number(state.cDensity);
+ const rackArea=0.0254*(480/cpi*0.0254);
+ let total=0,rows=[];
+ for(let i=0;i<4;i++){
+  const d=Number(state.fineness[i]),lr=Number(state.runnerLengths?.[i]),ratio=runnerRatio(state.patterns[i]);
+  if(!state.orgs[i]?.trim()||!ratio||!Number.isFinite(d)||d<=0||!Number.isFinite(lr)||lr<=0||!Number.isFinite(wpi)||wpi<=0||!Number.isFinite(cpi)||cpi<=0)continue;
+  const massPerRack=d/10000*(lr/1000)*(wpi*ratio);
+  const gsm=massPerRack/rackArea;
+  if(Number.isFinite(gsm)){total+=gsm;rows.push(`<div class="gsm-row"><span>GB${i+1}</span><strong>${gsm.toFixed(1)} g/m²</strong></div>`);}
+ }
+ $('theoryGsm').innerHTML=rows.join('')||'<p class="hint">組織・繊度・ランナー長を入力すると、バーごとの理論目付を表示します。</p>';
+ $('totalGsm').textContent=rows.length?total.toFixed(1)+' g/m²':'—';
+ const sw=Number(state.sampleWidth),sl=Number(state.sampleLength),sm=Number(state.sampleWeight);
+ const measured=sw>0&&sl>0&&sm>=0&&Number.isFinite(sw)&&Number.isFinite(sl)&&Number.isFinite(sm)?sm/(sw*sl/1000000):NaN;
+ $('measuredGsm').textContent=Number.isFinite(measured)?measured.toFixed(1)+' g/m²':'—';
 }
 function draw(){
  const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
@@ -252,6 +293,7 @@ function draw(){
  $('diagram').innerHTML=svg;
  $('legend').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<span><i class="dot" style="background:${COLORS[i]}"></i>GB${i+1}</span>`).join('');
  $('guidebars').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<div class="guidebar" style="background:${COLORS[i]}">GB${i+1}<small>${escapeHtml(state.patterns[i])}</small></div>`).join('')||'<p class="hint">表示するガイドバーはありません。</p>';
+ updateGsm();
 }
 function updateViewButtons(){
  const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number):[+state.view]);
@@ -273,6 +315,7 @@ $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-vi
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
+ ['sampleWidth','sampleLength','sampleWeight'].forEach(id=>$(id).addEventListener('input',e=>{state[id]=e.target.value;updateGsm()}));
 $('drawBtn').addEventListener('click',draw);
 $('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView('all');renderInputs();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
@@ -284,8 +327,8 @@ async function getSaved(){try{const data=await readDB();if(Object.keys(data).len
 async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.stringify(data));try{await writeDB(data);return true;}catch(e){return false;}}
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
-$('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;updateViewButtons();renderInputs();draw();});
+$('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],sampleWidth:saved[name].sampleWidth||'',sampleLength:saved[name].sampleLength||'',sampleWeight:saved[name].sampleWeight||'',wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('sampleWidth').value=state.sampleWidth;$('sampleLength').value=state.sampleLength;$('sampleWeight').value=state.sampleWeight;updateViewButtons();renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
