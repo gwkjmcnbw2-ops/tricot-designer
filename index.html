@@ -20,7 +20,8 @@ main{max-width:760px;margin:auto;padding:14px 12px calc(30px + env(safe-area-ins
 .card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 7px #102b3c0a}
 h2{font-size:15px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
 .barrow{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;align-items:start;margin:12px 0}.barfields{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}.barfields input{display:block;width:100%;margin:0}.barfields label{margin:2px 0 0}.gb{font-weight:750;font-size:14px;padding-top:11px;line-height:1.2}
-.gb{font-weight:750;font-size:14px}.color-field{display:flex;align-items:center;gap:9px}.color-field select{width:100%;max-width:180px;padding:9px 10px}.color-field small{font-size:11px;color:var(--muted)}
+.gb{font-weight:750;font-size:14px}.color-field{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.color-choice{width:30px;height:30px;min-width:30px;padding:0;border:2px solid transparent;border-radius:50%;box-shadow:inset 0 0 0 1px #0002;cursor:pointer}.color-choice.selected{outline:2px solid var(--navy);outline-offset:2px}.color-field small{font-size:11px;color:var(--muted);width:100%}
+.start-position{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;gap:8px;align-items:center}.start-position span{font-size:12px;color:#53616c}.start-position input[type=range]{width:100%;direction:rtl;accent-color:var(--navy);padding:0}.start-position output{font-size:13px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 label{display:block;font-size:12px;color:#53616c;margin:9px 0 5px}
 input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;border:1px solid #cbd5dc;border-radius:9px;padding:11px 10px;background:white;color:#17232d;font-size:16px;min-width:0}
 input:focus,select:focus{outline:2px solid #9acdf0;border-color:#4b9dd5}
@@ -120,21 +121,21 @@ function renderInputs(){
  const p=getPatternFields(state.patterns[i]);
  return '<div class="barrow"><div class="gb gb'+(i+1)+'" style="color:'+(state.colors?.[i]||COLORS[i])+'">GB'+(i+1)+'</div><div class="barfields">'+
  '<input type="text" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
- '<label>線の配置指定</label><div class="start-position"><span>開始位置</span><input type="number" data-start="'+i+'" min="0" max="300" step="1" value="'+(state.startOffsets?.[i]??0)+'" placeholder="0"><small>右端を0として指定（F.S.では無効）</small></div><div class="placement">'+
+ '<label>線の配置指定</label><div class="start-position"><span>開始位置</span><input type="range" data-start="'+i+'" min="0" max="100" step="1" value="'+Math.max(0,Math.min(100,Number(state.startOffsets?.[i])||0))+'"><output data-start-value="'+i+'">'+Math.max(0,Math.min(100,Number(state.startOffsets?.[i])||0))+'</output></div><small>100 ← 0（右端が0・F.S.では無効）</small><div class="placement">'+
  '<span>○</span><input type="number" data-p-on="'+i+'" min="1" max="300" step="1" value="'+p.on+'" placeholder="本数" '+(p.full?'disabled':'')+'>'+
  '<span>×</span><input type="number" data-p-off="'+i+'" min="1" max="300" step="1" value="'+p.off+'" placeholder="空ける" '+(p.full?'disabled':'')+'>'+
  '<button type="button" class="secondary fs-btn '+(p.full?'active':'')+'" data-fs="'+i+'">F.S.</button></div>'+
  '<div class="grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
- '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field"><select data-color="'+i+'">'+COLORS.map((color,n)=>'<option value="'+color+'" '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'> '+['青','赤','緑','紫'][n]+'</option>').join('')+'</select><small>同じ色を選ぶと複数バーを統一できます。</small></div></div></div>';
+ '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div></div></div>';
  }).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
- document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
+ document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{const i=+e.target.dataset.start;state.startOffsets[i]=+e.target.value;const output=document.querySelector('[data-start-value="'+i+'"]');if(output)output.textContent=e.target.value;draw()}));
  document.querySelectorAll('[data-p-on],[data-p-off]').forEach(el=>el.addEventListener('input',e=>{const i=+(e.target.dataset.pOn!==undefined?e.target.dataset.pOn:e.target.dataset.pOff);updatePattern(i)}));
  document.querySelectorAll('[data-fs]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.fs;state.patterns[i]=state.patterns[i]==='○FS'?'':'○FS';renderInputs();draw()}));
  document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;draw()}));
  document.querySelectorAll('[data-yarn]').forEach(el=>el.addEventListener('change',e=>{state.yarnTypes[+e.target.dataset.yarn]=e.target.value;draw()}));
  document.querySelectorAll('[data-runner]').forEach(el=>el.addEventListener('input',e=>{state.runnerLengths[+e.target.dataset.runner]=e.target.value;updateGsm()}));
- document.querySelectorAll('[data-color]').forEach(el=>el.addEventListener('change',e=>{const i=+e.target.dataset.color;state.colors=state.colors||[...COLORS];state.colors[i]=e.target.value;renderInputs();draw();}));
+ document.querySelectorAll('[data-color]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.color;state.colors=state.colors||[...COLORS];state.colors[i]=e.currentTarget.dataset.colorValue;renderInputs();draw();}));
 }
 
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -293,13 +294,13 @@ function draw(){
  const visibleBars=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length);
  $('guidebars').innerHTML=visibleBars.map(i=>`<div class="guidebar" style="background:${colorFor(i)}">GB${i+1}<small>${escapeHtml(state.patterns[i])}</small></div>`).join('')||'<p class="hint">表示するガイドバーはありません。</p>';
  $('inputSummary').innerHTML=visibleBars.map(i=>{
-  const org=state.orgs[i]?.trim()||'—',pattern=state.patterns[i]||'—',start=pattern==='○FS'?'F.S.（指定なし）':String(state.startOffsets?.[i]??0);
+  const org=state.orgs[i]?.trim()||'—',pattern=state.patterns[i]||'—';
   const fin=state.fineness?.[i]?state.fineness[i]+' dtex':'—';
   const yarn=({FDY:'FDY',DTY:'DTY',MONO:'モノフィラ',SPUN:'スパン',PU:'PU'})[state.yarnTypes?.[i]]||'—';
   const runner=state.runnerLengths?.[i]?state.runnerLengths[i]+' mm/ラック':'—';
   const colorName=COLORS.indexOf(colorFor(i))===0?'青':COLORS.indexOf(colorFor(i))===1?'赤':COLORS.indexOf(colorFor(i))===2?'緑':'紫';
   const cell=(label,value)=>`<div class="summary-cell"><small>${label}</small><strong>${escapeHtml(value)}</strong></div>`;
-  return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-grid">${cell('組織',org)}${cell('配置',pattern)}${cell('開始位置',start)}${cell('繊度',fin)}${cell('糸タイプ',yarn)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
+  return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-grid">${cell('組織',org)}${cell('配置',pattern)}${cell('繊度',fin)}${cell('糸タイプ',yarn)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
  }).join('')||'<p class="hint">表示対象のガイドバーに入力内容が表示されます。</p>';
  updateGsm();
 }
