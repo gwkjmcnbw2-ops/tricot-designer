@@ -438,22 +438,24 @@ function draw(){
   const visualW=type==='FDY'?w:w*1.02;
   const straightPath=pathFor(pts,'FDY',visualW);
   if(type==='DTY'){
-   // DTY：中心軌道は直線。膨らみ形状を単一の輪郭パスで描き、SVG要素数を抑える
+   // DTY：糸束の芯に沿ってフィラメントが螺旋状に巻き付く表現。SVG要素は2本に抑える
    const xy=pts.map(p=>p.split(',').map(Number));
    if(xy.length<2)return '';
-   const left=[],right=[];let distance=0;
+   let body='M'+xy.map(p=>p[0]+','+p[1]).join(' L'),coil='',distance=0;
+   const amplitude=visualW*.34,coilWidth=Math.max(.28,visualW*.17),pitch=Math.max(6,visualW*4.8),step=2.8;
    for(let j=0;j<xy.length-1;j++){
-    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(1,Math.ceil(len/4));
+    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(1,Math.ceil(len/step));
     for(let k=(j===0?0:1);k<=steps;k++){
-     const t=k/steps,phase=(distance+len*t)*2*Math.PI/Math.max(7,visualW*4.2);
-     const radius=visualW*.54*(.91+.18*(.5+.5*Math.sin(phase)));
-     const x=x1+dx*t,y=y1+dy*t;
-     left.push([x+nx*radius,y+ny*radius]);right.push([x-nx*radius,y-ny*radius]);
+     const t=k/steps,phase=(distance+len*t)*2*Math.PI/pitch;
+     const offset=Math.sin(phase)*amplitude;
+     const x=x1+dx*t+nx*offset,y=y1+dy*t+ny*offset;
+     coil+=(coil?' L':'M')+x.toFixed(2)+','+y.toFixed(2);
     }
     distance+=len;
    }
-   const outline='M'+left.concat(right.reverse()).map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' L')+' Z';
-   return '<path d="'+outline+'" fill="url(#threadGradient'+i+')" stroke="#17232d" stroke-opacity=".16" stroke-width="'+Math.max(.25,visualW*.12)+'" stroke-linejoin="round"/>';
+   return '<path d="'+body+'" fill="none" stroke="#17232d" stroke-opacity=".28" stroke-width="'+(visualW*.82)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
+          '<path d="'+body+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".82" stroke-width="'+(visualW*.68)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
+          '<path d="'+coil+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".98" stroke-width="'+coilWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }
   const basePath=pathFor(pts,type,visualW);
   if(!basePath)return '';
