@@ -132,7 +132,7 @@ header .brand{min-width:0}
 .layout-switch span{font-size:11px;opacity:.78;margin-right:3px;white-space:nowrap}
 .layout-switch button{border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.08);color:#fff;border-radius:8px;padding:7px 11px;font-size:12px;min-height:34px;font-weight:650}
 .layout-switch button.active{background:#fff;color:var(--navy);border-color:#fff}
-main.layout-desktop{max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start;column-gap:20px;row-gap:16px}
+main.layout-desktop{max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr);align-items:start;column-gap:20px;row-gap:16px}
 main.layout-desktop>section:nth-of-type(1){grid-column:1;grid-row:1}
 main.layout-desktop>.desktop-right{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:16px;min-width:0}
 main.layout-desktop>.desktop-right>.card{margin:0;min-width:0}
@@ -297,7 +297,7 @@ function updateGsm(){
 }
 function draw(){
  const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
- const needleCount=Math.max(1,Math.round(Number.isFinite(wDensity)&&wDensity>0?wDensity:38)),max=needleCount-1,courses=Math.max(1,Math.round(Number.isFinite(cDensity)&&cDensity>0?cDensity:70));
+ const needleCount=Math.max(2,Math.round(safeW)+1),max=needleCount-1,courses=Math.max(2,Math.round(safeC)+1);
  const active=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
  let err='';
@@ -311,7 +311,7 @@ function draw(){
  if(!Number.isFinite(cDensity)||cDensity<1||cDensity>300)err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
  const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
- const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch*needleCount/courses,B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
+ const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch*max/Math.max(1,courses-1),B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  const viewW=W/zoom,viewH=H/zoom,viewX=(W-viewW)/2,viewY=(H-viewH)/2;
  $('diagram').setAttribute('viewBox',`${viewX} ${viewY} ${viewW} ${viewH}`);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
