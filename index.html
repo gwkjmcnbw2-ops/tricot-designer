@@ -436,7 +436,26 @@ function draw(){
   const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),color=colorFor(i);
   // FDYの束の見かけ幅を基準に、単線系の糸も同じ繊度で同程度の視認太さに補正
   const visualW=type==='FDY'?w:w*1.02;
-  const basePath=pathFor(pts,type,visualW),straightPath=pathFor(pts,'FDY',visualW);
+  const straightPath=pathFor(pts,'FDY',visualW);
+  if(type==='DTY'){
+   // DTY：中心軌道は直線。膨らみ形状を単一の輪郭パスで描き、SVG要素数を抑える
+   const xy=pts.map(p=>p.split(',').map(Number));
+   if(xy.length<2)return '';
+   const left=[],right=[];let distance=0;
+   for(let j=0;j<xy.length-1;j++){
+    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(1,Math.ceil(len/4));
+    for(let k=(j===0?0:1);k<=steps;k++){
+     const t=k/steps,phase=(distance+len*t)*2*Math.PI/Math.max(7,visualW*4.2);
+     const radius=visualW*.54*(.91+.18*(.5+.5*Math.sin(phase)));
+     const x=x1+dx*t,y=y1+dy*t;
+     left.push([x+nx*radius,y+ny*radius]);right.push([x-nx*radius,y-ny*radius]);
+    }
+    distance+=len;
+   }
+   const outline='M'+left.concat(right.reverse()).map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' L')+' Z';
+   return '<path d="'+outline+'" fill="url(#threadGradient'+i+')" stroke="#17232d" stroke-opacity=".16" stroke-width="'+Math.max(.25,visualW*.12)+'" stroke-linejoin="round"/>';
+  }
+  const basePath=pathFor(pts,type,visualW);
   if(!basePath)return '';
   let out='';
   // CG風の立体感：暗い縁取りと糸本体で円柱状に見せる（中心の白い反射線は使用しない）
@@ -456,20 +475,6 @@ function draw(){
     const d=offsetPath(pts,n*(w*.49));
     out+='<path d="'+d+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".22" stroke-width="'+Math.max(.3,w*.07)+'" stroke-linecap="round"/>';
    });
-  }else if(type==='DTY'){
-   // DTY：糸道は直線。連続した糸束の太さを周期的に変化させ、膨らみと嵩高感を表現
-   const xy=pts.map(p=>p.split(',').map(Number));
-   const pitch=Math.max(5.5,visualW*3.8),step=Math.max(.7,Math.min(1.8,visualW*.32));
-   for(let j=0;j<xy.length-1;j++){
-    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,steps=Math.max(2,Math.ceil(len/step));
-    for(let k=0;k<steps;k++){
-     const t0=k/steps,t1=(k+1)/steps,tm=(t0+t1)/2;
-     const phase=(j*len+tm*len)*2*Math.PI/pitch;
-     const swell=.88+.24*(.5+.5*Math.sin(phase));
-     const d='M'+(x1+dx*t0).toFixed(2)+','+(y1+dy*t0).toFixed(2)+' L'+(x1+dx*t1).toFixed(2)+','+(y1+dy*t1).toFixed(2);
-     out+='<path d="'+d+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".94" stroke-width="'+(visualW*1.08*swell).toFixed(2)+'" stroke-linecap="round"/>';
-    }
-   }
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
    out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
