@@ -246,8 +246,9 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" type="number" min="1" max="300" step="0.1" value="38"></div>
 <div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div>
+<div><label for="graphArea">グラフ表示範囲</label><select id="graphArea"><option value="inch">1インチ²</option><option value="10cm2">10cm²</option></select></div>
 </div>
-<p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。W・Cは1インチあたりの本数です。</p>
+<p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。W・Cは1インチあたりの本数です。10cm²は約31.6mm角の範囲を表示します。</p>
 <div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
 <div class="status" id="status" role="status"></div>
 </section>
@@ -255,7 +256,7 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <h2>③ 糸道描画</h2>
 <div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図"></svg></div>
 <div class="legend" id="legend"></div>
-<p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。表示範囲はWPI・CPIから自動設定されます。</p>
+<p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。表示範囲はWPI・CPIと②のグラフ表示範囲から自動設定されます。</p>
 </section>
 <section class="card">
 <h2>④ 設計詳細</h2>
@@ -286,7 +287,7 @@ main.layout-desktop #diagramWrap{max-height:780px}
 </main>
 <script>
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],colors:[...COLORS],view:'all',wDensity:38,cDensity:70};
+const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function getPatternFields(s){
@@ -371,7 +372,8 @@ function updateGsm(){
 function draw(){
  const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
  const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
- const needleCount=Math.max(2,Math.round(safeW)+1),max=needleCount-1,courses=Math.max(2,Math.round(safeC)+1);
+ const areaSideIn=state.graphArea==='10cm2'?Math.sqrt(10)/2.54:1;
+ const needleCount=Math.max(2,Math.round(safeW*areaSideIn)+1),max=needleCount-1,courses=Math.max(2,Math.round(safeC*areaSideIn)+1);
  const active=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
  let err='';
@@ -510,9 +512,10 @@ $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-vi
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
+$('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView('all');renderInputs();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
@@ -523,7 +526,7 @@ async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;updateViewButtons();renderInputs();draw();});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch'};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';updateViewButtons();renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
