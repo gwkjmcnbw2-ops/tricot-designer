@@ -185,7 +185,6 @@ main.layout-desktop #diagramWrap{max-height:780px}
  main>section:nth-of-type(1) .color-field{gap:.7mm!important;padding:0!important}
  main>section:nth-of-type(1) .color-choice{width:3mm!important;height:3mm!important;min-width:3mm!important}
  main>section:nth-of-type(1)>.hint{font-size:5.2pt!important;line-height:1.15!important;margin-top:auto!important;padding-top:1mm!important}
- main>.desktop-right>section:nth-of-type(3) #guidebars{display:flex!important;flex-direction:column!important;justify-content:space-around!important;min-height:36mm!important}
  main>.desktop-right>section:nth-of-type(3) .guidebar{height:8mm!important;flex:none!important}
  main>.desktop-right>section:nth-of-type(4){margin-top:0!important}
  main>section:nth-of-type(2),footer{display:none!important}
@@ -488,7 +487,7 @@ function draw(){
   const cell=(label,value)=>`<div class="summary-cell"><small>${label}</small><strong>${escapeHtml(value)}</strong></div>`;
   return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-primary">${cell('組織',org)}${cell('配置',pattern)}</div><div class="summary-grid">${cell('繊度',fin)}${cell('糸タイプ',yarn)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
  }).join('')||'<p class="hint">表示対象のバーに入力内容が表示されます。</p>';
- $('designDensity').textContent=`W/C：${state.wDensity||38} / ${state.cDensity||70}（WPI / CPI）`;
+ $('designDensity').textContent=`${state.wDensity||38}W/${state.cDensity||70}C`;
  updateGsm();
 }
 function updateViewButtons(){
