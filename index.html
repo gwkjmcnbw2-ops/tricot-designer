@@ -225,6 +225,25 @@ main.layout-desktop #diagramWrap{max-height:780px}
  .gsm-total{padding:1mm 0 0!important;font-size:7pt!important}
  .gsm-total strong{font-size:11pt!important}
 }
+
+/* Desktop-only free layout editor */
+@media(min-width:901px){
+ body[data-layout="desktop"] main.desktop-workspace{display:block!important;position:relative!important;width:100%!important;max-width:none!important;min-height:600px;padding:22px clamp(18px,2vw,36px)!important;box-sizing:border-box}
+ body[data-layout="desktop"] main.desktop-workspace>.layout-panel{position:absolute!important;margin:0!important;resize:both!important;overflow:auto!important;min-width:260px!important;min-height:150px!important;max-width:none!important;max-height:none!important}
+ body[data-layout="desktop"] .layout-panel>h2{cursor:grab;user-select:none}
+ body[data-layout="desktop"] .layout-panel>h2:active{cursor:grabbing}
+ body[data-layout="desktop"] .layout-panel .panel-drag-hint{font-size:10px;color:#8997a0;font-weight:500;margin-left:auto}
+ body[data-layout="desktop"] .layout-panel.is-dragging{z-index:1000!important;box-shadow:0 12px 30px rgba(18,45,65,.18)}
+}
+@media(max-width:900px){
+ .panel-drag-hint{display:none!important}
+}
+@media print{
+ main.desktop-workspace{display:grid!important;position:static!important;min-height:0!important}
+ main.desktop-workspace>.layout-panel{position:static!important;resize:none!important;overflow:visible!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important}
+ .panel-drag-hint{display:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -560,9 +579,111 @@ $('exportBtn').addEventListener('click',async()=>{
  }catch(err){$('status').textContent='画像を作成できませんでした。もう一度お試しください。';}
 });
 
+
+const layoutPanelIds=['panel1','panel2','panel3','panel4','panel5','panel6'];
+let desktopPanels=null,desktopWorkspaceReady=false,layoutResizeObserver=null;
+function collectLayoutPanels(){
+ const main=$('main'),right=main.querySelector('.desktop-right');
+ const first=main.querySelector(':scope > section.card');
+ const last=Array.from(main.querySelectorAll(':scope > section.card')).find(el=>el.textContent.includes('⑥ 組織データ'));
+ if(!right||!first||!last)return null;
+ return [first,...Array.from(right.querySelectorAll(':scope > section.card')),last];
+}
+function savePanelLayout(){
+ if(!desktopWorkspaceReady)return;
+ const main=$('main'),baseWidth=main.clientWidth;
+ const panels=Array.from(main.querySelectorAll(':scope > .layout-panel'));
+ const data={baseWidth,panels:panels.map(el=>({id:el.id,x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0,w:el.offsetWidth,h:el.offsetHeight}))};
+ try{localStorage.setItem('digitalSolutionDesktopPanels',JSON.stringify(data))}catch(e){}
+}
+function updateWorkspaceHeight(){
+ const main=$('main');
+ const panels=Array.from(main.querySelectorAll(':scope > .layout-panel'));
+ const bottom=Math.max(560,...panels.map(el=>(parseFloat(el.style.top)||0)+el.offsetHeight));
+ main.style.minHeight=(bottom+48)+'px';
+}
+function attachPanelControls(panel){
+ const heading=panel.querySelector('h2');
+ if(!heading)return;
+ const hint=document.createElement('span');hint.className='panel-drag-hint';hint.textContent='移動';
+ heading.appendChild(hint);
+ heading.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.target.closest('button,input,select'))return;
+  const main=$('main'),startX=e.clientX,startY=e.clientY;
+  const left=parseFloat(panel.style.left)||0,top=parseFloat(panel.style.top)||0;
+  panel.classList.add('is-dragging');panel.style.zIndex='1000';
+  heading.setPointerCapture(e.pointerId);
+  const move=ev=>{
+   panel.style.left=Math.max(0,left+ev.clientX-startX)+'px';
+   panel.style.top=Math.max(0,top+ev.clientY-startY)+'px';
+   updateWorkspaceHeight();
+  };
+  const end=()=>{
+   panel.classList.remove('is-dragging');panel.style.zIndex='';
+   heading.removeEventListener('pointermove',move);
+   heading.removeEventListener('pointerup',end);
+   heading.removeEventListener('pointercancel',end);
+   savePanelLayout();
+  };
+  heading.addEventListener('pointermove',move);
+  heading.addEventListener('pointerup',end);
+  heading.addEventListener('pointercancel',end);
+  e.preventDefault();
+ });
+}
+function activateDesktopWorkspace(){
+ if(desktopWorkspaceReady||window.innerWidth<=900)return;
+ const main=$('main'),right=main.querySelector('.desktop-right');
+ const panels=collectLayoutPanels();
+ if(!panels||!right)return;
+ const mainRect=main.getBoundingClientRect();
+ const measured=panels.map(el=>{const r=el.getBoundingClientRect();return{x:r.left-mainRect.left+main.scrollLeft,y:r.top-mainRect.top+main.scrollTop,w:r.width,h:r.height}});
+ const footer=main.querySelector('footer');
+ desktopPanels={panels,right,footer};
+ panels.forEach((panel,i)=>{panel.id=layoutPanelIds[i];main.appendChild(panel);panel.classList.add('layout-panel');});
+ right.remove();
+ if(footer){document.body.appendChild(footer);desktopPanels.footer=footer;}
+ main.classList.add('desktop-workspace');
+ main.style.display='block';
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem('digitalSolutionDesktopPanels')||'null')}catch(e){}
+ const ratio=saved?.baseWidth>0?main.clientWidth/saved.baseWidth:1;
+ panels.forEach((panel,i)=>{
+  const d=saved?.panels?.find(p=>p.id===layoutPanelIds[i]);
+  const pos=d?{x:d.x*ratio,y:d.y,w:d.w*ratio,h:d.h}:measured[i];
+  panel.style.left=Math.max(0,pos.x)+'px';panel.style.top=Math.max(0,pos.y)+'px';
+  panel.style.width=Math.max(260,pos.w)+'px';panel.style.height=Math.max(150,pos.h)+'px';
+  attachPanelControls(panel);
+ });
+ desktopWorkspaceReady=true;
+ if(layoutResizeObserver)layoutResizeObserver.disconnect();
+ layoutResizeObserver=new ResizeObserver(()=>{updateWorkspaceHeight();savePanelLayout()});
+ panels.forEach(p=>layoutResizeObserver.observe(p));
+ updateWorkspaceHeight();
+}
+function deactivateDesktopWorkspace(){
+ if(!desktopWorkspaceReady||!desktopPanels)return;
+ const {panels,right,footer}=desktopPanels,main=$('main');
+ if(layoutResizeObserver)layoutResizeObserver.disconnect();
+ panels.forEach((panel,i)=>{
+  panel.classList.remove('layout-panel','is-dragging');
+  panel.removeAttribute('id');
+  panel.style.cssText='';
+  if(i===0)main.insertBefore(panel,right);
+  else if(i===5)main.insertBefore(panel,footer||null);
+  else right.appendChild(panel);
+ });
+ main.insertBefore(right,panels[5]||null);
+ if(footer)main.appendChild(footer);
+ main.classList.remove('desktop-workspace');
+ main.style.cssText='';
+ desktopWorkspaceReady=false;desktopPanels=null;
+}
 function setLayoutMode(mode,save=true){
  const desktop=mode==='desktop';
- $('main')?.classList.toggle('layout-desktop',desktop);
+ const main=$('main');
+ if(!desktop)deactivateDesktopWorkspace();
+ main?.classList.toggle('layout-desktop',desktop);
  document.querySelectorAll('[data-layout]').forEach(button=>{
   const active=button.dataset.layout===(desktop?'desktop':'mobile');
   button.classList.toggle('active',active);
@@ -570,7 +691,14 @@ function setLayoutMode(mode,save=true){
  });
  document.body.dataset.layout=desktop?'desktop':'mobile';
  if(save){try{localStorage.setItem('digitalSolutionLayout',desktop?'desktop':'mobile')}catch(e){}}
+ if(desktop)requestAnimationFrame(()=>activateDesktopWorkspace());
 }
+window.addEventListener('beforeprint',()=>deactivateDesktopWorkspace());
+window.addEventListener('afterprint',()=>{if(document.body.dataset.layout==='desktop')requestAnimationFrame(()=>activateDesktopWorkspace())});
+window.addEventListener('resize',()=>{
+ if(document.body.dataset.layout==='desktop'&&window.innerWidth>900&&!desktopWorkspaceReady)activateDesktopWorkspace();
+ else if(window.innerWidth<=900&&desktopWorkspaceReady)deactivateDesktopWorkspace();
+});
 (function initLayoutMode(){
  let mode='';
  try{mode=localStorage.getItem('digitalSolutionLayout')||''}catch(e){}
