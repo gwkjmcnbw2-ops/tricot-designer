@@ -38,7 +38,7 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 0}.legend span{font-size:12px;display:flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 .guidebars{display:flex;flex-direction:column;gap:7px}.guidebar{height:35px;border-radius:8px;display:flex;align-items:center;padding:0 10px;color:white;font-size:13px;font-weight:700}
 .guidebar small{font-weight:400;margin-left:8px;opacity:.9}
-.design-density{font-size:12px;font-weight:700;color:#435461;margin:-4px 0 9px}.guidebars,.guidebar-hint{display:none!important}.summary-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}.summary-item{border:1px solid #e2e8ed;border-radius:9px;padding:8px 10px}.summary-head{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:750;margin:0 0 5px}.summary-swatch{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}.summary-primary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:5px}.summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px}.summary-cell{min-width:0}.summary-cell small{display:block;color:var(--muted);font-size:9px;margin-bottom:1px}.summary-cell strong{font-size:11px;font-weight:600;overflow-wrap:anywhere;line-height:1.25}
+.design-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-3px 0 11px}.design-machine{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.design-machine span{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce4ea;border-radius:8px;background:#f5f8fa;color:#52616d;font-size:12px;white-space:nowrap}.design-machine strong{color:#172b3a;font-size:14px;font-weight:800}.design-density{font-size:12px;font-weight:750;color:#435461;margin:0;padding:6px 9px;border-radius:8px;background:#edf2f6;white-space:nowrap}.guidebars,.guidebar-hint{display:none!important}.summary-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}.summary-item{border:1px solid #e2e8ed;border-radius:9px;padding:8px 10px}.summary-head{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:750;margin:0 0 5px}.summary-swatch{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}.summary-primary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:5px}.summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px}.summary-cell{min-width:0}.summary-cell small{display:block;color:var(--muted);font-size:9px;margin-bottom:1px}.summary-cell strong{font-size:11px;font-weight:600;overflow-wrap:anywhere;line-height:1.25}
 .status{font-size:12px;color:#a33;margin-top:8px;min-height:16px}.saved-row{display:flex;gap:8px;align-items:center}.saved-row select{flex:1}
 footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 .gsm-row,.gsm-total{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #edf1f4;font-size:13px}.gsm-row strong{font-variant-numeric:tabular-nums}.gsm-total{margin-top:8px;border-bottom:0;font-size:14px}.gsm-total strong{font-size:20px;color:var(--navy);font-variant-numeric:tabular-nums}.divider-line{height:1px;background:var(--line);margin:14px 0}
@@ -282,7 +282,7 @@ main.layout-desktop #diagramWrap{max-height:780px}
 </section>
 <section class="card">
 <h2>④ 設計詳細</h2>
-<div class="design-density" id="designDensity">W/C：38 / 70（WPI / CPI）</div>
+<div class="design-meta"><div class="design-machine"><span>ゲージ <strong id="designGauge">28G</strong></span><span>度目 C <strong id="designStitchC">—</strong></span></div><div class="design-density" id="designDensity">W/C：38 / 70（WPI / CPI）</div></div>
 <div class="guidebars" id="guidebars"></div>
 <p class="hint guidebar-hint">糸道の色と対応するGBの色を統一しています。</p>
 <div id="inputSummary" class="summary-list"></div>
@@ -511,8 +511,13 @@ function draw(){
   const cell=(label,value)=>`<div class="summary-cell"><small>${label}</small><strong>${escapeHtml(value)}</strong></div>`;
   return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-primary">${cell('組織',org)}${cell('配置',pattern)}</div><div class="summary-grid">${cell('繊度',fin)}${cell('糸タイプ',yarn)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
  }).join('')||'<p class="hint">表示対象のバーに入力内容が表示されます。</p>';
- $('designDensity').textContent=`${state.wDensity||38}W/${state.cDensity||70}C`;
+ updateDesignMeta();
  updateGsm();
+}
+function updateDesignMeta(){
+ $('designGauge').textContent=`${state.gauge||28}G`;
+ $('designStitchC').textContent=state.stitchC!==''&&state.stitchC!=null?state.stitchC:'—';
+ $('designDensity').textContent=`W/C：${state.wDensity||38} / ${state.cDensity||70}（WPI / CPI）`;
 }
 function updateViewButtons(){
  const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number):[+state.view]);
@@ -534,8 +539,8 @@ $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-vi
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
-$('gauge').addEventListener('change',e=>{state.gauge=+e.target.value;});
-$('stitchC').addEventListener('input',e=>{state.stitchC=e.target.value;});
+$('gauge').addEventListener('change',e=>{state.gauge=+e.target.value;updateDesignMeta();});
+$('stitchC').addEventListener('input',e=>{state.stitchC=e.target.value;updateDesignMeta();});
 $('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
 $('drawBtn').addEventListener('click',draw);
