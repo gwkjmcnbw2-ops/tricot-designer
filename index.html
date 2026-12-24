@@ -311,7 +311,7 @@ function draw(){
  if(!Number.isFinite(wDensity)||wDensity<1||wDensity>300)err='ウェル密度Wは1〜300 WPIで指定してください。';
  if(!Number.isFinite(cDensity)||cDensity<1||cDensity>300)err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
- const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch,B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
+ const W=360,L=48,R=344,T=30,plotSize=R-L,xPitch=plotSize/Math.max(1,max),yPitch=plotSize/Math.max(1,courses-1),B=T+plotSize,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  const viewW=W/zoom,viewH=H/zoom,viewX=(W-viewW)/2,viewY=(H-viewH)/2;
  $('diagram').setAttribute('viewBox',`${viewX} ${viewY} ${viewW} ${viewH}`);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
