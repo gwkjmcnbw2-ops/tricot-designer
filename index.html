@@ -37,6 +37,7 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 0}.legend span{font-size:12px;display:flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 .guidebars{display:flex;flex-direction:column;gap:7px}.guidebar{height:35px;border-radius:8px;display:flex;align-items:center;padding:0 10px;color:white;font-size:13px;font-weight:700}
 .guidebar small{font-weight:400;margin-left:8px;opacity:.9}
+.summary-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}.summary-item{border:1px solid #e2e8ed;border-radius:9px;padding:10px}.summary-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:750;margin-bottom:7px}.summary-swatch{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.summary-cell{min-width:0}.summary-cell small{display:block;color:var(--muted);font-size:10px;margin-bottom:2px}.summary-cell strong{font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .status{font-size:12px;color:#a33;margin-top:8px;min-height:16px}.saved-row{display:flex;gap:8px;align-items:center}.saved-row select{flex:1}
 footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 .gsm-row,.gsm-total{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #edf1f4;font-size:13px}.gsm-row strong{font-variant-numeric:tabular-nums}.gsm-total{margin-top:8px;border-bottom:0;font-size:14px}.gsm-total strong{font-size:20px;color:var(--navy);font-variant-numeric:tabular-nums}.divider-line{height:1px;background:var(--line);margin:14px 0}
@@ -76,6 +77,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <h2>④ 対応するガイドバー</h2>
 <div class="guidebars" id="guidebars"></div>
 <p class="hint">糸道の色と対応するGBの色を統一しています。</p>
+<div id="inputSummary" class="summary-list"></div>
 </section>
 <section class="card">
 <h2>⑤ 目付計算</h2>
@@ -288,7 +290,17 @@ function draw(){
  }
  $('diagram').innerHTML=svg;
  $('legend').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<span><i class="dot" style="background:${colorFor(i)}"></i>GB${i+1}</span>`).join('');
- $('guidebars').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<div class="guidebar" style="background:${colorFor(i)}">GB${i+1}<small>${escapeHtml(state.patterns[i])}</small></div>`).join('')||'<p class="hint">表示するガイドバーはありません。</p>';
+ const visibleBars=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length);
+ $('guidebars').innerHTML=visibleBars.map(i=>`<div class="guidebar" style="background:${colorFor(i)}">GB${i+1}<small>${escapeHtml(state.patterns[i])}</small></div>`).join('')||'<p class="hint">表示するガイドバーはありません。</p>';
+ $('inputSummary').innerHTML=visibleBars.map(i=>{
+  const org=state.orgs[i]?.trim()||'—',pattern=state.patterns[i]||'—',start=pattern==='○FS'?'F.S.（指定なし）':String(state.startOffsets?.[i]??0);
+  const fin=state.fineness?.[i]?state.fineness[i]+' dtex':'—';
+  const yarn=({FDY:'FDY',DTY:'DTY',MONO:'モノフィラ',SPUN:'スパン',PU:'PU'})[state.yarnTypes?.[i]]||'—';
+  const runner=state.runnerLengths?.[i]?state.runnerLengths[i]+' mm/ラック':'—';
+  const colorName=COLORS.indexOf(colorFor(i))===0?'青':COLORS.indexOf(colorFor(i))===1?'赤':COLORS.indexOf(colorFor(i))===2?'緑':'紫';
+  const cell=(label,value)=>`<div class="summary-cell"><small>${label}</small><strong>${escapeHtml(value)}</strong></div>`;
+  return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-grid">${cell('組織',org)}${cell('配置',pattern)}${cell('開始位置',start)}${cell('繊度',fin)}${cell('糸タイプ',yarn)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
+ }).join('')||'<p class="hint">表示対象のガイドバーに入力内容が表示されます。</p>';
  updateGsm();
 }
 function updateViewButtons(){
