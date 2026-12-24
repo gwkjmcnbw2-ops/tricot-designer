@@ -297,6 +297,7 @@ function updateGsm(){
 }
 function draw(){
  const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
+ const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
  const needleCount=Math.max(2,Math.round(safeW)+1),max=needleCount-1,courses=Math.max(2,Math.round(safeC)+1);
  const active=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
@@ -310,8 +311,7 @@ function draw(){
  if(!Number.isFinite(wDensity)||wDensity<1||wDensity>300)err='ウェル密度Wは1〜300 WPIで指定してください。';
  if(!Number.isFinite(cDensity)||cDensity<1||cDensity>300)err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
- const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
- const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch*max/Math.max(1,courses-1),B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
+ const W=360,L=48,R=344,T=30,xPitch=(R-L)/Math.max(1,max),yPitch=xPitch,B=T+Math.max(0,courses-1)*yPitch,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  const viewW=W/zoom,viewH=H/zoom,viewX=(W-viewW)/2,viewY=(H-viewH)/2;
  $('diagram').setAttribute('viewBox',`${viewX} ${viewY} ${viewW} ${viewH}`);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
