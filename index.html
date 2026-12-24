@@ -431,32 +431,20 @@ function draw(){
  };
  const colorFor=i=>/^#[0-9a-fA-F]{6}$/.test(state.colors?.[i]||'')?state.colors[i]:COLORS[i];
  const shadeHex=(hex,amount)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');};
- const threadDefs='<defs>'+active.map(i=>{const c=colorFor(i);return '<linearGradient id="threadGradient'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shadeHex(c,.48)+'"/><stop offset=".28" stop-color="'+shadeHex(c,.20)+'"/><stop offset=".58" stop-color="'+c+'"/><stop offset="1" stop-color="'+shadeHex(c,-.22)+'"/></linearGradient>';}).join('')+'</defs>';
+ const threadDefs='<defs>'+active.map(i=>{const c=colorFor(i);return '<linearGradient id="threadGradient'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shadeHex(c,.48)+'"/><stop offset=".28" stop-color="'+shadeHex(c,.20)+'"/><stop offset=".58" stop-color="'+c+'"/><stop offset="1" stop-color="'+shadeHex(c,-.22)+'"/></linearGradient><linearGradient id="dtyShade'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shadeHex(c,.62)+'"/><stop offset=".48" stop-color="'+c+'"/><stop offset="1" stop-color="'+shadeHex(c,-.48)+'"/></linearGradient><pattern id="dtyDiagonal'+i+'" width="4.8" height="4.8" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><rect width="2.0" height="4.8" fill="url(#dtyShade'+i+')"/><rect x="2.0" width="1.15" height="4.8" fill="'+shadeHex(c,-.48)+'" fill-opacity=".62"/></pattern>';}).join('')+'</defs>';
  const drawThread=(pts,i)=>{
   const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),color=colorFor(i);
   // FDYの束の見かけ幅を基準に、単線系の糸も同じ繊度で同程度の視認太さに補正
   const visualW=type==='FDY'?w:w*1.02;
   const straightPath=pathFor(pts,'FDY',visualW);
   if(type==='DTY'){
-   // DTY：糸芯は直線のまま、表面の螺旋フィラメントを大きく明瞭に表示
+   // DTY：糸の軌跡は完全な直線。斜め方向の明暗帯を反復させて表面のクリンプ感を表現
    const xy=pts.map(p=>p.split(',').map(Number));
    if(xy.length<2)return '';
-   let body='M'+xy.map(p=>p[0]+','+p[1]).join(' L'),coil='',distance=0;
-   const amplitude=visualW*.78,coilWidth=Math.max(.42,visualW*.23),pitch=Math.max(5,visualW*3.7),step=2.2;
-   for(let j=0;j<xy.length-1;j++){
-    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(1,Math.ceil(len/step));
-    for(let k=(j===0?0:1);k<=steps;k++){
-     const t=k/steps,phase=(distance+len*t)*2*Math.PI/pitch;
-     const offset=Math.sin(phase)*amplitude;
-     const x=x1+dx*t+nx*offset,y=y1+dy*t+ny*offset;
-     coil+=(coil?' L':'M')+x.toFixed(2)+','+y.toFixed(2);
-    }
-    distance+=len;
-   }
-   return '<path d="'+body+'" fill="none" stroke="#17232d" stroke-opacity=".30" stroke-width="'+(visualW*.88)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
-          '<path d="'+body+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".72" stroke-width="'+(visualW*.62)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
-          '<path d="'+coil+'" fill="none" stroke="#17232d" stroke-opacity=".78" stroke-width="'+(coilWidth*1.65)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
-          '<path d="'+coil+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="1" stroke-width="'+coilWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   const body='M'+xy.map(p=>p[0]+','+p[1]).join(' L');
+   return '<path d="'+body+'" fill="none" stroke="#17232d" stroke-opacity=".34" stroke-width="'+(visualW*1.42)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
+          '<path d="'+body+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".92" stroke-width="'+(visualW*1.10)+'" stroke-linecap="round" stroke-linejoin="round"/>'+
+          '<path d="'+body+'" fill="none" stroke="url(#dtyDiagonal'+i+')" stroke-opacity=".96" stroke-width="'+(visualW*.98)+'" stroke-linecap="butt" stroke-linejoin="round"/>';
   }
   const basePath=pathFor(pts,type,visualW);
   if(!basePath)return '';
