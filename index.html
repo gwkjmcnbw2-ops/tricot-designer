@@ -35,6 +35,7 @@ button.secondary{background:white;border:1px solid #cbd5dc;border-radius:10px;pa
 button.danger{color:#a13a3a}
 #diagramWrap{overflow:hidden;border-radius:10px;background:#fbfcfd;border:1px solid #e5ebef}
 svg{display:block;width:100%;height:auto;touch-action:pan-y}
+#diagram{shape-rendering:geometricPrecision;text-rendering:geometricPrecision;overflow:visible;-webkit-font-smoothing:antialiased}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 0}.legend span{font-size:12px;display:flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 .guidebars{display:flex;flex-direction:column;gap:7px}.guidebar{height:35px;border-radius:8px;display:flex;align-items:center;padding:0 10px;color:white;font-size:13px;font-weight:700}
 .guidebar small{font-weight:400;margin-left:8px;opacity:.9}
@@ -276,7 +277,7 @@ main.layout-desktop #diagramWrap{max-height:780px}
 </section>
 <section class="card">
 <h2>③ 糸道描画</h2>
-<div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図"></svg></div>
+<div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision"></svg></div>
 <div class="legend" id="legend"></div>
 <p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。表示範囲はWPI・CPIと②のグラフ表示範囲から自動設定されます。</p>
 </section>
@@ -429,6 +430,8 @@ function draw(){
   return 'M'+shifted.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
  };
  const colorFor=i=>/^#[0-9a-fA-F]{6}$/.test(state.colors?.[i]||'')?state.colors[i]:COLORS[i];
+ const shadeHex=(hex,amount)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');};
+ const threadDefs='<defs>'+active.map(i=>{const c=colorFor(i);return '<linearGradient id="threadGradient'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shadeHex(c,.48)+'"/><stop offset=".28" stop-color="'+shadeHex(c,.20)+'"/><stop offset=".58" stop-color="'+c+'"/><stop offset="1" stop-color="'+shadeHex(c,-.22)+'"/></linearGradient>';}).join('')+'</defs>';
  const drawThread=(pts,i)=>{
   const type=state.yarnTypes[i]||'FDY',w=lineWidth(i),color=colorFor(i);
   // FDYの束の見かけ幅を基準に、単線系の糸も同じ繊度で同程度の視認太さに補正
@@ -440,31 +443,31 @@ function draw(){
   const glossyBase=type==='DTY'?basePath:straightPath;
   const isTranslucent=type==='PU';
   out+='<path d="'+glossyBase+'" fill="none" stroke="#17232d" stroke-opacity="'+(isTranslucent?'.10':'.17')+'" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  out+='<path d="'+glossyBase+'" fill="none" stroke="'+color+'" stroke-opacity="'+(isTranslucent?'.30':'.88')+'" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+glossyBase+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="'+(isTranslucent?'.30':'.88')+'" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   if(type==='FDY'){
    // FDY：単線ではなく、間隔を空けた複数フィラメントの束として明確に描く
    const strandWidth=Math.max(.32,w*.18),gap=w*.15;
    [-2,-1,0,1,2].forEach(n=>{
     const d=offsetPath(pts,n*gap);
-    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+(n===0?'.88':'.74')+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+    out+='<path d="'+d+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="'+(n===0?'.88':'.74')+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
    });
    // 束の両端に細い輪郭を加え、モノフィラの単線と視覚的に分離
    [-1,1].forEach(n=>{
     const d=offsetPath(pts,n*(w*.49));
-    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity=".22" stroke-width="'+Math.max(.3,w*.07)+'" stroke-linecap="round"/>';
+    out+='<path d="'+d+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".22" stroke-width="'+Math.max(.3,w*.07)+'" stroke-linecap="round"/>';
    });
   }else if(type==='DTY'){
    // DTY：糸道に沿ってクリンプした波形
-   out+='<path d="'+basePath+'" fill="none" stroke="'+color+'" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+basePath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
-   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='PU'){
    // PU：モノフィラと同じ単線形状で、半透明の樹脂糸として表示
-   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-opacity=".40" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".40" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='SPUN'){
    // スパン：芯糸に密度の高い長短の毛羽を加える
-   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
    const xy=pts.map(p=>p.split(',').map(Number));
    for(let j=0;j<xy.length-1;j++){
     const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
@@ -473,13 +476,13 @@ function draw(){
      const t=k/(count+1),x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1);
      const h=(k%3===0?visualW*.78:visualW*.58);
      const along=(k%2?1:-1)*Math.max(1.2,visualW*.34);
-     out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+(k%3===0?'.86':'.72')+'" stroke-width="'+Math.max(.7,visualW*.29)+'" stroke-linecap="round"/>';
+     out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="url(#threadGradient'+i+')" stroke-opacity="'+(k%3===0?'.86':'.72')+'" stroke-width="'+Math.max(.7,visualW*.29)+'" stroke-linecap="round"/>';
     }
    }
   }
   return out;
  };
- let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
+ let svg=threadDefs+`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
  const xLabelStep=Math.max(1,Math.ceil(24/Math.max(.01,xPitch*zoom)));
  const yLabelStep=Math.max(1,Math.ceil(19/Math.max(.01,yPitch*zoom)));
  for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#eef2f5" stroke-width=".35"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
@@ -563,7 +566,7 @@ $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0]
 $('exportBtn').addEventListener('click',async()=>{
  try{
   const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
-  const vb=svg.viewBox.baseVal;const width=Math.max(1080,Math.round(vb.width*3)),height=Math.max(990,Math.round(vb.height*3));
+  const vb=svg.viewBox.baseVal;const exportScale=4;const width=Math.max(1440,Math.round(vb.width*exportScale)),height=Math.max(1320,Math.round(vb.height*exportScale));
   svg.setAttribute('width',width);svg.setAttribute('height',height);
   const source=new XMLSerializer().serializeToString(svg);
   const svgBlob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),svgUrl=URL.createObjectURL(svgBlob);
