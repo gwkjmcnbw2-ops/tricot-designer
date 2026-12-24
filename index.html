@@ -52,7 +52,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 </section>
 <section class="card">
 <h2>② 表示設定</h2>
-<label>表示するバー</label>
+<label>表示するバー（複数選択可）</label>
 <div class="segment" id="viewChoices">
 <button data-view="all" class="active">全バー</button><button data-view="0">GB1</button><button data-view="1">GB2</button><button data-view="2">GB3</button><button data-view="3">GB4</button>
 </div>
@@ -149,7 +149,7 @@ function parsePattern(s,max,startOffset=0){
 function draw(){
  const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
  const needleCount=Math.max(1,Math.round(Number.isFinite(wDensity)&&wDensity>0?wDensity:38)),max=needleCount-1,courses=Math.max(1,Math.round(Number.isFinite(cDensity)&&cDensity>0?cDensity:70));
- const active=state.view==='all'?[0,1,2,3]:[+state.view];
+ const active=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
  let err='';
  for(const i of active){
@@ -166,7 +166,7 @@ function draw(){
  const viewW=W/zoom,viewH=H/zoom,viewX=(W-viewW)/2,viewY=(H-viewH)/2;
  $('diagram').setAttribute('viewBox',`${viewX} ${viewY} ${viewW} ${viewH}`);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
- const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(.35,Math.min(3.5,.9*Math.sqrt(d/75))):.9;};
+ const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(.30,Math.min(3.0,.78*Math.sqrt(d/75))):.78;};
  const pathFor=(pts,type,width)=>{
   if(pts.length<2)return '';const xy=pts.map(p=>p.split(',').map(Number));
   if(type==='DTY'){let out=[];for(let j=0;j<xy.length-1;j++){const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(8,Math.ceil(len/2.5));for(let k=(j===0?0:1);k<=steps;k++){const t=k/steps,phase=t*len*2*Math.PI/5.5,amp=Math.max(.35,width*.22),off=Math.sin(phase)*amp;out.push([x1+dx*t+nx*off,y1+dy*t+ny*off]);}}return 'M'+out.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');}
@@ -253,7 +253,22 @@ function draw(){
  $('legend').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<span><i class="dot" style="background:${COLORS[i]}"></i>GB${i+1}</span>`).join('');
  $('guidebars').innerHTML=active.filter(i=>pats[i]&&!pats[i].hidden&&parsed[i]&&parsed[i].length).map(i=>`<div class="guidebar" style="background:${COLORS[i]}">GB${i+1}<small>${escapeHtml(state.patterns[i])}</small></div>`).join('')||'<p class="hint">表示するガイドバーはありません。</p>';
 }
-function setView(v){state.view=v;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));draw();}
+function updateViewButtons(){
+ const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number):[+state.view]);
+ document.querySelectorAll('[data-view]').forEach(b=>{
+  const v=b.dataset.view,active=v==='all'?selected.length===4:[0,1,2,3].every(i=>selected.includes(i))&&v==='all';
+  b.classList.toggle('active',v==='all'?selected.length===4:selected.includes(+v));
+ });
+}
+function setView(v){
+ if(v==='all'){state.view='all';}
+ else{
+  const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?[...state.view]:[+state.view]);
+  const i=+v, next=selected.includes(i)?selected.filter(n=>n!==i):[...selected,i].sort((a,b)=>a-b);
+  state.view=next.length===4?'all':next;
+ }
+ updateViewButtons();draw();
+}
 $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
@@ -270,13 +285,13 @@ async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;setView(state.view);renderInputs();draw();});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;updateViewButtons();renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||typeof imported!=='object'||Array.isArray(imported))throw new Error('invalid');const current=await getSaved();await storeSaved({...current,...imported});await refreshSaved();$('status').textContent='バックアップを復元しました。';}catch(err){$('status').textContent='バックアップファイルを読み込めません。JSON形式を確認してください。';}e.target.value='';});
 $('exportBtn').addEventListener('click',()=>{const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');const source=new XMLSerializer().serializeToString(svg);const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-diagram.svg';a.click();URL.revokeObjectURL(url);});
-renderInputs();initSaved();draw();
+renderInputs();updateViewButtons();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}
 </script>
 </body></html>
