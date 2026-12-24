@@ -113,6 +113,7 @@ function updatePattern(i){
  draw();
 }
 function renderInputs(){
+ state.colors=(state.colors||[...COLORS]).map((color,i)=>COLORS.includes(color)?color:COLORS[i]);
  $('barInputs').innerHTML=state.orgs.map((v,i)=>{
  const p=getPatternFields(state.patterns[i]);
  return '<div class="barrow"><div class="gb gb'+(i+1)+'" style="color:'+(state.colors?.[i]||COLORS[i])+'">GB'+(i+1)+'</div><div class="barfields">'+
