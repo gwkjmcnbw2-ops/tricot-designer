@@ -244,6 +244,8 @@ main.layout-desktop #diagramWrap{max-height:780px}
  .panel-drag-hint{display:none!important}
 }
 
+.machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
+@media print{.machine-settings{padding:1mm;margin-bottom:1mm;gap:1mm}.machine-settings label{font-size:6pt!important;margin:0 0 .5mm!important}.machine-settings select,.machine-settings input{height:5mm!important;min-height:5mm!important;font-size:6pt!important;padding:0 .8mm!important}}
 </style>
 </head>
 <body>
@@ -306,8 +308,6 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <footer>Digital Solution · 試作版</footer>
 </main>
 <script>
-.machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
-@media print{.machine-settings{padding:1mm;margin-bottom:1mm;gap:1mm}.machine-settings label{font-size:6pt!important;margin:0 0 .5mm!important}.machine-settings select,.machine-settings input{height:5mm!important;min-height:5mm!important;font-size:6pt!important;padding:0 .8mm!important}}
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
 const DEFAULT={gauge:28,stitchC:'',orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
 let state=structuredClone(DEFAULT);
