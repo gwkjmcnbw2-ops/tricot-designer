@@ -211,7 +211,7 @@ function draw(){
    out+='<path d="'+basePath+'" fill="none" stroke="'+color+'" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
-   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='PU'){
    // PU：モノフィラと同じ単線形状で、半透明の樹脂糸として表示
    out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-opacity=".40" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
