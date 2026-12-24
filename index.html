@@ -665,15 +665,16 @@ function deactivateDesktopWorkspace(){
  if(!desktopWorkspaceReady||!desktopPanels)return;
  const {panels,right,footer}=desktopPanels,main=$('main');
  if(layoutResizeObserver)layoutResizeObserver.disconnect();
- panels.forEach((panel,i)=>{
+ panels.forEach(panel=>{
   panel.classList.remove('layout-panel','is-dragging');
   panel.removeAttribute('id');
   panel.style.cssText='';
-  if(i===0)main.insertBefore(panel,right);
-  else if(i===5)main.insertBefore(panel,footer||null);
-  else right.appendChild(panel);
  });
- main.insertBefore(right,panels[5]||null);
+ right.innerHTML='';
+ [panels[1],panels[2],panels[3],panels[4]].forEach(panel=>right.appendChild(panel));
+ main.appendChild(panels[0]);
+ main.appendChild(right);
+ main.appendChild(panels[5]);
  if(footer)main.appendChild(footer);
  main.classList.remove('desktop-workspace');
  main.style.cssText='';
