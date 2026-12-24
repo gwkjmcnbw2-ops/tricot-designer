@@ -459,7 +459,7 @@ function draw(){
   }else if(type==='DTY'){
    // DTY：糸道に沿ってクリンプした波形
    out+='<path d="'+basePath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  else if(type==='MONO'){
+  }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
    out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='PU'){
