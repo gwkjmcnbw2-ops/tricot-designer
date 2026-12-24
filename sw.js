@@ -1,4 +1,4 @@
-const CACHE='tricot-designer-v68';
+const CACHE='tricot-designer-v69';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./apple-touch-icon.png'];
 
 self.addEventListener('install',event=>{
