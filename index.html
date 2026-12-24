@@ -251,6 +251,7 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <main id="main">
 <section class="card">
 <h2>① 組織・配置設定</h2>
+<div class="machine-settings"><div><label for="gauge">ゲージ（G）</label><select id="gauge"><option value="24">24G</option><option value="28" selected>28G</option><option value="32">32G</option><option value="36">36G</option><option value="40">40G</option></select></div><div><label for="cDensity">度目 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div></div>
 <div id="barInputs"></div>
 <p class="hint">組織は 1-0/1-2 の形式。開始位置は右端を0として指定します。配置指定は○に配置本数、×に空ける本数を入力。F.S.ボタンで全幅配置（開始位置は無効）。</p>
 </section>
@@ -264,7 +265,6 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <div class="grid">
 <div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" type="number" min="1" max="300" step="0.1" value="38"></div>
-<div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div>
 <div><label for="graphArea">グラフ表示範囲</label><select id="graphArea"><option value="inch">1インチ²</option><option value="10cm2">10cm²</option></select></div>
 </div>
 <p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。W・Cは1インチあたりの本数です。10cm²は約31.6mm角の範囲を表示します。</p>
@@ -305,8 +305,10 @@ main.layout-desktop #diagramWrap{max-height:780px}
 <footer>Digital Solution · 試作版</footer>
 </main>
 <script>
+.machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
+@media print{.machine-settings{padding:1mm;margin-bottom:1mm;gap:1mm}.machine-settings label{font-size:6pt!important;margin:0 0 .5mm!important}.machine-settings select,.machine-settings input{height:5mm!important;min-height:5mm!important;font-size:6pt!important;padding:0 .8mm!important}}
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
+const DEFAULT={gauge:28,orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],yarnTypes:['FDY','FDY','FDY','FDY'],runnerLengths:['','','',''],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function getPatternFields(s){
@@ -531,10 +533,11 @@ $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-vi
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
+$('gauge').addEventListener('change',e=>{state.gauge=+e.target.value;});
 $('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
@@ -545,7 +548,7 @@ async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch'};$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';updateViewButtons();renderInputs();draw();});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],yarnTypes:saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',gauge:saved[name].gauge||28};$('gauge').value=state.gauge;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';updateViewButtons();renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
