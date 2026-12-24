@@ -20,7 +20,7 @@ main{max-width:760px;margin:auto;padding:14px 12px calc(30px + env(safe-area-ins
 .card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 7px #102b3c0a}
 h2{font-size:15px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
 .barrow{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;align-items:start;margin:12px 0}.barfields{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}.barfields input{display:block;width:100%;margin:0}.barfields label{margin:2px 0 0}.gb{font-weight:750;font-size:14px;padding-top:11px;line-height:1.2}
-.gb{font-weight:750;font-size:14px}.color-field{display:flex;align-items:center;gap:9px}.color-field input[type=color]{width:48px;height:40px;padding:3px;border:1px solid #cbd5dc;border-radius:9px;background:white}.color-field small{font-size:11px;color:var(--muted)}
+.gb{font-weight:750;font-size:14px}.color-field{display:flex;align-items:center;gap:9px}.color-field select{width:100%;max-width:180px;padding:9px 10px}.color-field small{font-size:11px;color:var(--muted)}
 label{display:block;font-size:12px;color:#53616c;margin:9px 0 5px}
 input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;border:1px solid #cbd5dc;border-radius:9px;padding:11px 10px;background:white;color:#17232d;font-size:16px;min-width:0}
 input:focus,select:focus{outline:2px solid #9acdf0;border-color:#4b9dd5}
@@ -122,7 +122,7 @@ function renderInputs(){
  '<span>×</span><input type="number" data-p-off="'+i+'" min="1" max="300" step="1" value="'+p.off+'" placeholder="空ける" '+(p.full?'disabled':'')+'>'+
  '<button type="button" class="secondary fs-btn '+(p.full?'active':'')+'" data-fs="'+i+'">F.S.</button></div>'+
  '<div class="grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
- '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field"><input type="color" data-color="'+i+'" value="'+(state.colors?.[i]||COLORS[i])+'"><small>他のバーと同じ色を選ぶと、色を統一できます。</small></div></div></div>';
+ '<div><label>糸タイプ</label><select data-yarn="'+i+'">'+['FDY','DTY','MONO','SPUN','PU'].map(t=>'<option value="'+t+'" '+(state.yarnTypes[i]===t?'selected':'')+'>'+(t==='MONO'?'モノフィラ':t==='SPUN'?'スパン':t)+'</option>').join('')+'</select></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field"><select data-color="'+i+'">'+COLORS.map((color,n)=>'<option value="'+color+'" '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'>色'+(n+1)+'</option>').join('')+'</select><small>同じ色を選ぶと複数バーを統一できます。</small></div></div></div>';
  }).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
@@ -131,8 +131,9 @@ function renderInputs(){
  document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;draw()}));
  document.querySelectorAll('[data-yarn]').forEach(el=>el.addEventListener('change',e=>{state.yarnTypes[+e.target.dataset.yarn]=e.target.value;draw()}));
  document.querySelectorAll('[data-runner]').forEach(el=>el.addEventListener('input',e=>{state.runnerLengths[+e.target.dataset.runner]=e.target.value;updateGsm()}));
+ document.querySelectorAll('[data-color]').forEach(el=>el.addEventListener('change',e=>{const i=+e.target.dataset.color;state.colors=state.colors||[...COLORS];state.colors[i]=e.target.value;renderInputs();draw();}));
 }
-document.querySelectorAll('[data-color]').forEach(el=>el.addEventListener('input',e=>{const i=+e.target.dataset.color;state.colors=state.colors||[...COLORS];state.colors[i]=e.target.value;const name=document.querySelector('.gb'+(i+1));if(name)name.style.color=e.target.value;draw();}));
+
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseOrg(s){
  if(!s.trim())return [];
