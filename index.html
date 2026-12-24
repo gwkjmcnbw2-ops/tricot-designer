@@ -324,30 +324,32 @@ $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();c
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||typeof imported!=='object'||Array.isArray(imported))throw new Error('invalid');const current=await getSaved();await storeSaved({...current,...imported});await refreshSaved();$('status').textContent='バックアップを復元しました。';}catch(err){$('status').textContent='バックアップファイルを読み込めません。JSON形式を確認してください。';}e.target.value='';});
 $('exportBtn').addEventListener('click',async()=>{
- const popup=window.open('about:blank','_blank');
  try{
   const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
   const vb=svg.viewBox.baseVal;const width=Math.max(1080,Math.round(vb.width*3)),height=Math.max(990,Math.round(vb.height*3));
   svg.setAttribute('width',width);svg.setAttribute('height',height);
   const source=new XMLSerializer().serializeToString(svg);
   const svgBlob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),svgUrl=URL.createObjectURL(svgBlob);
-  const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+  const sourceImage=new Image();sourceImage.src=svgUrl;
+  await new Promise((resolve,reject)=>{sourceImage.onload=resolve;sourceImage.onerror=reject;});
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#fbfcfd';ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fbfcfd';ctx.fillRect(0,0,width,height);ctx.drawImage(sourceImage,0,0,width,height);
   URL.revokeObjectURL(svgUrl);
   const pngBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   if(!pngBlob)throw new Error('PNG conversion failed');
-  const file=new File([pngBlob],'tricot-diagram.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-   if(popup)popup.close();
-   await navigator.share({files:[file],title:'Tricot Designer 糸道図'});
-   $('status').textContent='共有メニューから「画像を保存」を選ぶと写真アプリに保存できます。';
-  }else{
-   const url=URL.createObjectURL(pngBlob);
-   if(popup){popup.location.href=url;}else{window.location.href=url;}
-   $('status').textContent='表示された画像を長押しして「写真に保存」を選んでください。';
-  }
- }catch(err){if(popup&&!popup.closed)popup.close();if(err.name!=='AbortError')$('status').textContent='画像を作成できませんでした。もう一度お試しください。';}
+  const pngUrl=URL.createObjectURL(pngBlob);
+  const oldPreview=document.getElementById('pngPreviewOverlay');
+  if(oldPreview){const oldImg=oldPreview.querySelector('img');if(oldImg)URL.revokeObjectURL(oldImg.src);oldPreview.remove();}
+  const overlay=document.createElement('div');overlay.id='pngPreviewOverlay';
+  overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;gap:12px;';
+  const bar=document.createElement('div');bar.style.cssText='width:100%;max-width:720px;display:flex;justify-content:space-between;align-items:center;color:white;font-size:15px;';
+  const note=document.createElement('span');note.textContent='画像を長押しして「写真に保存」';
+  const close=document.createElement('button');close.textContent='閉じる';close.style.cssText='padding:9px 16px;border:0;border-radius:8px;background:#fff;color:#222;font-size:15px;';
+  const preview=document.createElement('img');preview.src=pngUrl;preview.alt='トリコット糸道図';preview.style.cssText='display:block;max-width:100%;max-height:calc(100% - 110px);width:auto;height:auto;object-fit:contain;background:#fbfcfd;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;';
+  close.addEventListener('click',()=>{URL.revokeObjectURL(pngUrl);overlay.remove();});
+  bar.append(note,close);overlay.append(bar,preview);document.body.appendChild(overlay);
+  $('status').textContent='画像を表示しました。画像を長押しして「写真に保存」を選んでください。';
+ }catch(err){$('status').textContent='画像を作成できませんでした。もう一度お試しください。';}
 });
 renderInputs();updateViewButtons();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}
