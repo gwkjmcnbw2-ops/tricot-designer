@@ -57,11 +57,11 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 <button data-view="all" class="active">全バー</button><button data-view="0">GB1</button><button data-view="1">GB2</button><button data-view="2">GB3</button><button data-view="3">GB4</button>
 </div>
 <div class="grid">
-<div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="10" max="1000" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
+<div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" type="number" min="1" max="300" step="0.1" value="38"></div>
 <div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div>
 </div>
-<p class="hint">表示倍率100%を基準に、10〜1000%で拡大・縮小できます。W・Cは1インチあたりの本数です。</p>
+<p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。W・Cは1インチあたりの本数です。</p>
 <div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
 <div class="status" id="status" role="status"></div>
 </section>
@@ -147,7 +147,7 @@ function parsePattern(s,max,startOffset=0){
  return {hidden:false,offsets:repeated};
 }
 function draw(){
- const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(10,Math.min(1000,Number($('zoomPercent')?.value)||100))/100;
+ const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
  const needleCount=Math.max(1,Math.round(Number.isFinite(wDensity)&&wDensity>0?wDensity:38)),max=needleCount-1,courses=Math.max(1,Math.round(Number.isFinite(cDensity)&&cDensity>0?cDensity:70));
  const active=state.view==='all'?[0,1,2,3]:[+state.view];
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
@@ -189,7 +189,7 @@ function draw(){
   const basePath=pathFor(pts,type,visualW),straightPath=pathFor(pts,'FDY',visualW);
   if(!basePath)return '';
   let out='';
-  // CG風の立体感：暗い縁取り・糸本体・細い反射光を重ねて円柱状に見せる
+  // CG風の立体感：暗い縁取りと糸本体で円柱状に見せる（中心の白い反射線は使用しない）
   const glossyBase=type==='DTY'?basePath:straightPath;
   const isTranslucent=type==='PU';
   out+='<path d="'+glossyBase+'" fill="none" stroke="#17232d" stroke-opacity="'+(isTranslucent?'.12':'.24')+'" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -221,20 +221,20 @@ function draw(){
    const xy=pts.map(p=>p.split(',').map(Number));
    for(let j=0;j<xy.length-1;j++){
     const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
-    const count=Math.max(6,Math.floor(len/2.8));
+    const count=Math.max(10,Math.floor(len/1.8));
     for(let k=1;k<=count;k++){
      const t=k/(count+1),x=x1+dx*t,y=y1+dy*t,side=(k%2?1:-1);
-     const h=(k%3===0?visualW*.42:visualW*.3);
-     const along=(k%2?1:-1)*Math.max(.8,visualW*.22);
-     out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+(k%3===0?'.95':'.72')+'" stroke-width="'+Math.max(.65,visualW*.27)+'" stroke-linecap="round"/>';
+     const h=(k%3===0?visualW*.78:visualW*.58);
+     const along=(k%2?1:-1)*Math.max(1.2,visualW*.34);
+     out+='<line x1="'+(x-dx/len*along).toFixed(2)+'" y1="'+(y-dy/len*along).toFixed(2)+'" x2="'+(x+nx*h*side+dx/len*along).toFixed(2)+'" y2="'+(y+ny*h*side+dy/len*along).toFixed(2)+'" stroke="'+color+'" stroke-opacity="'+(k%3===0?'.98':'.82')+'" stroke-width="'+Math.max(.8,visualW*.34)+'" stroke-linecap="round"/>';
     }
    }
   }
   return out;
  };
  let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
- for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#e1e7eb" stroke-width=".55"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
- for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#edf1f4" stroke-width=".5"/><text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
+ for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#eef2f5" stroke-width=".35"/><text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
+ for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f2f5f7" stroke-width=".35"/><text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
  if(!err){
   for(const i of [...active].sort((a,b)=>b-a)){
    const org=parsed[i],pat=pats[i];if(pat.hidden||!org||!org.length)continue;
