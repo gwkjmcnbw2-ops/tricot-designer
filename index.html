@@ -440,7 +440,7 @@ function draw(){
   if(!basePath)return '';
   let out='';
   // CG風の立体感：暗い縁取りと糸本体で円柱状に見せる（中心の白い反射線は使用しない）
-  const glossyBase=type==='DTY'?basePath:straightPath;
+  const glossyBase=straightPath;
   const isTranslucent=type==='PU';
   out+='<path d="'+glossyBase+'" fill="none" stroke="#17232d" stroke-opacity="'+(isTranslucent?'.10':'.17')+'" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='<path d="'+glossyBase+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="'+(isTranslucent?'.30':'.88')+'" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -457,8 +457,22 @@ function draw(){
     out+='<path d="'+d+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".22" stroke-width="'+Math.max(.3,w*.07)+'" stroke-linecap="round"/>';
    });
   }else if(type==='DTY'){
-   // DTY：糸道に沿ってクリンプした波形
-   out+='<path d="'+basePath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   // DTY：中心軌道は直線のまま、複数フィラメントに微細なクリンプを表現
+   const xy=pts.map(p=>p.split(',').map(Number));
+   const strandWidth=Math.max(.28,visualW*.15),spacing=visualW*.17,crimp=Math.max(.12,visualW*.055);
+   for(let j=0;j<xy.length-1;j++){
+    const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(8,Math.ceil(len/2));
+    for(let strand=-2;strand<=2;strand++){
+     let d='';
+     for(let k=(j===0?0:1);k<=steps;k++){
+      const t=k/steps,phase=(j*len+t*len)*2*Math.PI/Math.max(3,visualW*1.35);
+      const offset=strand*spacing+Math.sin(phase+strand*.7)*crimp;
+      const x=x1+dx*t+nx*offset,y=y1+dy*t+ny*offset;
+      d+=(d?' L':'M')+x.toFixed(2)+','+y.toFixed(2);
+     }
+     out+='<path d="'+d+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="'+(strand===0?'.92':'.78')+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+   }
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
    out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
