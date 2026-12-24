@@ -187,6 +187,11 @@ function draw(){
   const basePath=pathFor(pts,type,visualW),straightPath=pathFor(pts,'FDY',visualW);
   if(!basePath)return '';
   let out='';
+  // CG風の立体感：暗い縁取り・糸本体・細い反射光を重ねて円柱状に見せる
+  const glossyBase=type==='DTY'?basePath:straightPath;
+  const isTranslucent=type==='PU';
+  out+='<path d="'+glossyBase+'" fill="none" stroke="#17232d" stroke-opacity="'+(isTranslucent?'.12':'.24')+'" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+glossyBase+'" fill="none" stroke="'+color+'" stroke-opacity="'+(isTranslucent?'.34':'.96')+'" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   if(type==='FDY'){
    // FDY：単線ではなく、間隔を空けた複数フィラメントの束として明確に描く
    const strandWidth=Math.max(.32,w*.18),gap=w*.15;
@@ -253,6 +258,9 @@ function draw(){
     }
    }
   }
+  // 上側に細い反射光を置き、糸表面の丸みを強調（PUは控えめな反射）
+  const highlight=offsetPath(pts,-Math.max(.35,visualW*.22));
+  out+='<path d="'+highlight+'" fill="none" stroke="#ffffff" stroke-opacity="'+(type==='PU'?'.32':type==='SPUN'?'.42':'.68')+'" stroke-width="'+Math.max(.35,visualW*.18)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   return out;
  };
  let svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
