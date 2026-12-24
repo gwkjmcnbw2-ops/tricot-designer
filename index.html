@@ -124,10 +124,41 @@ footer{padding:12px 8px 4px;color:#87949d;letter-spacing:.025em}
  .barfields{gap:8px}
 }
 
+
+/* Device layout switch */
+header .header-inner{max-width:1440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+header .brand{min-width:0}
+.layout-switch{display:flex;align-items:center;gap:5px;flex:none}
+.layout-switch span{font-size:11px;opacity:.78;margin-right:3px;white-space:nowrap}
+.layout-switch button{border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.08);color:#fff;border-radius:8px;padding:7px 11px;font-size:12px;min-height:34px;font-weight:650}
+.layout-switch button.active{background:#fff;color:var(--navy);border-color:#fff}
+main.layout-desktop{max-width:1460px;display:grid;grid-template-columns:minmax(380px,.88fr) minmax(520px,1.12fr);align-items:start;column-gap:18px;row-gap:16px}
+main.layout-desktop>section:nth-of-type(1){grid-column:1/-1}
+main.layout-desktop>section:nth-of-type(2){grid-column:1;grid-row:2}
+main.layout-desktop>section:nth-of-type(3){grid-column:2;grid-row:2}
+main.layout-desktop>section:nth-of-type(4){grid-column:2;grid-row:3}
+main.layout-desktop>section:nth-of-type(5){grid-column:1;grid-row:3}
+main.layout-desktop>section:nth-of-type(6){grid-column:1/-1;grid-row:4}
+main.layout-desktop>.card{margin-bottom:0;min-width:0}
+main.layout-desktop #diagramWrap{max-height:780px}
+@media(max-width:760px){
+ header .header-inner{align-items:flex-start;flex-direction:column;gap:11px}
+ .layout-switch{align-self:flex-end}
+ .layout-switch span{display:none}
+}
+@media(min-width:761px){
+ main.layout-desktop{padding-left:20px;padding-right:20px}
+ main.layout-desktop .barrow{grid-template-columns:58px minmax(0,1fr)}
+}
+@media(max-width:900px){
+ main.layout-desktop{display:block;max-width:820px}
+ main.layout-desktop>.card{margin-bottom:15px}
+}
+
 </style>
 </head>
 <body>
-<header><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></header>
+<header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
 <main>
 <section class="card">
 <h2>① 組織・配置設定</h2>
@@ -451,6 +482,26 @@ $('exportBtn').addEventListener('click',async()=>{
   $('status').textContent='画像を表示しました。画像を長押しして「写真に保存」を選んでください。';
  }catch(err){$('status').textContent='画像を作成できませんでした。もう一度お試しください。';}
 });
+
+function setLayoutMode(mode,save=true){
+ const desktop=mode==='desktop';
+ $('main')?.classList.toggle('layout-desktop',desktop);
+ document.querySelectorAll('[data-layout]').forEach(button=>{
+  const active=button.dataset.layout===(desktop?'desktop':'mobile');
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+ });
+ document.body.dataset.layout=desktop?'desktop':'mobile';
+ if(save){try{localStorage.setItem('digitalSolutionLayout',desktop?'desktop':'mobile')}catch(e){}}
+}
+(function initLayoutMode(){
+ let mode='';
+ try{mode=localStorage.getItem('digitalSolutionLayout')||''}catch(e){}
+ if(mode!=='desktop'&&mode!=='mobile')mode=window.innerWidth>=900?'desktop':'mobile';
+ setLayoutMode(mode,false);
+ document.querySelectorAll('[data-layout]').forEach(button=>button.addEventListener('click',()=>setLayoutMode(button.dataset.layout)));
+})();
+
 renderInputs();updateViewButtons();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}
 </script>
