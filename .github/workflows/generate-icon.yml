@@ -1,0 +1,30 @@
+name: Generate iOS home screen icon
+on:
+  push:
+    paths:
+      - 'icon.svg'
+      - '.github/workflows/generate-icon.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  png:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Convert SVG to PNG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 180 -h 180 icon.svg -o apple-touch-icon.png
+      - name: Commit PNG
+        run: |
+          if git diff --quiet -- apple-touch-icon.png; then
+            echo "No icon changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apple-touch-icon.png
+          git commit -m "Generate iOS home screen PNG icon"
+          git push
