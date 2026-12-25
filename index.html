@@ -254,6 +254,9 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 #saveToast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,14px);z-index:10000;padding:12px 20px;border-radius:12px;background:rgba(23,59,87,.96);color:#fff;font-size:14px;font-weight:700;letter-spacing:.02em;box-shadow:0 6px 22px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;white-space:nowrap}
 #saveToast.show{opacity:1;transform:translate(-50%,0)}
 @media print{#saveToast{display:none!important}}
+
+/* 入力エラー表示：該当欄のみを強調 */
+input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;box-shadow:0 0 0 2px rgba(216,75,75,.14)!important}
 </style>
 </head>
 <body>
@@ -410,7 +413,8 @@ function draw(){
  const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
  const areaSideIn=state.graphArea==='10cm2'?Math.sqrt(10)/2.54:1;
  const needleCount=Math.max(2,Math.round(safeW*areaSideIn)+1),max=needleCount-1,courses=Math.max(2,Math.round(safeC*areaSideIn)+1);
- const active=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
+ const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
+ const active=[0,1,2,3];
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
  let err='';
  const invalidBars=new Set();
@@ -426,6 +430,18 @@ function draw(){
  if(!err&&(!Number.isFinite(wDensity)||wDensity<1||wDensity>300))err='ウェル密度Wは1〜300 WPIで指定してください。';
  if(!err&&(!Number.isFinite(cDensity)||cDensity<1||cDensity>300))err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
+ const setInputError=(el,invalid)=>{if(!el)return;el.classList.toggle('input-error',!!invalid);if(invalid)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid');};
+ for(let i=0;i<4;i++){
+  const orgBad=parsed[i]===null||(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max));
+  const start=Number(state.startOffsets?.[i]??0),startBad=!Number.isFinite(start)||start<0||start>max;
+  const patternBad=state.patterns[i]!==''&&state.patterns[i]!=null&&!pats[i];
+  setInputError(document.querySelector('[data-org="'+i+'"]'),orgBad);
+  setInputError(document.querySelector('[data-start="'+i+'"]'),startBad);
+  setInputError(document.querySelector('[data-p-on="'+i+'"]'),patternBad);
+  setInputError(document.querySelector('[data-p-off="'+i+'"]'),patternBad);
+ }
+ setInputError($('wDensity'),!Number.isFinite(wDensity)||wDensity<1||wDensity>300);
+ setInputError($('cDensity'),!Number.isFinite(cDensity)||cDensity<1||cDensity>300);
  const W=360,L=48,R=344,T=30,plotSize=R-L,xPitch=plotSize/Math.max(1,max),yPitch=plotSize/Math.max(1,courses-1),B=T+plotSize,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  const viewW=W/zoom,viewH=H/zoom;
  const viewX=Math.max(0,Math.min(W-viewW,(W-viewW)/2+diagramPanX));
@@ -496,7 +512,8 @@ function draw(){
   })():pathFor(insertionPts,'FDY',visualW);
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
-  let out='<g opacity="'+opacity+'">';
+  const focusOpacity=selected.length===4||selected.includes(i)?1:.16;
+  let out='<g opacity="'+(opacity*focusOpacity)+'">';
   // 下側の濃い影と細い反射光は使わず、糸本体の濃淡だけで表現する。
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.24)+'" stroke-opacity=".92" stroke-width="'+(visualW*1.12)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='<path d="'+bundlePath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="1" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
