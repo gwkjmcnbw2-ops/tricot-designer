@@ -449,6 +449,28 @@ function draw(){
   }
   return d+' L'+last.map(v=>v.toFixed(2)).join(',');
  };
+ const squaredInsertionPath=(xy)=>{
+  if(xy.length<2)return '';
+  let d='M'+xy[0].map(v=>v.toFixed(2)).join(',');
+  for(let j=1;j<xy.length-1;j++){
+   const prev=xy[j-1],p=xy[j],next=xy[j+1];
+   const dxIn=p[0]-prev[0],dxOut=next[0]-p[0];
+   if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
+    // 反転点だけを直角のコの字にする。通常区間の糸道は変更しない。
+    const vertical=Math.max(3,Math.min(yPitch*.62,18));
+    const horizontal=Math.max(2,Math.min(xPitch*.22,5));
+    const side=Math.sign(dxOut);
+    const p1=[p[0],p[1]+vertical];
+    const p2=[p[0]+side*horizontal,p[1]+vertical];
+    d+=' L'+p1.map(v=>v.toFixed(2)).join(',');
+    d+=' L'+p2.map(v=>v.toFixed(2)).join(',');
+   }else{
+    d+=' L'+p.map(v=>v.toFixed(2)).join(',');
+   }
+  }
+  const last=xy[xy.length-1];
+  return d+' L'+last.map(v=>v.toFixed(2)).join(',');
+ };
  const offsetPath=(pts,offset,rounded=false)=>{
   const xy=pts.map(p=>p.split(',').map(Number));
   if(xy.length<2)return '';
@@ -465,7 +487,7 @@ function draw(){
  const drawThread=(pts,i,roundCorners=false)=>{
   const w=lineWidth(i),color=colorFor(i);
   const visualW=w;
-  const bundlePath=roundCorners?roundedPolyline(pts.map(p=>p.split(',').map(Number)),1.25):pathFor(pts,'FDY',visualW);
+  const bundlePath=roundCorners?squaredInsertionPath(pts.map(p=>p.split(',').map(Number))):pathFor(pts,'FDY',visualW);
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
@@ -489,23 +511,7 @@ function draw(){
     const roundCorners=org.every(([a,b])=>a===b);
     const flush=()=>{
       if(segment.length>1){
-       let pathPoints=segment;
-       // 挿入組織だけ、進行方向が反転する位置を少し通り越してから折り返す。
-       if(roundCorners&&segment.length>2){
-        const xy=segment.map(p=>p.split(',').map(Number)),extended=[];
-        for(let j=0;j<xy.length;j++){
-         if(j>0&&j<xy.length-1){
-          const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
-          if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-           const overrun=Math.min(xPitch*.05,.7);
-           extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
-          }
-         }
-         extended.push(segment[j]);
-        }
-        pathPoints=extended;
-       }
-       svg+=drawThread(pathPoints,i,roundCorners);
+       svg+=drawThread(segment,i,roundCorners);
       }
       segment=[];
      };
