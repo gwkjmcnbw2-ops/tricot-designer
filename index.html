@@ -441,18 +441,25 @@ function draw(){
   const bundlePath=pathFor(pts,'FDY',visualW);
   if(!bundlePath)return '';
   let out='';
-  // 全糸タイプ共通：FDYと同じ直線的なフィラメント束として描画
-  // 糸タイプの入力値は保持し、見た目だけ統一する
-  out+='<path d="'+bundlePath+'" fill="none" stroke="#17232d" stroke-opacity=".42" stroke-width="'+(visualW*1.52)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  out+='<path d="'+bundlePath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+(visualW*1.12)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  const strandWidth=Math.max(.32,w*.18),gap=w*.15;
-  [-2,-1,0,1,2].forEach(n=>{
-   const d=offsetPath(pts,n*gap);
-   out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+(n===0?'1':'.96')+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  });
+  // 糸タイプに関係なく直線的な束で統一し、フィラメント本数で内部の細分化を表現
+  const filamentCount=Math.max(1,Math.min(200,Math.round(Number(state.filaments?.[i])||1)));
+  out+='<path d="'+bundlePath+'" fill="none" stroke="#17232d" stroke-opacity=".46" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+bundlePath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  if(filamentCount===1){
+   out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,.28)+'" stroke-opacity=".92" stroke-width="'+Math.max(.12,visualW*.30)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  }else{
+   const span=visualW*.78;
+   const strandWidth=Math.max(.045,Math.min(.16,visualW/(filamentCount*1.45)));
+   for(let n=0;n<filamentCount;n++){
+    const offset=filamentCount===1?0:(n/(filamentCount-1)-.5)*span;
+    const d=offsetPath(pts,offset);
+    const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
+    out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   }
+  }
   [-1,1].forEach(n=>{
    const d=offsetPath(pts,n*(w*.49));
-   out+='<path d="'+d+'" fill="none" stroke="#17232d" stroke-opacity=".34" stroke-width="'+Math.max(.3,w*.075)+'" stroke-linecap="round"/>';
+   out+='<path d="'+d+'" fill="none" stroke="#17232d" stroke-opacity=".36" stroke-width="'+Math.max(.3,w*.075)+'" stroke-linecap="round"/>';
   });
   return out;
  };
