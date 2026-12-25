@@ -470,7 +470,7 @@ function draw(){
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
   // 糸タイプ・入力フィラメント数に関係なく、見た目は常に12F相当で統一
-  out+='<path d="'+bundlePath+'" fill="none" stroke="#17232d" stroke-opacity=".30" stroke-width="'+(visualW*1.22)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   const span=visualW*.78;
   const renderedFilaments=12;
@@ -481,10 +481,7 @@ function draw(){
    const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
    out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }
-  [-1,1].forEach(n=>{
-   const d=offsetPath(pts,n*(w*.49),roundCorners);
-   out+='<path d="'+d+'" fill="none" stroke="#17232d" stroke-opacity=".36" stroke-width="'+Math.max(.3,w*.075)+'" stroke-linecap="round"/>';
-  });
+
   out+='</g>';
   return out;
  };
@@ -510,7 +507,7 @@ function draw(){
          if(j>0&&j<xy.length-1){
           const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
           if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-           const overrun=Math.min(xPitch*.22,4);
+           const overrun=Math.min(xPitch*.07,1.2);
            extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
           }
          }
