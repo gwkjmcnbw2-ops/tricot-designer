@@ -465,17 +465,8 @@ function draw(){
  const drawThread=(pts,i,roundCorners=false)=>{
   const w=lineWidth(i),color=colorFor(i);
   const visualW=w;
-  const insertionPts=roundCorners?(()=>{
-   const xy=pts.map(p=>p.split(',').map(Number));
-   const inset=Math.max(.8,Math.min(xPitch*.12,3));
-   for(let j=1;j<xy.length-1;j++){
-    const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
-    if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-     xy[j][0]-=Math.sign(dxIn)*inset;
-    }
-   }
-   return xy.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2));
-  })():pts;
+  // 折り返し位置は元の座標を維持し、丸みの処理だけを残す。
+  const insertionPts=pts;
   const bundlePath=roundCorners?(()=>{
    const xy=insertionPts.map(p=>p.split(',').map(Number));
    if(xy.length<3)return pathFor(insertionPts,'FDY',visualW);
