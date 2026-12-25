@@ -525,9 +525,9 @@ function draw(){
  let svg=threadDefs+`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
  const xLabelStep=Math.max(1,Math.ceil(24/Math.max(.01,xPitch*zoom)));
  const yLabelStep=Math.max(1,Math.ceil(19/Math.max(.01,yPitch*zoom)));
- for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#f5f7f9" stroke-width=".20"/>`;if(!loopOnlyMode&&n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" fill="#43515c">${n}</text>`;}
- for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f7f9fa" stroke-width=".20"/>`;if(!loopOnlyMode&&(c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="${(10/zoom).toFixed(3)}" fill="#53616c">${c}</text>`;}
-  if(!loopOnlyMode)svg+=`<text x="${(L+R)/2}" y="7" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c">針位置</text><text x="9" y="${(T+B)/2}" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c" transform="rotate(-90 9 ${(T+B)/2})">コース</text>`;
+ for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#f5f7f9" stroke-width=".20"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" fill="#43515c">${n}</text>`;}
+ for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f7f9fa" stroke-width=".20"/>`;if((c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="${(10/zoom).toFixed(3)}" fill="#53616c">${c}</text>`;}
+  svg+=`<text x="${(L+R)/2}" y="7" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c">針位置</text><text x="9" y="${(T+B)/2}" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c" transform="rotate(-90 9 ${(T+B)/2})">コース</text>`;
  // ニードルループ表現：挿入組織を除き、左右の折り返し位置を集計して表示する。
  if(!densityError&&(state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal'))!=='off'){
   const loopGroups=new Map();
@@ -578,65 +578,6 @@ function draw(){
    const strokeWidth=count===1?'.48':count===2?'.76':'1.08';
    const loopOpacity=(p.opacity*(count===1?.48:count===2?.72:.96)).toFixed(3);
    svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
-  }
- }
- if(!densityError&&(state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal'))!=='off'){
-  for(const i of [...active].sort((a,b)=>b-a)){
-   if(invalidBars.has(i))continue;
-   const org=parsed[i],pat=pats[i];
-   if(pat.hidden||!org||!org.length||org.every(([a,b])=>a===b))continue;
-   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
-   const focusOpacity=selected.length===4||selected.includes(i)?1:.16;
-   for(const off of pat.offsets){
-    const pointAt=c=>{
-     const pair=org[(c-1)%org.length],a=pair[0]+off,b=pair[1]+off;
-     if(a>max||b>max)return null;
-     return {x:a===b?sx(a):(sx(a)+sx(b))/2,y:y(c-1)};
-    };
-    const turns=[];
-    for(let c=2;c<courses;c++){
-     const prev=pointAt(c-1),p=pointAt(c),next=pointAt(c+1);
-     if(!prev||!p||!next)continue;
-     const dx1=p.x-prev.x,dx2=next.x-p.x;
-     if(dx1*dx2>=0)continue;
-     turns.push(p);
-    }
-    // 同じ針間を連続して往復する組織（例：1-0/1-0）は左右反転点が検出されないため、各コースをループ位置として扱う。
-    const firstPair=org[0];
-    const repeatedSpan=firstPair[0]!==firstPair[1]&&org.every(([a,b])=>a===firstPair[0]&&b===firstPair[1]);
-    if(repeatedSpan){
-     turns.length=0;
-     for(let c=1;c<=courses;c++){
-      const p=pointAt(c);
-      if(p)turns.push(p);
-     }
-    }
-    const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
-    const ry=Math.max(2.4,yPitch*.64);
-    const loopOpacity=(.86*opacity*focusOpacity).toFixed(3);
-    // 同じ位置に重なるループは本数を集計し、同心楕円と本数ラベルで識別する。
-    const grouped=new Map();
-    for(const p of turns){
-     const key=p.x.toFixed(2)+','+p.y.toFixed(2);
-     if(!grouped.has(key))grouped.set(key,{...p,count:0});
-     grouped.get(key).count++;
-    }
-    if((state.needleLoopMode||'normal')!=='only'&&turns.length>1){
-     const linkPath=turns.map((p,j)=>(j?'L':'M')+p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
-     svg+=`<path d="${linkPath}" fill="none" stroke="#92999f" stroke-width=".68" stroke-linecap="round" stroke-opacity="${(.48*opacity*focusOpacity).toFixed(3)}"/>`;
-    }
-    for(const p of grouped.values()){
-     const count=p.count, rings=Math.min(3,count);
-     for(let ring=rings;ring>=1;ring--){
-      const scale=1+(ring-1)*.34;
-      svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${(rx*scale).toFixed(2)}" ry="${(ry*scale).toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${ring===1?'.78':'.62'}" stroke-opacity="${loopOpacity}"/>`;
-     }
-     const label=count>3?'3本+':count+'本';
-     const fs=Math.max(2.8,Math.min(5.2,5.2/zoom));
-     const labelY=p.y-ry*1.12-2.1;
-     svg+=`<rect x="${(p.x-3.9).toFixed(2)}" y="${(labelY-3.1).toFixed(2)}" width="7.8" height="4.2" rx="1.3" fill="#344d60" fill-opacity=".92"/><text x="${p.x.toFixed(2)}" y="${(labelY-.05).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="700" fill="#fff">${label}</text>`;
-    }
-   }
   }
  }
  if(!densityError&&(state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal'))!=='only'){
