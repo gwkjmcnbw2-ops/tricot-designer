@@ -457,14 +457,14 @@ function draw(){
   // CG風の立体感：暗い縁取りと糸本体で円柱状に見せる（中心の白い反射線は使用しない）
   const glossyBase=straightPath;
   const isTranslucent=type==='PU';
-  out+='<path d="'+glossyBase+'" fill="none" stroke="#17232d" stroke-opacity="'+(isTranslucent?'.10':'.17')+'" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  out+='<path d="'+glossyBase+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="'+(isTranslucent?'.30':(type==='DTY'?'.12':'.88'))+'" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+glossyBase+'" fill="none" stroke="#17232d" stroke-opacity="'+(isTranslucent?'.10':(type==='FDY'?'.34':type==='MONO'?'.28':'.17'))+'" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+glossyBase+'" fill="none" stroke="'+(type==='FDY'||type==='MONO'?color:'url(#threadGradient'+i+')')+'" stroke-opacity="'+(isTranslucent?'.30':(type==='DTY'?'.12':(type==='FDY'?'.98':type==='MONO'?'.98':'.88')))+'" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   if(type==='FDY'){
    // FDY：単線ではなく、間隔を空けた複数フィラメントの束として明確に描く
    const strandWidth=Math.max(.32,w*.18),gap=w*.15;
    [-2,-1,0,1,2].forEach(n=>{
     const d=offsetPath(pts,n*gap);
-    out+='<path d="'+d+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="'+(n===0?'.88':'.74')+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
+    out+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+(n===0?'.99':'.94')+'" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
    });
    // 束の両端に細い輪郭を加え、モノフィラの単線と視覚的に分離
    [-1,1].forEach(n=>{
@@ -473,7 +473,7 @@ function draw(){
    });
   }else if(type==='MONO'){
    // モノフィラ：単一の均一な直線状フィラメント
-   out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".86" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+   out+='<path d="'+straightPath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else if(type==='PU'){
    // PU：モノフィラと同じ単線形状で、半透明の樹脂糸として表示
    out+='<path d="'+straightPath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity=".40" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
