@@ -520,7 +520,7 @@ function draw(){
      const p=org[(c-1)%org.length],a=p[0]+off,b=p[1]+off;
      if(a>max||b>max){flush();continue;}
      // 挿入組織（0-0/5-5など）は針の左右境界位置をそのまま通す。異なる位置の組織は従来どおり中間位置を使う。
-     const needleSideX=sx(b);
+     const needleSideX=a===b?sx(a):(sx(a)+sx(b))/2;
      segment.push(`${needleSideX},${y(c-1)}`);
     }flush();
    }
