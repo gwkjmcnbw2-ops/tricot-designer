@@ -509,6 +509,11 @@ function draw(){
           if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
            const overrun=Math.min(xPitch*.025,.35);
            extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
+           // 進入後にコース進行方向へ短く縦に伸ばし、二段階で折り返す。
+           extended.push(segment[j]);
+           const turnY=xy[j][1]-Math.min(yPitch*.22,1.6);
+           extended.push(`${xy[j][0].toFixed(2)},${turnY.toFixed(2)}`);
+           continue;
           }
          }
          extended.push(segment[j]);
