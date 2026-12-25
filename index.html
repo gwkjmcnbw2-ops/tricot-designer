@@ -364,7 +364,6 @@ function renderInputs(){
  '<div><label>フィラメント（本）</label><input type="number" data-filament="'+i+'" min="1" max="1000" step="1" value="'+escapeHtml(state.filaments?.[i]??'')+'" placeholder="例：24"></div>'+
  '<div><label>タイプ</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="例：FDY"></div>'+ '<div><label>素材</label><select data-material="'+i+'">'+['T','N','PU','C','W','TA'].map(m=>'<option value="'+m+'" '+((state.materials?.[i]||'T')===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
  }).join('');
- Object.entries(physicalPropertyFields).forEach(([id,key])=>$(id)?.addEventListener('input',e=>{state.physicalProperties=state.physicalProperties||{...DEFAULT.physicalProperties};state.physicalProperties[key]=e.target.value;}));
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
  document.querySelectorAll('[data-p-on],[data-p-off]').forEach(el=>el.addEventListener('input',e=>{const i=+(e.target.dataset.pOn!==undefined?e.target.dataset.pOn:e.target.dataset.pOff);updatePattern(i)}));
@@ -379,6 +378,7 @@ function renderInputs(){
 }
 
 function renderPhysicalProperties(){const p=state.physicalProperties||{};[['propBurst','burst'],['propTearWarp','tearWarp'],['propTearWeft','tearWeft'],['propPilling','pilling'],['propSnag','snag'],['propAir','airPermeability']].forEach(([id,key])=>{const el=$(id);if(el)el.value=p[key]??'';});}
+Object.entries(physicalPropertyFields).forEach(([id,key])=>$(id)?.addEventListener('input',e=>{state.physicalProperties=state.physicalProperties||{...DEFAULT.physicalProperties};state.physicalProperties[key]=e.target.value;}));
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseOrg(s){
  if(!s.trim())return [];
@@ -691,7 +691,7 @@ $('stitchC').addEventListener('input',e=>{state.stitchC=e.target.value;updateDes
 $('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('needleLoopMode').value='normal';diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('needleLoopMode').value='normal';diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();renderPhysicalProperties();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
