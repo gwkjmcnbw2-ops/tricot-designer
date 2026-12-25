@@ -65,6 +65,7 @@ input:focus,select:focus{outline:3px solid rgba(75,157,213,.17);border-color:#4b
 .gb{font-size:13px;padding-top:12px}
 .barfields{gap:6px}
 .barfields>input[data-org]{font-weight:650;background:#fff}
+.subsection-title{font-size:15px;margin:18px 0 10px;padding-top:14px;border-top:1px solid #e5ebef}.property-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.property-grid>div{min-width:0}.property-grid input{width:100%;min-width:0}
 .thread-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}.thread-input-grid>div{min-width:0}.thread-input-grid label{margin-top:7px}.thread-input-grid input,.thread-input-grid select{width:100%;min-width:0}
 .barfields label{margin-top:7px}
 .start-position{grid-template-columns:auto 76px minmax(0,1fr);gap:7px}
@@ -305,7 +306,15 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <p class="hint">理論目付は、各バーの繊度・ランナー長（1本あたり／480コース）・配置率・WPI・CPIから算出します。ランナー長はmm/ラックで入力してください。</p>
 <div id="theoryGsm"><p class="hint">組織・繊度・ランナー長を入力すると表示します。</p></div>
 <div class="gsm-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div>
-
+<h3 class="subsection-title">物性データ</h3>
+<div class="property-grid">
+<div><label for="propBurst">破裂強度（kPa）</label><input id="propBurst" type="number" min="0" step="0.1" placeholder="入力"></div>
+<div><label for="propTearWarp">引き裂き強度 タテ（N）</label><input id="propTearWarp" type="number" min="0" step="0.1" placeholder="入力"></div>
+<div><label for="propTearWeft">引き裂き強度 ヨコ（N）</label><input id="propTearWeft" type="number" min="0" step="0.1" placeholder="入力"></div>
+<div><label for="propPilling">ピリング（級）</label><input id="propPilling" type="number" min="1" max="5" step="0.5" placeholder="入力"></div>
+<div><label for="propSnag">スナッグ（級）</label><input id="propSnag" type="number" min="1" max="5" step="0.5" placeholder="入力"></div>
+<div><label for="propAir">通気量（cc）</label><input id="propAir" type="number" min="0" step="0.1" placeholder="入力"></div>
+</div>
 </section>
 </div>
 <section class="card">
@@ -323,10 +332,11 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </main>
 <script>
 const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
-const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal'};
+const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
 let state=structuredClone(DEFAULT);
 let diagramPanX=0,diagramPanY=0;
 const $=id=>document.getElementById(id);
+const physicalPropertyFields={propBurst:'burst',propTearWarp:'tearWarp',propTearWeft:'tearWeft',propPilling:'pilling',propSnag:'snag',propAir:'airPermeability'};
 function getPatternFields(s){
  if(s==='○FS')return {full:true,on:'',off:''};
  const m=String(s||'').match(/^○(\d+)×(\d+)$/);
@@ -339,6 +349,7 @@ function updatePattern(i){
  draw();
 }
 function renderInputs(){
+ state.physicalProperties={...DEFAULT.physicalProperties,...(state.physicalProperties||{})};
  state.opacities=Array.from({length:4},(_,i)=>Math.max(0,Math.min(100,Number(state.opacities?.[i]??100))));
  state.colors=(state.colors||[...COLORS]).map((color,i)=>COLORS.includes(color)?color:COLORS[i]);
  $('barInputs').innerHTML=state.orgs.map((v,i)=>{
@@ -353,6 +364,7 @@ function renderInputs(){
  '<div><label>フィラメント（本）</label><input type="number" data-filament="'+i+'" min="1" max="1000" step="1" value="'+escapeHtml(state.filaments?.[i]??'')+'" placeholder="例：24"></div>'+
  '<div><label>タイプ</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="例：FDY"></div>'+ '<div><label>素材</label><select data-material="'+i+'">'+['T','N','PU','C','W','TA'].map(m=>'<option value="'+m+'" '+((state.materials?.[i]||'T')===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
  }).join('');
+ Object.entries(physicalPropertyFields).forEach(([id,key])=>$(id)?.addEventListener('input',e=>{state.physicalProperties=state.physicalProperties||{...DEFAULT.physicalProperties};state.physicalProperties[key]=e.target.value;}));
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
  document.querySelectorAll('[data-p-on],[data-p-off]').forEach(el=>el.addEventListener('input',e=>{const i=+(e.target.dataset.pOn!==undefined?e.target.dataset.pOn:e.target.dataset.pOff);updatePattern(i)}));
@@ -366,6 +378,7 @@ function renderInputs(){
  document.querySelectorAll('[data-opacity]').forEach(el=>el.addEventListener('input',e=>{const i=+e.target.dataset.opacity;state.opacities[i]=+e.target.value;const output=$('barInputs').querySelector('[data-opacity-value="'+i+'"]');if(output)output.textContent=state.opacities[i]+'%';draw();}));
 }
 
+function renderPhysicalProperties(){const p=state.physicalProperties||{};[['propBurst','burst'],['propTearWarp','tearWarp'],['propTearWeft','tearWeft'],['propPilling','pilling'],['propSnag','snag'],['propAir','airPermeability']].forEach(([id,key])=>{const el=$(id);if(el)el.value=p[key]??'';});}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseOrg(s){
  if(!s.trim())return [];
@@ -702,7 +715,7 @@ async function refreshSaved(){const saved=await getSaved();$('savedList').innerH
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('savedList').addEventListener('change',updateOverwriteButton);
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);activeSavedName=name;await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('保存完了');else $('status').textContent=`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
 $('overwriteBtn').addEventListener('click',async()=>{const name=activeSavedName;if(!name||$('savedList').value!==name)return;const saved=await getSaved();if(!saved[name]){activeSavedName=null;updateOverwriteButton();$('status').textContent='上書き対象のデータが見つかりません。';return;}saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('上書き保存完了');else $('status').textContent=`「${name}」を上書き保存しました（予備保存）。JSONバックアップも保存してください。`;});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);if(activeSavedName===name)activeSavedName=null;await refreshSaved();updateOverwriteButton();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
