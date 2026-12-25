@@ -445,9 +445,7 @@ function draw(){
    const cut=Math.min(inLen*roundFactor,outLen*roundFactor,30);
    const a=[p[0]+(prev[0]-p[0])*(cut/(inLen||1)),p[1]+(prev[1]-p[1])*(cut/(inLen||1))];
    const b=[p[0]+(next[0]-p[0])*(cut/(outLen||1)),p[1]+(next[1]-p[1])*(cut/(outLen||1))];
-   // 折り返し頂点は左右に広げず、コース進行方向（上下）へ少し伸ばす。
-   const apex=[p[0],p[1]+(next[1]-prev[1])*.18];
-   d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+apex.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
+   d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
   }
   return d+' L'+last.map(v=>v.toFixed(2)).join(',');
  };
@@ -501,8 +499,23 @@ function draw(){
     const roundCorners=org.every(([a,b])=>a===b);
     const flush=()=>{
       if(segment.length>1){
-       // 挿入組織は頂点を横方向へオーバーさせず、丸みの制御点だけ上下方向へ伸ばす。
-       svg+=drawThread(segment,i,roundCorners);
+       let pathPoints=segment;
+       // 挿入組織だけ、進行方向が反転する位置を少し通り越してから折り返す。
+       if(roundCorners&&segment.length>2){
+        const xy=segment.map(p=>p.split(',').map(Number)),extended=[];
+        for(let j=0;j<xy.length;j++){
+         if(j>0&&j<xy.length-1){
+          const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
+          if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
+           const overrun=Math.min(xPitch*.05,.7);
+           extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
+          }
+         }
+         extended.push(segment[j]);
+        }
+        pathPoints=extended;
+       }
+       svg+=drawThread(pathPoints,i,roundCorners);
       }
       segment=[];
      };
