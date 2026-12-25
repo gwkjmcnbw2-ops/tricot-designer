@@ -531,7 +531,7 @@ function draw(){
  // ニードルループ表現：挿入組織を除き、左右の折り返し位置を集計して表示する。
  if(!densityError&&(state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal'))!=='off'){
   const loopGroups=new Map();
-  for(const i of [...active].sort((a,b)=>b-a)){
+  for(const i of [...selected].sort((a,b)=>b-a)){
    if(invalidBars.has(i))continue;
    const org=parsed[i],pat=pats[i];
    if(pat.hidden||!org||!org.length||org.every(([a,b])=>a===b))continue;
