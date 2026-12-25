@@ -317,7 +317,7 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 <footer>Digital Solution · 試作版</footer>\n<div id="saveToast" role="status" aria-live="polite">保存しました</div>
 </main>
 <script>
-const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
+const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
 const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
@@ -470,7 +470,7 @@ function draw(){
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
   // 全ての糸を一本の線で描画し、線幅の両端だけをわずかに暗くする。
-  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.14)+'" stroke-opacity=".42" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.07)+'" stroke-opacity=".24" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+(visualW*.88)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='</g>';
   return out;
