@@ -422,7 +422,21 @@ function draw(){
   if(type==='DTY'){let out=[];for(let j=0;j<xy.length-1;j++){const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(8,Math.ceil(len/2.5));for(let k=(j===0?0:1);k<=steps;k++){const t=k/steps,phase=t*len*2*Math.PI/5.5,amp=Math.max(.35,width*.22),off=Math.sin(phase)*amp;out.push([x1+dx*t+nx*off,y1+dy*t+ny*off]);}}return 'M'+out.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');}
   return 'M'+xy.map(p=>p.join(',')).join(' L');
  };
- const offsetPath=(pts,offset)=>{
+ const roundedPolyline=(xy)=>{
+  if(xy.length<3)return 'M'+xy.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
+  const first=xy[0],last=xy[xy.length-1];
+  let d='M'+first.map(v=>v.toFixed(2)).join(',');
+  for(let j=1;j<xy.length-1;j++){
+   const p=xy[j],prev=xy[j-1],next=xy[j+1];
+   const inLen=Math.hypot(p[0]-prev[0],p[1]-prev[1]),outLen=Math.hypot(next[0]-p[0],next[1]-p[1]);
+   const cut=Math.min(inLen*.28,outLen*.28,2.8);
+   const a=[p[0]+(prev[0]-p[0])*(cut/(inLen||1)),p[1]+(prev[1]-p[1])*(cut/(inLen||1))];
+   const b=[p[0]+(next[0]-p[0])*(cut/(outLen||1)),p[1]+(next[1]-p[1])*(cut/(outLen||1))];
+   d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
+  }
+  return d+' L'+last.map(v=>v.toFixed(2)).join(',');
+ };
+ const offsetPath=(pts,offset,rounded=false)=>{
   const xy=pts.map(p=>p.split(',').map(Number));
   if(xy.length<2)return '';
   const shifted=xy.map((p,j)=>{
@@ -430,15 +444,15 @@ function draw(){
    const dx=next[0]-prev[0],dy=next[1]-prev[1],len=Math.hypot(dx,dy)||1;
    return [p[0]-dy/len*offset,p[1]+dx/len*offset];
   });
-  return 'M'+shifted.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
+  return rounded?roundedPolyline(shifted):'M'+shifted.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
  };
  const colorFor=i=>/^#[0-9a-fA-F]{6}$/.test(state.colors?.[i]||'')?state.colors[i]:COLORS[i];
  const shadeHex=(hex,amount)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');};
  const threadDefs='<defs>'+active.map(i=>{const c=colorFor(i);return '<linearGradient id="threadGradient'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shadeHex(c,.48)+'"/><stop offset=".28" stop-color="'+shadeHex(c,.20)+'"/><stop offset=".58" stop-color="'+c+'"/><stop offset="1" stop-color="'+shadeHex(c,-.22)+'"/></linearGradient><pattern id="dtyShadeA'+i+'" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><rect width=".45" height="1.8" fill="'+shadeHex(c,.82)+'"/><rect x=".45" width="1.35" height="1.8" fill="'+shadeHex(c,-.78)+'"/></pattern><pattern id="dtyShadeB'+i+'" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(-42)"><rect width=".45" height="1.8" fill="'+shadeHex(c,.82)+'"/><rect x=".45" width="1.35" height="1.8" fill="'+shadeHex(c,-.78)+'"/></pattern>';}).join('')+'</defs>';
- const drawThread=(pts,i)=>{
+ const drawThread=(pts,i,roundCorners=false)=>{
   const w=lineWidth(i),color=colorFor(i);
   const visualW=w;
-  const bundlePath=pathFor(pts,'FDY',visualW);
+  const bundlePath=roundCorners?roundedPolyline(pts.map(p=>p.split(',').map(Number))):pathFor(pts,'FDY',visualW);
   if(!bundlePath)return '';
   let out='';
   // 糸タイプに関係なく直線的な束で統一し、フィラメント本数で内部の細分化を表現
@@ -452,13 +466,13 @@ function draw(){
    const strandWidth=Math.max(.045,Math.min(.16,visualW/(filamentCount*1.45)));
    for(let n=0;n<filamentCount;n++){
     const offset=filamentCount===1?0:(n/(filamentCount-1)-.5)*span;
-    const d=offsetPath(pts,offset);
+    const d=offsetPath(pts,offset,roundCorners);
     const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
     out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
    }
   }
   [-1,1].forEach(n=>{
-   const d=offsetPath(pts,n*(w*.49));
+   const d=offsetPath(pts,n*(w*.49),roundCorners);
    out+='<path d="'+d+'" fill="none" stroke="#17232d" stroke-opacity=".36" stroke-width="'+Math.max(.3,w*.075)+'" stroke-linecap="round"/>';
   });
   return out;
@@ -473,7 +487,8 @@ function draw(){
    const org=parsed[i],pat=pats[i];if(pat.hidden||!org||!org.length)continue;
    for(const off of pat.offsets){
     let segment=[];
-    const flush=()=>{if(segment.length>1)svg+=drawThread(segment,i);segment=[];};
+    const roundCorners=org.every(([a,b])=>a===b);
+    const flush=()=>{if(segment.length>1)svg+=drawThread(segment,i,roundCorners);segment=[];};
     for(let c=1;c<=courses;c++){
      const p=org[(c-1)%org.length],a=p[0]+off,b=p[1]+off;
      if(a>max||b>max){flush();continue;}
