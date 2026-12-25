@@ -429,7 +429,7 @@ function draw(){
   for(let j=1;j<xy.length-1;j++){
    const p=xy[j],prev=xy[j-1],next=xy[j+1];
    const inLen=Math.hypot(p[0]-prev[0],p[1]-prev[1]),outLen=Math.hypot(next[0]-p[0],next[1]-p[1]);
-   const cut=Math.min(inLen*.28,outLen*.28,2.8);
+   const cut=Math.min(inLen*.46,outLen*.46,5.2);
    const a=[p[0]+(prev[0]-p[0])*(cut/(inLen||1)),p[1]+(prev[1]-p[1])*(cut/(inLen||1))];
    const b=[p[0]+(next[0]-p[0])*(cut/(outLen||1)),p[1]+(next[1]-p[1])*(cut/(outLen||1))];
    d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
