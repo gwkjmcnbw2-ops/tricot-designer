@@ -540,19 +540,25 @@ function draw(){
      if(a>max||b>max)return null;
      return {x:a===b?sx(a):(sx(a)+sx(b))/2,y:y(c-1)};
     };
+    const turns=[];
     for(let c=2;c<courses;c++){
      const prev=pointAt(c-1),p=pointAt(c),next=pointAt(c+1);
      if(!prev||!p||!next)continue;
      const dx1=p.x-prev.x,dx2=next.x-p.x;
      if(dx1*dx2>=0)continue;
-     const outward=p.x>prev.x&&p.x>next.x?1:-1;
-      const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
-      const ry=Math.max(2.4,yPitch*.64);
-      svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#92999f" stroke-width=".48" stroke-opacity="${(.38*opacity*focusOpacity).toFixed(3)}"/>`;
+     turns.push(p);
     }
-   }
-  }
- }
+    const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
+    const ry=Math.max(2.4,yPitch*.64);
+    const loopOpacity=(.38*opacity*focusOpacity).toFixed(3);
+    // 連続するループの中心をつなぎ、下のループ内を通って次のループへ抜ける糸道を示す。
+    if(turns.length>1){
+     const linkPath=turns.map((p,j)=>(j?'L':'M')+p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
+     svg+=`<path d="${linkPath}" fill="none" stroke="#92999f" stroke-width=".52" stroke-linecap="round" stroke-opacity="${(.30*opacity*focusOpacity).toFixed(3)}"/>`;
+    }
+    for(const p of turns){
+     svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#92999f" stroke-width=".48" stroke-opacity="${loopOpacity}"/>`;
+    }
  if(!densityError){
   for(const i of [...active].sort((a,b)=>b-a)){
    if(invalidBars.has(i))continue;
