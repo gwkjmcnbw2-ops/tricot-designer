@@ -472,9 +472,12 @@ function draw(){
    out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,.28)+'" stroke-opacity=".92" stroke-width="'+Math.max(.12,visualW*.30)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }else{
    const span=visualW*.78;
+   // 画面上の細分化は最大32本まで描画し、高フィラメント数でSVGが過剰に増えるのを防ぐ。
+   // 実際のフィラメント数は線幅に反映し、24本以下は従来どおり1本ずつ描画する。
+   const renderedFilaments=Math.min(filamentCount,32);
    const strandWidth=Math.max(.045,Math.min(.16,visualW/(filamentCount*1.45)));
-   for(let n=0;n<filamentCount;n++){
-    const offset=filamentCount===1?0:(n/(filamentCount-1)-.5)*span;
+   for(let n=0;n<renderedFilaments;n++){
+    const offset=renderedFilaments===1?0:(n/(renderedFilaments-1)-.5)*span;
     const d=offsetPath(pts,offset,roundCorners);
     const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
     out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
