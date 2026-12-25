@@ -507,11 +507,12 @@ function draw(){
          if(j>0&&j<xy.length-1){
           const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
           if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-           // 横方向のオーバー量は設けない。
-           // 進入後にコース進行方向へ短く縦に伸ばし、二段階で折り返す。
-           extended.push(segment[j]);
+           // 折り返し位置を進入方向の手前へ少し戻し、短い縦線を経て反転する。
+           const setback=Math.min(xPitch*.0125,.175);
+           const turnX=xy[j][0]-Math.sign(dxIn)*setback;
+           extended.push(`${turnX.toFixed(2)},${xy[j][1].toFixed(2)}`);
            const turnY=xy[j][1]-Math.min(yPitch*.22,1.6);
-           extended.push(`${xy[j][0].toFixed(2)},${turnY.toFixed(2)}`);
+           extended.push(`${turnX.toFixed(2)},${turnY.toFixed(2)}`);
            continue;
           }
          }
