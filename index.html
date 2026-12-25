@@ -465,7 +465,18 @@ function draw(){
  const drawThread=(pts,i,roundCorners=false)=>{
   const w=lineWidth(i),color=colorFor(i);
   const visualW=w;
-  const bundlePath=pathFor(pts,'FDY',visualW);
+  const insertionPts=roundCorners?(()=>{
+   const xy=pts.map(p=>p.split(',').map(Number));
+   const inset=Math.max(.8,Math.min(xPitch*.12,3));
+   for(let j=1;j<xy.length-1;j++){
+    const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
+    if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
+     xy[j][0]-=Math.sign(dxIn)*inset;
+    }
+   }
+   return xy.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2));
+  })():pts;
+  const bundlePath=pathFor(insertionPts,'FDY',visualW);
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
