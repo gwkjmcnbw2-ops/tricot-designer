@@ -490,7 +490,7 @@ function draw(){
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
   // 全ての糸を一本の線で描画し、線幅の両端だけをわずかに暗くする。
-  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.07)+'" stroke-opacity=".24" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.07)+'" stroke-opacity=".42" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+(visualW*.88)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='</g>';
   return out;
