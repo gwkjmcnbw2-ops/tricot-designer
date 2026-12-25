@@ -403,14 +403,18 @@ function draw(){
  const active=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
  let err='';
+ const invalidBars=new Set();
  for(const i of active){
-  if((state.startOffsets?.[i]??0)<0||(state.startOffsets?.[i]??0)>max)err=`GB${i+1}：開始位置は0〜${max}で指定してください。`;
-  else if(!pats[i])err=`GB${i+1}：配置指定を確認してください（例：○FS、○4×2）。`;
-  else if(parsed[i]===null)err=`GB${i+1}：組織は 1-0/1-2 の形式で入力してください。`;
-  else if(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max))err=`GB${i+1}：針位置の最大値を超えています。`;
+  let barError='';
+  if((state.startOffsets?.[i]??0)<0||(state.startOffsets?.[i]??0)>max)barError=`GB${i+1}：開始位置は0〜${max}で指定してください。`;
+  else if(!pats[i])barError=`GB${i+1}：配置指定を確認してください（例：○FS、○4×2）。`;
+  else if(parsed[i]===null)barError=`GB${i+1}：組織は 1-0/1-2 の形式で入力してください。`;
+  else if(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max))barError=`GB${i+1}：針位置の最大値を超えています。`;
+  if(barError){invalidBars.add(i);if(!err)err=barError;}
  }
- if(!Number.isFinite(wDensity)||wDensity<1||wDensity>300)err='ウェル密度Wは1〜300 WPIで指定してください。';
- if(!Number.isFinite(cDensity)||cDensity<1||cDensity>300)err='コース密度Cは1〜300 CPIで指定してください。';
+ const densityError=!Number.isFinite(wDensity)||wDensity<1||wDensity>300||!Number.isFinite(cDensity)||cDensity<1||cDensity>300;
+ if(!err&&(!Number.isFinite(wDensity)||wDensity<1||wDensity>300))err='ウェル密度Wは1〜300 WPIで指定してください。';
+ if(!err&&(!Number.isFinite(cDensity)||cDensity<1||cDensity>300))err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
  const W=360,L=48,R=344,T=30,plotSize=R-L,xPitch=plotSize/Math.max(1,max),yPitch=plotSize/Math.max(1,courses-1),B=T+plotSize,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  const viewW=W/zoom,viewH=H/zoom,viewX=(W-viewW)/2,viewY=(H-viewH)/2;
@@ -429,7 +433,7 @@ function draw(){
   for(let j=1;j<xy.length-1;j++){
    const p=xy[j],prev=xy[j-1],next=xy[j+1];
    const inLen=Math.hypot(p[0]-prev[0],p[1]-prev[1]),outLen=Math.hypot(next[0]-p[0],next[1]-p[1]);
-   const cut=Math.min(inLen*.46,outLen*.46,5.2);
+   const cut=Math.min(inLen*.5,outLen*.5,12);
    const a=[p[0]+(prev[0]-p[0])*(cut/(inLen||1)),p[1]+(prev[1]-p[1])*(cut/(inLen||1))];
    const b=[p[0]+(next[0]-p[0])*(cut/(outLen||1)),p[1]+(next[1]-p[1])*(cut/(outLen||1))];
    d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
@@ -482,8 +486,9 @@ function draw(){
  const yLabelStep=Math.max(1,Math.ceil(19/Math.max(.01,yPitch*zoom)));
  for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#eef2f5" stroke-width=".35"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
  for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f2f5f7" stroke-width=".35"/>`;if((c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
- if(!err){
+ if(!densityError){
   for(const i of [...active].sort((a,b)=>b-a)){
+   if(invalidBars.has(i))continue;
    const org=parsed[i],pat=pats[i];if(pat.hidden||!org||!org.length)continue;
    for(const off of pat.offsets){
     let segment=[];
