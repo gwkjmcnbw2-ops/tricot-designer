@@ -550,6 +550,16 @@ function draw(){
      if(dx1*dx2>=0)continue;
      turns.push(p);
     }
+    // 同じ針間を連続して往復する組織（例：1-0/1-0）は左右反転点が検出されないため、各コースをループ位置として扱う。
+    const firstPair=org[0];
+    const repeatedSpan=firstPair[0]!==firstPair[1]&&org.every(([a,b])=>a===firstPair[0]&&b===firstPair[1]);
+    if(repeatedSpan){
+     turns.length=0;
+     for(let c=1;c<=courses;c++){
+      const p=pointAt(c);
+      if(p)turns.push(p);
+     }
+    }
     const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
     const ry=Math.max(2.4,yPitch*.64);
     const loopOpacity=(.62*opacity*focusOpacity).toFixed(3);
