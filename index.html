@@ -469,20 +469,17 @@ function draw(){
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
-  // 糸タイプ・入力フィラメント数に関係なく、見た目は常に同じ基準太さで統一
+  // 糸タイプ・入力フィラメント数に関係なく、見た目は常に12F相当で統一
+  
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  // 挿入組織は折り返し部でフィラメントのオフセット線が交差・ねじれるため、中心線のみ描画する。
-  // 通常の編組織は従来どおり12本のフィラメント線を描画する。
-  if(!roundCorners){
-   const span=visualW*.78;
-   const renderedFilaments=12;
-   const strandWidth=Math.max(.045,Math.min(.16,visualW/(renderedFilaments*1.45)));
-   for(let n=0;n<renderedFilaments;n++){
-    const offset=(n/(renderedFilaments-1)-.5)*span;
-    const d=offsetPath(pts,offset,roundCorners);
-    const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
-    out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
-   }
+  const span=visualW*.78;
+  const renderedFilaments=12;
+  const strandWidth=Math.max(.045,Math.min(.16,visualW/(renderedFilaments*1.45)));
+  for(let n=0;n<renderedFilaments;n++){
+   const offset=(n/(renderedFilaments-1)-.5)*span;
+   const d=offsetPath(pts,offset,roundCorners);
+   const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
+   out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }
 
   out+='</g>';
@@ -502,9 +499,22 @@ function draw(){
     const roundCorners=org.every(([a,b])=>a===b);
     const flush=()=>{
       if(segment.length>1){
-       // 挿入組織は元の折り返し点を維持し、曲線処理だけで滑らかに反転させる。
-       // 折り返し点の追加は経路の往復・交差を招くため行わない。
        let pathPoints=segment;
+       // 挿入組織だけ、進行方向が反転する位置を少し通り越してから折り返す。
+       if(roundCorners&&segment.length>2){
+        const xy=segment.map(p=>p.split(',').map(Number)),extended=[];
+        for(let j=0;j<xy.length;j++){
+         if(j>0&&j<xy.length-1){
+          const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
+          if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
+           const overrun=Math.min(xPitch*.05,.7);
+           extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
+          }
+         }
+         extended.push(segment[j]);
+        }
+        pathPoints=extended;
+       }
        svg+=drawThread(pathPoints,i,roundCorners);
       }
       segment=[];
