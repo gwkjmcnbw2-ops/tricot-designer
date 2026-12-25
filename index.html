@@ -59,6 +59,7 @@ h2{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:750;color:
 .hint{font-size:11.5px;line-height:1.65;color:#71808a}
 label{font-weight:650;color:#526572;margin:11px 0 6px}
 input[type=text],input[type=number],select{border-color:#d3dde4;border-radius:10px;min-height:42px;background:#fcfdfe}
+.required-input:not(.input-error){background:#eaf5ff!important;border-color:#c5dff2!important}
 input:focus,select:focus{outline:3px solid rgba(75,157,213,.17);border-color:#4b9dd5}
 .barrow{position:relative;grid-template-columns:48px minmax(0,1fr);gap:10px;margin:0 0 11px;padding:13px 11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}
 .barrow:last-child{margin-bottom:0}
@@ -279,8 +280,8 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </div>
 <div class="grid"><div><label for="needleLoopMode">ニードルループ表示</label><select id="needleLoopMode"><option value="normal">通常表示</option><option value="only">ニードルループのみ</option><option value="off">非表示</option></select></div></div>
 <div class="grid">
-<div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" type="number" min="1" max="300" step="0.1" value="38"></div>
-<div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div>
+<div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" class="required-input" type="number" min="1" max="300" step="0.1" value="38"></div>
+<div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" class="required-input" type="number" min="1" max="300" step="0.1" value="70"></div>
 <div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="graphArea">グラフ表示範囲</label><select id="graphArea"><option value="inch">1インチ²</option><option value="10cm2">10cm²</option></select></div>
 </div>
@@ -355,10 +356,10 @@ function renderInputs(){
  $('barInputs').innerHTML=state.orgs.map((v,i)=>{
  const p=getPatternFields(state.patterns[i]);
  return '<div class="barrow"><div class="gb gb'+(i+1)+'" style="color:'+(state.colors?.[i]||COLORS[i])+'">GB'+(i+1)+'</div><div class="barfields">'+
- '<input type="text" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
+ '<input type="text" class="required-input" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
  '<label>線の配置指定</label><div class="start-position"><span>開始位置</span><input type="number" data-start="'+i+'" min="0" max="300" step="1" value="'+(state.startOffsets?.[i]??0)+'" placeholder="0"><small>右端を0として指定（F.S.では無効）</small></div><div class="placement">'+
- '<span>○</span><input type="number" data-p-on="'+i+'" min="1" max="300" step="1" value="'+p.on+'" placeholder="入れる" '+(p.full?'disabled':'')+'>'+
- '<span>×</span><input type="number" data-p-off="'+i+'" min="1" max="300" step="1" value="'+p.off+'" placeholder="空ける" '+(p.full?'disabled':'')+'>'+
+ '<span>○</span><input type="number" class="required-input" data-p-on="'+i+'" min="1" max="300" step="1" value="'+p.on+'" placeholder="入れる" '+(p.full?'disabled':'')+'>'+
+ '<span>×</span><input type="number" class="required-input" data-p-off="'+i+'" min="1" max="300" step="1" value="'+p.off+'" placeholder="空ける" '+(p.full?'disabled':'')+'>'+
  '<button type="button" class="secondary fs-btn '+(p.full?'active':'')+'" data-fs="'+i+'">F.S.</button></div>'+
  '<div class="thread-input-grid"><div><label>素材</label><select data-material="'+i+'">'+['T','N','PU','C','W','TA'].map(m=>'<option value="'+m+'" '+((state.materials?.[i]||'T')===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div>'+
  '<div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
