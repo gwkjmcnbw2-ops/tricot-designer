@@ -508,7 +508,7 @@ function draw(){
           const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
           if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
            // 折り返し位置を進入方向の手前へ少し戻し、短い縦線を経て反転する。
-           const setback=Math.min(xPitch*.025,.35);
+           const setback=Math.min(xPitch*.05,.7);
            const turnX=xy[j][0]-Math.sign(dxIn)*setback;
            extended.push(`${turnX.toFixed(2)},${xy[j][1].toFixed(2)}`);
            const turnY=xy[j][1]-Math.min(yPitch*.30,2.2);
