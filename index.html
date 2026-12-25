@@ -515,16 +515,16 @@ function draw(){
   const focusOpacity=selected.length===4||selected.includes(i)?1:.16;
   let out='<g opacity="'+(opacity*focusOpacity)+'">';
   // 下側の濃い影と細い反射光は使わず、糸本体の濃淡だけで表現する。
-  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.24)+'" stroke-opacity=".92" stroke-width="'+(visualW*1.12)+'" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>';
-  out+='<path d="'+bundlePath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="1" stroke-width="'+visualW+'" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.24)+'" stroke-opacity=".92" stroke-width="'+(visualW*1.12)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+bundlePath+'" fill="none" stroke="url(#threadGradient'+i+')" stroke-opacity="1" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='</g>';
   return out;
  };
  let svg=threadDefs+`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
  const xLabelStep=Math.max(1,Math.ceil(24/Math.max(.01,xPitch*zoom)));
  const yLabelStep=Math.max(1,Math.ceil(19/Math.max(.01,yPitch*zoom)));
- for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#f5f7f9" stroke-width=".20" vector-effect="non-scaling-stroke"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" fill="#43515c">${n}</text>`;}
- for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f7f9fa" stroke-width=".20" vector-effect="non-scaling-stroke"/>`;if((c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="${(10/zoom).toFixed(3)}" fill="#53616c">${c}</text>`;}
+ for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#f5f7f9" stroke-width=".20"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" fill="#43515c">${n}</text>`;}
+ for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f7f9fa" stroke-width=".20"/>`;if((c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="${(10/zoom).toFixed(3)}" fill="#53616c">${c}</text>`;}
  svg+=`<text x="${(L+R)/2}" y="7" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c">針位置</text><text x="9" y="${(T+B)/2}" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c" transform="rotate(-90 9 ${(T+B)/2})">コース</text>`;
  if(!densityError){
   for(const i of [...active].sort((a,b)=>b-a)){
