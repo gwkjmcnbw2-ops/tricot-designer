@@ -506,8 +506,8 @@ function draw(){
  let svg=threadDefs+`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
  const xLabelStep=Math.max(1,Math.ceil(24/Math.max(.01,xPitch*zoom)));
  const yLabelStep=Math.max(1,Math.ceil(19/Math.max(.01,yPitch*zoom)));
- for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#eef2f5" stroke-width=".35"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
- for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f2f5f7" stroke-width=".35"/>`;if((c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
+ for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#f5f7f9" stroke-width=".20"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="10" fill="#43515c">${n}</text>`;}
+ for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f7f9fa" stroke-width=".20"/>`;if((c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="10" fill="#53616c">${c}</text>`;}
  if(!densityError){
   for(const i of [...active].sort((a,b)=>b-a)){
    if(invalidBars.has(i))continue;
