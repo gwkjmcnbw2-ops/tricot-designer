@@ -559,6 +559,9 @@ function draw(){
     for(const p of turns){
      svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#92999f" stroke-width=".48" stroke-opacity="${loopOpacity}"/>`;
     }
+   }
+  }
+ }
  if(!densityError){
   for(const i of [...active].sort((a,b)=>b-a)){
    if(invalidBars.has(i))continue;
