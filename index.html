@@ -500,7 +500,28 @@ function draw(){
    for(const off of pat.offsets){
     let segment=[];
     const roundCorners=org.every(([a,b])=>a===b);
-    const flush=()=>{if(segment.length>1)svg+=drawThread(segment,i,roundCorners);segment=[];};
+    const flush=()=>{
+      if(segment.length>1){
+       let pathPoints=segment;
+       // 挿入組織だけ、進行方向が反転する位置を少し通り越してから折り返す。
+       if(roundCorners&&segment.length>2){
+        const xy=segment.map(p=>p.split(',').map(Number)),extended=[];
+        for(let j=0;j<xy.length;j++){
+         if(j>0&&j<xy.length-1){
+          const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
+          if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
+           const overrun=Math.min(xPitch*.22,4);
+           extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
+          }
+         }
+         extended.push(segment[j]);
+        }
+        pathPoints=extended;
+       }
+       svg+=drawThread(pathPoints,i,roundCorners);
+      }
+      segment=[];
+     };
     for(let c=1;c<=courses;c++){
      const p=org[(c-1)%org.length],a=p[0]+off,b=p[1]+off;
      if(a>max||b>max){flush();continue;}
