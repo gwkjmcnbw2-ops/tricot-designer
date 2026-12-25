@@ -507,7 +507,7 @@ function draw(){
          if(j>0&&j<xy.length-1){
           const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
           if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-           const overrun=Math.min(xPitch*.05,.7);
+           const overrun=Math.min(xPitch*.025,.35);
            extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
           }
          }
