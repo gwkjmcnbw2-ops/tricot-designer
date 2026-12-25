@@ -456,13 +456,13 @@ function draw(){
    const prev=xy[j-1],p=xy[j],next=xy[j+1];
    const dxIn=p[0]-prev[0],dxOut=next[0]-p[0];
    if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-    // 反転点に直線3辺のU字を作る。縦脚を長くし、丸いカーブは使わない。
-    const vertical=Math.max(8,Math.min(yPitch*1.15,36));
-    const horizontal=Math.max(3,Math.min(xPitch*.28,7));
-    const side=Math.sign(dxOut);
-    const p1=[p[0],p[1]+vertical];
-    const p2=[p[0]+side*horizontal,p[1]+vertical];
-    const p3=[p[0]+side*horizontal,p[1]];
+    // 反転点では横→縦→横の順に折り返し、縦脚を十分に長く取る。
+    const vertical=Math.max(16,Math.min(yPitch*1.8,52));
+    const horizontal=Math.max(4,Math.min(xPitch*.42,11));
+    const incoming=Math.sign(dxIn);
+    const p1=[p[0]+incoming*horizontal,p[1]];
+    const p2=[p[0]+incoming*horizontal,p[1]+vertical];
+    const p3=[p[0],p[1]+vertical];
     d+=' L'+p1.map(v=>v.toFixed(2)).join(',');
     d+=' L'+p2.map(v=>v.toFixed(2)).join(',');
     d+=' L'+p3.map(v=>v.toFixed(2)).join(',');
