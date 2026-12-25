@@ -448,7 +448,9 @@ function draw(){
    const cut=Math.min(inLen*roundFactor,outLen*roundFactor,30);
    const a=[p[0]+(prev[0]-p[0])*(cut/(inLen||1)),p[1]+(prev[1]-p[1])*(cut/(inLen||1))];
    const b=[p[0]+(next[0]-p[0])*(cut/(outLen||1)),p[1]+(next[1]-p[1])*(cut/(outLen||1))];
-   d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
+   const q=[2*p[0]-(a[0]+b[0])/2,2*p[1]-(a[1]+b[1])/2];
+     // 曲線の中点が実際の折り返し座標pを通るよう制御点を補正する。
+     d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+q.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
   }
   return d+' L'+last.map(v=>v.toFixed(2)).join(',');
  };
