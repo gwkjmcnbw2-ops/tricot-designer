@@ -485,7 +485,9 @@ function draw(){
      const cut=Math.min(lenIn*.18,lenOut*.18,4);
      const a=[p[0]+(prev[0]-p[0])*cut/(lenIn||1),p[1]+(prev[1]-p[1])*cut/(lenIn||1)];
      const b=[p[0]+(next[0]-p[0])*cut/(lenOut||1),p[1]+(next[1]-p[1])*cut/(lenOut||1)];
-     d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
+     const q=[2*p[0]-(a[0]+b[0])/2,2*p[1]-(a[1]+b[1])/2];
+     // 実際の挿入組織描画でも、曲線の中点が折り返し座標pを通るよう制御点を補正する。
+     d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+q.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
     }else d+=' L'+p.map(v=>v.toFixed(2)).join(',');
    }
    d+=' L'+xy[xy.length-1].map(v=>v.toFixed(2)).join(',');
