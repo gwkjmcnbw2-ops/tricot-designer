@@ -570,14 +570,17 @@ function draw(){
     }
    }
   }
-  const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
-  const ry=Math.max(2.4,yPitch*.64);
+  const rx=Math.max(.8,Math.min(1.55,xPitch*.26));
+  const ry=Math.max(2.0,yPitch*.48);
   for(const p of loopGroups.values()){
    const count=Math.min(3,p.count);
-   // 本数はラベルや重ね描きではなく、ループ線そのものの太さと濃さだけで区別する。
+   // 折り返し位置を楕円の最上部に固定し、上側のループ脚が内側を通る形にする。
    const strokeWidth=count===1?'.48':count===2?'.76':'1.08';
    const loopOpacity=(p.opacity*(count===1?.48:count===2?.72:.96)).toFixed(3);
-   svg+=`<path d="M ${(p.x-rx).toFixed(2)},${(p.y+2*ry).toFixed(2)} C ${(p.x-rx).toFixed(2)},${(p.y+ry*.55).toFixed(2)} ${(p.x-rx*.72).toFixed(2)},${p.y.toFixed(2)} ${p.x.toFixed(2)},${p.y.toFixed(2)} C ${(p.x+rx*.72).toFixed(2)},${p.y.toFixed(2)} ${(p.x+rx).toFixed(2)},${(p.y+ry*.55).toFixed(2)} ${(p.x+rx).toFixed(2)},${(p.y+2*ry).toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${loopOpacity}"/>`;
+   const cx=p.x.toFixed(2),cy=(p.y+ry).toFixed(2);
+   svg+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
+   const legX=Math.max(.12,rx*.16);
+   svg+=`<path d="M ${(p.x-legX).toFixed(2)},${(p.y-ry*.48).toFixed(2)} C ${(p.x-legX*1.25).toFixed(2)},${(p.y+ry*.12).toFixed(2)} ${(p.x-legX).toFixed(2)},${(p.y+ry*1.12).toFixed(2)} ${(p.x-legX).toFixed(2)},${(p.y+ry*1.82).toFixed(2)} M ${(p.x+legX).toFixed(2)},${(p.y-ry*.48).toFixed(2)} C ${(p.x+legX*1.25).toFixed(2)},${(p.y+ry*.12).toFixed(2)} ${(p.x+legX).toFixed(2)},${(p.y+ry*1.12).toFixed(2)} ${(p.x+legX).toFixed(2)},${(p.y+ry*1.82).toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-opacity="${loopOpacity}"/>`;
   }
  }
  if(!densityError&&(state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal'))!=='only'){
