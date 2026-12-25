@@ -465,7 +465,7 @@ function draw(){
  const drawThread=(pts,i,roundCorners=false)=>{
   const w=lineWidth(i),color=colorFor(i);
   const visualW=w;
-  const bundlePath=roundCorners?roundedPolyline(pts.map(p=>p.split(',').map(Number)),.88):pathFor(pts,'FDY',visualW);
+  const bundlePath=pathFor(pts,'FDY',visualW);
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
