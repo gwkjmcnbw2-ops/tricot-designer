@@ -21,6 +21,7 @@ main{max-width:760px;margin:auto;padding:14px 12px calc(30px + env(safe-area-ins
 h2{font-size:15px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
 .barrow{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;align-items:start;margin:12px 0}.barfields{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}.barfields input{display:block;width:100%;margin:0}.barfields label{margin:2px 0 0}.gb{font-weight:750;font-size:14px;padding-top:11px;line-height:1.2}
 .gb{font-weight:750;font-size:14px}.color-field{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.color-choice{width:30px;height:30px;min-width:30px;padding:0;border:2px solid transparent;border-radius:50%;box-shadow:inset 0 0 0 1px #0002;cursor:pointer}.color-choice.selected{outline:2px solid var(--navy);outline-offset:2px}.color-field small{font-size:11px;color:var(--muted);width:100%}
+.opacity-control{display:flex;align-items:center;gap:12px;min-width:0}.opacity-control input[type=range]{flex:1;min-width:0;width:100%;height:28px;margin:0;accent-color:var(--navy);cursor:pointer}.opacity-control output{width:48px;text-align:right;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;color:#344b5b}
 .start-position{display:grid;grid-template-columns:auto 76px minmax(0,1fr);gap:8px;align-items:center}.start-position span{font-size:12px;color:#53616c}.start-position input{padding:8px;text-align:center}.start-position small{font-size:11px;color:var(--muted)}
 label{display:block;font-size:12px;color:#53616c;margin:9px 0 5px}
 input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;border:1px solid #cbd5dc;border-radius:9px;padding:11px 10px;background:white;color:#17232d;font-size:16px;min-width:0}
@@ -186,6 +187,7 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
  main>section:nth-of-type(1) .fs-btn{height:5mm!important;min-height:5mm!important;font-size:5pt!important;padding:0 .6mm!important}
  main>section:nth-of-type(1) .color-field{gap:.7mm!important;padding:0!important}
  main>section:nth-of-type(1) .color-choice{width:3mm!important;height:3mm!important;min-width:3mm!important}
+ main>section:nth-of-type(1) .opacity-control{gap:1mm!important} main>section:nth-of-type(1) .opacity-control input[type=range]{height:3mm!important} main>section:nth-of-type(1) .opacity-control output{width:8mm!important;font-size:5.5pt!important}
  main>section:nth-of-type(1)>.hint{font-size:5.2pt!important;line-height:1.15!important;margin-top:auto!important;padding-top:1mm!important}
  main>.desktop-right>section:nth-of-type(3) .guidebar{height:8mm!important;flex:none!important}
  main>.desktop-right>section:nth-of-type(4){margin-top:0!important}
@@ -311,7 +313,7 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 </main>
 <script>
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={gauge:28,stitchC:'',orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],filaments:['','','',''],yarnTypeLabels:['FDY','FDY','',''],runnerLengths:['','','',''],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
+const DEFAULT={gauge:28,stitchC:'',orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],filaments:['','','',''],yarnTypeLabels:['FDY','FDY','',''],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function getPatternFields(s){
@@ -326,6 +328,7 @@ function updatePattern(i){
  draw();
 }
 function renderInputs(){
+ state.opacities=Array.from({length:4},(_,i)=>Math.max(0,Math.min(100,Number(state.opacities?.[i]??100))));
  state.colors=(state.colors||[...COLORS]).map((color,i)=>COLORS.includes(color)?color:COLORS[i]);
  $('barInputs').innerHTML=state.orgs.map((v,i)=>{
  const p=getPatternFields(state.patterns[i]);
@@ -337,7 +340,7 @@ function renderInputs(){
  '<button type="button" class="secondary fs-btn '+(p.full?'active':'')+'" data-fs="'+i+'">F.S.</button></div>'+
  '<div class="thread-input-grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
  '<div><label>フィラメント（本）</label><input type="number" data-filament="'+i+'" min="1" max="1000" step="1" value="'+escapeHtml(state.filaments?.[i]??'')+'" placeholder="例：24"></div>'+
- '<div><label>タイプ</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="例：FDY"></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div></div></div>';
+ '<div><label>タイプ</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="例：FDY"></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
  }).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
@@ -348,6 +351,7 @@ function renderInputs(){
  document.querySelectorAll('[data-type-label]').forEach(el=>el.addEventListener('input',e=>{state.yarnTypeLabels[+e.target.dataset.typeLabel]=e.target.value;draw()}));
  document.querySelectorAll('[data-runner]').forEach(el=>el.addEventListener('input',e=>{state.runnerLengths[+e.target.dataset.runner]=e.target.value;updateGsm()}));
  document.querySelectorAll('[data-color]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.color;state.colors=state.colors||[...COLORS];state.colors[i]=e.currentTarget.dataset.colorValue;renderInputs();draw();}));
+ document.querySelectorAll('[data-opacity]').forEach(el=>el.addEventListener('input',e=>{const i=+e.target.dataset.opacity;state.opacities[i]=+e.target.value;const output=$('barInputs').querySelector('[data-opacity-value="'+i+'"]');if(output)output.textContent=state.opacities[i]+'%';draw();}));
 }
 
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -458,7 +462,8 @@ function draw(){
   const visualW=w;
   const bundlePath=roundCorners?roundedPolyline(pts.map(p=>p.split(',').map(Number))):pathFor(pts,'FDY',visualW);
   if(!bundlePath)return '';
-  let out='';
+  const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
+  let out='<g opacity="'+opacity+'">';
   // 糸タイプに関係なく直線的な束で統一し、フィラメント本数で内部の細分化を表現
   const filamentCount=Math.max(1,Math.min(200,Math.round(Number(state.filaments?.[i])||1)));
   out+='<path d="'+bundlePath+'" fill="none" stroke="#17232d" stroke-opacity=".46" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -479,6 +484,7 @@ function draw(){
    const d=offsetPath(pts,n*(w*.49),roundCorners);
    out+='<path d="'+d+'" fill="none" stroke="#17232d" stroke-opacity=".36" stroke-width="'+Math.max(.3,w*.075)+'" stroke-linecap="round"/>';
   });
+  out+='</g>';
   return out;
  };
  let svg=threadDefs+`<rect x="0" y="0" width="${W}" height="${H}" fill="#fbfcfd"/>`;
@@ -560,7 +566,7 @@ async function storeSaved(data){localStorage.setItem('tricotDesignerSaved',JSON.
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('status').textContent=ok?`「${name}」を保存しました。`:`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';updateViewButtons();renderInputs();draw();});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';updateViewButtons();renderInputs();draw();});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);await refreshSaved();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
