@@ -442,7 +442,7 @@ function draw(){
   for(let j=1;j<xy.length-1;j++){
    const p=xy[j],prev=xy[j-1],next=xy[j+1];
    const inLen=Math.hypot(p[0]-prev[0],p[1]-prev[1]),outLen=Math.hypot(next[0]-p[0],next[1]-p[1]);
-   const cut=Math.min(inLen*roundFactor,outLen*roundFactor,20);
+   const cut=Math.min(inLen*roundFactor,outLen*roundFactor,30);
    const a=[p[0]+(prev[0]-p[0])*(cut/(inLen||1)),p[1]+(prev[1]-p[1])*(cut/(inLen||1))];
    const b=[p[0]+(next[0]-p[0])*(cut/(outLen||1)),p[1]+(next[1]-p[1])*(cut/(outLen||1))];
    d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
@@ -457,7 +457,7 @@ function draw(){
    const dx=next[0]-prev[0],dy=next[1]-prev[1],len=Math.hypot(dx,dy)||1;
    return [p[0]-dy/len*offset,p[1]+dx/len*offset];
   });
-  return rounded?roundedPolyline(shifted,.62):'M'+shifted.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
+  return rounded?roundedPolyline(shifted,.88):'M'+shifted.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
  };
  const colorFor=i=>/^#[0-9a-fA-F]{6}$/.test(state.colors?.[i]||'')?state.colors[i]:COLORS[i];
  const shadeHex=(hex,amount)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(amount>=0?(255-v)*amount:v*amount))));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');};
@@ -465,7 +465,7 @@ function draw(){
  const drawThread=(pts,i,roundCorners=false)=>{
   const w=lineWidth(i),color=colorFor(i);
   const visualW=w;
-  const bundlePath=roundCorners?roundedPolyline(pts.map(p=>p.split(',').map(Number)),.62):pathFor(pts,'FDY',visualW);
+  const bundlePath=roundCorners?roundedPolyline(pts.map(p=>p.split(',').map(Number)),.88):pathFor(pts,'FDY',visualW);
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
@@ -507,7 +507,7 @@ function draw(){
          if(j>0&&j<xy.length-1){
           const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
           if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-           const overrun=Math.min(xPitch*.07,1.2);
+           const overrun=Math.min(xPitch*.02,.35);
            extended.push(`${(xy[j][0]+Math.sign(dxIn)*overrun).toFixed(2)},${xy[j][1].toFixed(2)}`);
           }
          }
