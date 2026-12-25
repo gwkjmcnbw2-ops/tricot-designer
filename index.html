@@ -313,7 +313,7 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 </main>
 <script>
 const COLORS=['#1685d5','#db5555','#26945a','#8957bd'];
-const DEFAULT={gauge:28,stitchC:'',orgs:['1-0/1-2','1-2/1-0','',''],patterns:['○FS','○4×2','',''],startOffsets:[0,0,0,0],fineness:['75','75','75','75'],filaments:['','','',''],yarnTypeLabels:['FDY','FDY','',''],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
+const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
 let state=structuredClone(DEFAULT);
 const $=id=>document.getElementById(id);
 function getPatternFields(s){
@@ -335,7 +335,7 @@ function renderInputs(){
  return '<div class="barrow"><div class="gb gb'+(i+1)+'" style="color:'+(state.colors?.[i]||COLORS[i])+'">GB'+(i+1)+'</div><div class="barfields">'+
  '<input type="text" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
  '<label>線の配置指定</label><div class="start-position"><span>開始位置</span><input type="number" data-start="'+i+'" min="0" max="300" step="1" value="'+(state.startOffsets?.[i]??0)+'" placeholder="0"><small>右端を0として指定（F.S.では無効）</small></div><div class="placement">'+
- '<span>○</span><input type="number" data-p-on="'+i+'" min="1" max="300" step="1" value="'+p.on+'" placeholder="本数" '+(p.full?'disabled':'')+'>'+
+ '<span>○</span><input type="number" data-p-on="'+i+'" min="1" max="300" step="1" value="'+p.on+'" placeholder="入れる" '+(p.full?'disabled':'')+'>'+
  '<span>×</span><input type="number" data-p-off="'+i+'" min="1" max="300" step="1" value="'+p.off+'" placeholder="空ける" '+(p.full?'disabled':'')+'>'+
  '<button type="button" class="secondary fs-btn '+(p.full?'active':'')+'" data-fs="'+i+'">F.S.</button></div>'+
  '<div class="thread-input-grid"><div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
