@@ -547,7 +547,7 @@ function draw(){
      if(dx1*dx2>=0)continue;
      const outward=p.x>prev.x&&p.x>next.x?1:-1;
       const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
-      const ry=Math.max(1.5,Math.min(2.8,yPitch*.30));
+      const ry=Math.max(2.4,yPitch*.64);
       svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#92999f" stroke-width=".48" stroke-opacity="${(.38*opacity*focusOpacity).toFixed(3)}"/>`;
     }
    }
