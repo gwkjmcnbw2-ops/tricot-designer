@@ -546,10 +546,9 @@ function draw(){
      const dx1=p.x-prev.x,dx2=next.x-p.x;
      if(dx1*dx2>=0)continue;
      const outward=p.x>prev.x&&p.x>next.x?1:-1;
-     const rx=Math.max(.9,Math.min(2.4,xPitch*.34));
-     const ry=Math.max(.7,Math.min(1.8,yPitch*.18));
-     const loopPath=`M${p.x.toFixed(2)} ${(p.y-ry).toFixed(2)} Q${(p.x+outward*rx).toFixed(2)} ${p.y.toFixed(2)} ${p.x.toFixed(2)} ${(p.y+ry).toFixed(2)}`;
-     svg+=`<path d="${loopPath}" fill="none" stroke="${shadeHex(colorFor(i),.42)}" stroke-width=".48" stroke-opacity="${(.34*opacity*focusOpacity).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
+      const ry=Math.max(1.5,Math.min(2.8,yPitch*.30));
+      svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#92999f" stroke-width=".48" stroke-opacity="${(.38*opacity*focusOpacity).toFixed(3)}"/>`;
     }
    }
   }
