@@ -507,9 +507,8 @@ function draw(){
          if(j>0&&j<xy.length-1){
           const dxIn=xy[j][0]-xy[j-1][0],dxOut=xy[j+1][0]-xy[j][0];
           if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-           // 折り返しの中心Yを元の位置に固定し、縦方向の長さを上下均等に配分する。
-           const setback=Math.min(xPitch*.05,.7);
-           const turnX=xy[j][0]-Math.sign(dxIn)*setback;
+           // 元の折り返し中心を維持し、上下対称の縦区間で反転する。横方向のオーバーは設けず交差を防ぐ。
+           const turnX=xy[j][0];
            const halfTurnLength=Math.min(yPitch*.30,2.2)/2;
            const turnTop=xy[j][1]-halfTurnLength;
            const turnBottom=xy[j][1]+halfTurnLength;
