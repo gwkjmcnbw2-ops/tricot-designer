@@ -480,14 +480,15 @@ function draw(){
     const prev=xy[j-1],p=xy[j],next=xy[j+1];
     const dxIn=p[0]-prev[0],dxOut=next[0]-p[0];
     if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
+     // 折り返しごとの形状差を抑えるため、コース間隔を基準に一定量だけ角を落とす。
+     // 線分長に応じて丸みが変化しないよう、左右のカット量は共通にする。
      const lenIn=Math.hypot(p[0]-prev[0],p[1]-prev[1]);
      const lenOut=Math.hypot(next[0]-p[0],next[1]-p[1]);
-     const cut=Math.min(lenIn*.18,lenOut*.18,4);
+     const cut=Math.min(yPitch*.32,2.5,lenIn*.45,lenOut*.45);
      const a=[p[0]+(prev[0]-p[0])*cut/(lenIn||1),p[1]+(prev[1]-p[1])*cut/(lenIn||1)];
      const b=[p[0]+(next[0]-p[0])*cut/(lenOut||1),p[1]+(next[1]-p[1])*cut/(lenOut||1)];
-     const q=[2*p[0]-(a[0]+b[0])/2,2*p[1]-(a[1]+b[1])/2];
-     // 実際の挿入組織描画でも、曲線の中点が折り返し座標pを通るよう制御点を補正する。
-     d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+q.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
+     // 制御点を折り返し座標そのものに固定し、各折り返しの曲線形状を統一する。
+     d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
     }else d+=' L'+p.map(v=>v.toFixed(2)).join(',');
    }
    d+=' L'+xy[xy.length-1].map(v=>v.toFixed(2)).join(',');
