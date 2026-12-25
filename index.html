@@ -464,24 +464,17 @@ function draw(){
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   let out='<g opacity="'+opacity+'">';
-  // 糸タイプに関係なく直線的な束で統一し、フィラメント本数で内部の細分化を表現
-  const filamentCount=Math.max(1,Math.min(200,Math.round(Number(state.filaments?.[i])||1)));
+  // 糸タイプ・入力フィラメント数に関係なく、見た目は常に12F相当で統一
   out+='<path d="'+bundlePath+'" fill="none" stroke="#17232d" stroke-opacity=".46" stroke-width="'+(visualW*1.48)+'" stroke-linecap="round" stroke-linejoin="round"/>';
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+color+'" stroke-opacity=".99" stroke-width="'+(visualW*1.08)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  if(filamentCount===1){
-   out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,.28)+'" stroke-opacity=".92" stroke-width="'+Math.max(.12,visualW*.30)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  }else{
-   const span=visualW*.78;
-   // 画面上の細分化は最大32本まで描画し、高フィラメント数でSVGが過剰に増えるのを防ぐ。
-   // 実際のフィラメント数は線幅に反映し、24本以下は従来どおり1本ずつ描画する。
-   const renderedFilaments=Math.min(filamentCount,32);
-   const strandWidth=Math.max(.045,Math.min(.16,visualW/(filamentCount*1.45)));
-   for(let n=0;n<renderedFilaments;n++){
-    const offset=renderedFilaments===1?0:(n/(renderedFilaments-1)-.5)*span;
-    const d=offsetPath(pts,offset,roundCorners);
-    const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
-    out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
-   }
+  const span=visualW*.78;
+  const renderedFilaments=12;
+  const strandWidth=Math.max(.045,Math.min(.16,visualW/(renderedFilaments*1.45)));
+  for(let n=0;n<renderedFilaments;n++){
+   const offset=(n/(renderedFilaments-1)-.5)*span;
+   const d=offsetPath(pts,offset,roundCorners);
+   const strandColor=n%2===0?shadeHex(color,.30):shadeHex(color,-.24);
+   out+='<path d="'+d+'" fill="none" stroke="'+strandColor+'" stroke-opacity=".88" stroke-width="'+strandWidth+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }
   [-1,1].forEach(n=>{
    const d=offsetPath(pts,n*(w*.49),roundCorners);
