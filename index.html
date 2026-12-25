@@ -24,6 +24,7 @@ h2{font-size:15px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);line-h
 .opacity-control{display:flex;align-items:center;gap:12px;min-width:0}.opacity-control input[type=range]{flex:1;min-width:0;width:100%;height:28px;margin:0;accent-color:var(--navy);cursor:pointer}.opacity-control output{width:48px;text-align:right;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;color:#344b5b}
 .start-position{display:grid;grid-template-columns:auto 76px minmax(0,1fr);gap:8px;align-items:center}.start-position span{font-size:12px;color:#53616c}.start-position input{padding:8px;text-align:center}.start-position small{font-size:11px;color:var(--muted)}
 label{display:block;font-size:12px;color:#53616c;margin:9px 0 5px}
+.needle-loop-toggle{display:flex;align-items:center;gap:9px;margin:12px 0 4px;padding:10px 12px;background:#f3f6f8;border:1px solid var(--line);border-radius:9px;font-size:13px;color:#263b49}.needle-loop-toggle input{width:18px;height:18px;margin:0;accent-color:var(--navy)}
 input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;border:1px solid #cbd5dc;border-radius:9px;padding:11px 10px;background:white;color:#17232d;font-size:16px;min-width:0}
 input:focus,select:focus{outline:2px solid #9acdf0;border-color:#4b9dd5}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -275,6 +276,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div class="segment" id="viewChoices">
 <button data-view="all" class="active">全バー</button><button data-view="0">GB1</button><button data-view="1">GB2</button><button data-view="2">GB3</button><button data-view="3">GB4</button>
 </div>
+<label class="needle-loop-toggle"><input id="showNeedleLoops" type="checkbox" checked><span>ニードルループを表示</span></label>
 <div class="grid">
 <div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" type="number" min="1" max="300" step="0.1" value="38"></div>
 <div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" type="number" min="1" max="300" step="0.1" value="70"></div>
@@ -321,7 +323,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </main>
 <script>
 const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
-const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch'};
+const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true};
 let state=structuredClone(DEFAULT);
 let diagramPanX=0,diagramPanY=0;
 const $=id=>document.getElementById(id);
@@ -526,8 +528,8 @@ function draw(){
  for(let n=0;n<needleCount;n++){svg+=`<line x1="${sx(n)}" y1="${T-8}" x2="${sx(n)}" y2="${B+5}" stroke="#f5f7f9" stroke-width=".20"/>`;if(n%xLabelStep===0)svg+=`<text x="${sx(n)}" y="18" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" fill="#43515c">${n}</text>`;}
  for(let c=1;c<=courses;c++){const yy=y(c-1);svg+=`<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#f7f9fa" stroke-width=".20"/>`;if((c-1)%yLabelStep===0)svg+=`<text x="37" y="${yy+3}" text-anchor="end" font-size="${(10/zoom).toFixed(3)}" fill="#53616c">${c}</text>`;}
  svg+=`<text x="${(L+R)/2}" y="7" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c">針位置</text><text x="9" y="${(T+B)/2}" text-anchor="middle" font-size="${(10/zoom).toFixed(3)}" font-weight="600" fill="#53616c" transform="rotate(-90 9 ${(T+B)/2})">コース</text>`;
- // ニードルループ表現：挿入組織を除き、左右の折り返し位置の背面に薄い弧を描く。
- if(!densityError){
+ // ニードルループ表現：挿入組織を除き、左右の折り返し位置の背面に弧を描く。
+ if(!densityError&&state.showNeedleLoops!==false){
   for(const i of [...active].sort((a,b)=>b-a)){
    if(invalidBars.has(i))continue;
    const org=parsed[i],pat=pats[i];
@@ -550,14 +552,14 @@ function draw(){
     }
     const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
     const ry=Math.max(2.4,yPitch*.64);
-    const loopOpacity=(.38*opacity*focusOpacity).toFixed(3);
+    const loopOpacity=(.62*opacity*focusOpacity).toFixed(3);
     // 連続するループの中心をつなぎ、下のループ内を通って次のループへ抜ける糸道を示す。
     if(turns.length>1){
      const linkPath=turns.map((p,j)=>(j?'L':'M')+p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
-     svg+=`<path d="${linkPath}" fill="none" stroke="#92999f" stroke-width=".52" stroke-linecap="round" stroke-opacity="${(.30*opacity*focusOpacity).toFixed(3)}"/>`;
+     svg+=`<path d="${linkPath}" fill="none" stroke="#92999f" stroke-width=".68" stroke-linecap="round" stroke-opacity="${(.48*opacity*focusOpacity).toFixed(3)}"/>`;
     }
     for(const p of turns){
-     svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#92999f" stroke-width=".48" stroke-opacity="${loopOpacity}"/>`;
+     svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#92999f" stroke-width=".62" stroke-opacity="${loopOpacity}"/>`;
     }
    }
   }
@@ -624,6 +626,7 @@ function setView(v){
  updateViewButtons();draw();
 }
 $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
+$('showNeedleLoops').addEventListener('change',e=>{state.showNeedleLoops=e.target.checked;draw();});
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 const diagramWrap=$('diagramWrap');
 let diagramDrag=null;
@@ -658,7 +661,7 @@ $('stitchC').addEventListener('input',e=>{state.stitchC=e.target.value;updateDes
 $('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('showNeedleLoops').checked=true;diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
@@ -682,7 +685,7 @@ async function refreshSaved(){const saved=await getSaved();$('savedList').innerH
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('savedList').addEventListener('change',updateOverwriteButton);
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);activeSavedName=name;await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('保存完了');else $('status').textContent=`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';updateViewButtons();renderInputs();draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('showNeedleLoops').checked=state.showNeedleLoops!==false;updateViewButtons();renderInputs();draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
 $('overwriteBtn').addEventListener('click',async()=>{const name=activeSavedName;if(!name||$('savedList').value!==name)return;const saved=await getSaved();if(!saved[name]){activeSavedName=null;updateOverwriteButton();$('status').textContent='上書き対象のデータが見つかりません。';return;}saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('上書き保存完了');else $('status').textContent=`「${name}」を上書き保存しました（予備保存）。JSONバックアップも保存してください。`;});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);if(activeSavedName===name)activeSavedName=null;await refreshSaved();updateOverwriteButton();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
