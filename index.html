@@ -1080,13 +1080,13 @@ window.addEventListener('resize',()=>{
    const kgLines=lines.filter(x=>/kg/i.test(x));
    for(const line of kgLines){
     const kgAt=line.search(/kg/i);
-    const before=line.slice(0,kgAt).replace(/(\\d)\\.\\s+(\\d)/g,'$1.$2');
-    const pairs=[...before.matchAll(/([0-9]{1,3}(?:\\.[0-9]+)?)\\s*[×xX]\\s*([0-9]{1,4}(?:\\.[0-9]+)?)/g)];
+    const before=line.slice(0,kgAt).replace(/(\d)\.\s+(\d)/g,'$1.$2');
+    const pairs=[...before.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,4}(?:\.[0-9]+)?)/g)];
     if(!pairs.length)continue;
     const m=pairs[pairs.length-1];
     let w=m[1],c=m[2];
     // 129.0 が 1290 と小数点抜けで認識された場合のみ補正。
-    if(/^\\d{4}$/.test(c)&&c.endsWith('0'))c=c.slice(0,-1)+'.0';
+    if(/^\d{4}$/.test(c)&&c.endsWith('0'))c=c.slice(0,-1)+'.0';
     if(Number(w)>0&&Number(w)<200&&Number(c)>0&&Number(c)<300){pd=[w,c];break;}
    }
   }
@@ -1185,9 +1185,9 @@ window.addEventListener('resize',()=>{
   // 「16cs」等、数字列として確定できないOCRは誤入力防止のため空欄にする。
   const orgRows=[['1392',0],['2784',1],['4152',2]];
   orgRows.forEach(([count,idx])=>{
-   const line=lines.find(x=>new RegExp('\\\\b'+count+'\\\\b').test(x));
+   const line=lines.find(x=>new RegExp('\\b'+count+'\\b').test(x));
    if(!line)return;
-   const m=line.match(/(?:^|[^0-9])([0-4]{4,})(?:\\s|$)/);
+   const m=line.match(/(?:^|[^0-9])([0-4]{4,})(?:\s|$)/);
    if(m){
     const digits=m[1];
     if(digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
