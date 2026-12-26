@@ -962,7 +962,7 @@ window.addEventListener('resize',()=>{
   setVal('impName',first(/品\s*番\s*[:：]?\s*([A-Z0-9-]+)/i));
   setVal('impGauge',first(/ゲージ[\s\S]{0,35}?([0-9]{1,2}(?:\.[0-9]+)?)/));
   setVal('impGsm',first(/仕上目付[\s\S]{0,24}?([0-9]+(?:\.[0-9]+)?)/));
-  const densityPair=(label)=>{const line=lines.find(x=>x.includes(label));if(!line)return null;const m=line.match(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/);return m?[m[1],m[2]]:null;};
+  const densityPair=(label)=>{const line=lines.find(x=>x.includes(label));if(!line)return null;const matches=[...line.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/g)];const m=matches[matches.length-1];return m?[m[1],m[2]]:null;};
   const machine=densityPair('編機');if(machine){setVal('impMachineW',machine[0]);setVal('impMachineC',machine[1]);}
   const product=densityPair('製品');if(product){setVal('impW',product[0]);setVal('impC',product[1]);}
   const orgFor=(code)=>{
