@@ -1060,42 +1060,43 @@ window.addEventListener('resize',()=>{
   await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>reject(new Error('読み込み用ライブラリを取得できませんでした'));document.head.appendChild(el);});
  }
  async function ocrImage(image){
-  progress.textContent='赤枠の指定領域を順番に読み取っています…';
+  progress.textContent='帳票の表領域を行単位で読み取っています…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
   const w=image.width,h=image.height;
-  // 行の先頭位置に合わせて切り出す。旧座標は表の見出しを含んでいた。
+  // 元画像に赤枠がなくても使えるよう、帳票そのものの罫線・行位置を基準に広めに切り出す。
+  // 原糸・編成条件は左端から組織列まで含め、行の対応関係を保持する。
   const regions=[
-   ['品番',.325,.105,.225,.043],
-   ['仕上目付',.735,.142,.17,.043],
-   ['編機密度',.325,.183,.235,.047],
-   ['製品密度',.325,.245,.235,.047],
-   ['原糸A',.025,.296,.405,.019],
-   ['原糸B',.025,.313,.405,.019],
-   ['原糸C',.025,.330,.405,.019],
-   ['編成F',.018,.580,.690,.019],
-   ['編成M',.018,.598,.690,.019],
-   ['編成B',.018,.616,.690,.019]
+   ['品番',.36,.108,.22,.034],
+   ['仕上目付',.76,.143,.17,.027],
+   ['編機密度',.36,.181,.24,.030],
+   ['製品密度',.36,.244,.24,.030],
+   ['原糸A',.035,.291,.91,.022],
+   ['原糸B',.035,.310,.91,.022],
+   ['原糸C',.035,.329,.91,.022],
+   ['編成F',.035,.578,.91,.025],
+   ['編成M',.035,.601,.91,.025],
+   ['編成B',.035,.624,.91,.025]
   ];
   const worker=await Tesseract.createWorker('eng+jpn',1,{logger:m=>{
-   if(m.status==='recognizing text')progress.textContent='赤枠を高精細で読み取り中… '+Math.round((m.progress||0)*100)+'%';
+   if(m.status==='recognizing text')progress.textContent='表の行を読み取り中… '+Math.round((m.progress||0)*100)+'%';
   }});
   const out=[];
   try{
-   await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1'});
+   await worker.setParameters({
+    tessedit_pageseg_mode:'7',
+    preserve_interword_spaces:'1',
+    user_defined_dpi:'300'
+   });
    for(let i=0;i<regions.length;i++){
     const [label,x,y,rw,rh]=regions[i],crop=document.createElement('canvas');
     const sx=Math.round(w*x),sy=Math.round(h*y),sw=Math.max(1,Math.round(w*rw)),sh=Math.max(1,Math.round(h*rh));
-    crop.width=sw*4;crop.height=sh*4;
+    crop.width=sw*5;crop.height=sh*5;
     const ctx=crop.getContext('2d',{willReadFrequently:true});
-    ctx.imageSmoothingEnabled=false;
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.filter='grayscale(1) contrast(1.65) brightness(1.08)';
     ctx.drawImage(image,sx,sy,sw,sh,0,0,crop.width,crop.height);
-    const pixels=ctx.getImageData(0,0,crop.width,crop.height),d=pixels.data;
-    for(let p=0;p<d.length;p+=4){
-     const gray=d[p]*.299+d[p+1]*.587+d[p+2]*.114;
-     const v=gray>178?255:0;d[p]=d[p+1]=d[p+2]=v;d[p+3]=255;
-    }
-    ctx.putImageData(pixels,0,0);
-    progress.textContent='赤枠の読み取り中… '+(i+1)+'/'+regions.length+'（'+label+'）';
+    ctx.filter='none';
+    progress.textContent='行単位で読み取り中… '+(i+1)+'/'+regions.length+'（'+label+'）';
     const result=await worker.recognize(crop);
     out.push('【'+label+'】\n'+(result.data.text||'').trim());
    }
