@@ -1098,6 +1098,9 @@ window.addEventListener('resize',()=>{
     // ランナー長と組織数字が区切りなしで連結されたOCRにも対応。
     const attached=line.match(/^([0-9]{2,3})([0-4]{8,})$/);
     if(attached){runner=attached[1];digits=attached[2];break;}
+    // OCRがランナー直後の組織先頭に余分な「1」を付けた場合、残りが偶数桁なら補正。
+    const attachedNoisy=line.match(/^([0-9]{2,3})1([0-4]{8,})$/);
+    if(attachedNoisy&&attachedNoisy[2].length%2===0){runner=attachedNoisy[1];digits=attachedNoisy[2];break;}
     const pure=line.match(/^([0-4]{8,})$/);
     if(pure){digits=pure[1];break;}
    }
