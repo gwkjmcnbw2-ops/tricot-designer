@@ -363,7 +363,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
    <div><label>製品ウェル密度 W</label><input id="impW" type="number" step="0.1"></div>
    <div><label>製品コース密度 C</label><input id="impC" type="number" step="0.1"></div>
    <div><label>仕上目付（g/㎡）</label><input id="impGsm" type="number" step="0.1"></div>
-   <div><label>製品目付（g/㎡）</label><input id="impProductGsm" type="number" step="0.1"></div>
+   
    <div><label>度目 C</label><input id="impStitch" type="number" step="0.1" placeholder="記載がなければ空欄"></div>
   </div>
   <div id="importBars"></div>
@@ -1034,7 +1034,7 @@ window.addEventListener('resize',()=>{
   const t=normDigits(text),lines=t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const compact=x=>String(x||'').replace(/[\s　]/g,'').replace(/[：:|_]/g,'');
   const first=re=>{const m=t.match(re);return m?m[1]:'';};
-  ['impCode','impGsm','impProductGsm','impW','impC','impStitch','impGauge','impName'].forEach(id=>setVal(id,''));
+  ['impCode','impGsm','impW','impC','impStitch','impGauge','impName'].forEach(id=>setVal(id,''));
   [0,1,2,3].forEach(i=>['org','pattern','yarn','fineness','filament','type','runner'].forEach(k=>setBar(i,k,'')));
   let code=first(/#\s*[:：]?\s*([A-Z]{1,3}\s*[A-Z0-9]{3,6})/i)||first(/品番\s*[:：]?\s*([A-Z]{1,3}\s*[A-Z0-9]{3,6})/i);
   if(code){code=code.replace(/\s/g,'').toUpperCase();code=code.replace(/^([A-Z]+)[OQ](?=\d)/,'$10');setVal('impCode',code);}
@@ -1056,9 +1056,7 @@ window.addEventListener('resize',()=>{
    return '';
   };
   const finish=findGsm('仕上目付')||findGsm('下晒目付')||findGsm('生機目付');
-  const product=findGsm('製品目付');
   if(finish)setVal('impGsm',finish);
-  if(product)setVal('impProductGsm',product);
   const density=label=>{
    const i=lines.findIndex(x=>compact(x).includes(label));if(i<0)return null;
    const m=lines.slice(i,i+5).join(' ').match(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/);
