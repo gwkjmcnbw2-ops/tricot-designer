@@ -1494,29 +1494,39 @@ window.addEventListener('resize',()=>{
       return 'y='+Math.round(area.y+row.cy/cs)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ] { '+boxes.join(' | ')+' }';
      }).join('\\n');
      for(const label of ['A','B','C']){
-      // 番手が他の文字と結合していても、A/B/Cの行ラベルを基準に行を切り出す。
       const candidates=rowGroups.map(row=>({...row,words:row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0)}))
-       .filter(row=>{
-        const tokens=row.words.map(v=>String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
-        return tokens.some(v=>v===label||v===label+'1');
-       });
+       .filter(row=>row.words.some(v=>{const t=String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return t===label||t===label+'1';}));
       if(!candidates.length)continue;
       const row=candidates.sort((a,b)=>a.cy-b.cy)[0];
-      // 行の上下に余白を確保し、文字の上下端や濁点などを欠かさない。
-      const pad=Math.max(row.h*1.8,18),y0=Math.max(0,Math.floor(area.y+(Math.min(...row.words.map(v=>v.bbox.y0))/cs)-pad/cs));
-      const y1=Math.min(h,Math.ceil(area.y+(Math.max(...row.words.map(v=>v.bbox.y1))/cs)+pad/cs));
-      const lineHeight=Math.max(1,y1-y0),lineCanvas=document.createElement('canvas');
-      const lineScale=Math.min(4,5000/Math.max(area.width,lineHeight));
-      lineCanvas.width=Math.max(1,Math.round(area.width*lineScale));
-      lineCanvas.height=Math.max(1,Math.round(lineHeight*lineScale));
-      const lineCtx=lineCanvas.getContext('2d',{willReadFrequently:true});
-      lineCtx.imageSmoothingEnabled=true;lineCtx.imageSmoothingQuality='high';
-      lineCtx.filter='grayscale(1) contrast(1.8) brightness(1.04)';
-      lineCtx.drawImage(image,area.x,y0,area.width,lineHeight,0,0,lineCanvas.width,lineCanvas.height);
-      lineCtx.filter='none';
-      await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'500',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'});
-      const lineResult=await worker.recognize(lineCanvas);
-      passes.push(makeEvidence('原糸明細・'+label+'行単独',lineResult,lineScale,y0,area.x));
+      // 表全幅を一度に読むと、離れた列の文字が連結されるため、行を列ごとに分割して再認識する。
+      const rowTop=Math.min(...row.words.map(v=>v.bbox.y0))/cs;
+      const rowBottom=Math.max(...row.words.map(v=>v.bbox.y1))/cs;
+      const pad=Math.max((rowBottom-rowTop)*1.8,18/cs);
+      const y0=Math.max(0,Math.floor(area.y+rowTop-pad));
+      const y1=Math.min(h,Math.ceil(area.y+rowBottom+pad));
+      const lineHeight=Math.max(1,y1-y0);
+      const columns=[
+       {name:'区分・番手',x0:0.025,x1:0.205},
+       {name:'原糸品種',x0:0.205,x1:0.485},
+       {name:'Dtex',x0:0.485,x1:0.625},
+       {name:'糸量・整経数',x0:0.625,x1:1}
+      ];
+      for(const col of columns){
+       const x0=Math.max(0,Math.floor(w*col.x0)),x1=Math.min(w,Math.ceil(w*col.x1));
+       const colWidth=Math.max(1,x1-x0);
+       const lineScale=Math.min(6,6000/Math.max(colWidth,lineHeight));
+       const lineCanvas=document.createElement('canvas');
+       lineCanvas.width=Math.max(1,Math.round(colWidth*lineScale));
+       lineCanvas.height=Math.max(1,Math.round(lineHeight*lineScale));
+       const lineCtx=lineCanvas.getContext('2d',{willReadFrequently:true});
+       lineCtx.imageSmoothingEnabled=true;lineCtx.imageSmoothingQuality='high';
+       lineCtx.filter='grayscale(1) contrast(1.7) brightness(1.06)';
+       lineCtx.drawImage(image,area.x+x0,y0,colWidth,lineHeight,0,0,lineCanvas.width,lineCanvas.height);
+       lineCtx.filter='none';
+       await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'});
+       const lineResult=await worker.recognize(lineCanvas);
+       passes.push(makeEvidence('原糸明細・'+label+'行・'+col.name,lineResult,lineScale,y0,area.x+x0));
+      }
      }
      passes.push({name:'原糸明細・行検出ログ',text:yarnRowLog,words:[]});
     }
