@@ -1027,7 +1027,7 @@ window.addEventListener('resize',()=>{
    const filament=yarnLine.match(/\b[0-9]{2,3}\s*[TD]\s+([0-9]{1,2})\b/i);
    if(den)setBar(i,'fineness',den[1]);
    if(filament)setBar(i,'filament',filament[1]);
-   const type=yarnLine.match(/\b(FDY|DTY|POY)\b/i);if(type)setBar(i,'type',type[1].toUpperCase());
+   const typeSource=yarnLine.replace(/[‐‑‒–—−]/g,'-');const type=typeSource.match(/(?:^|[\s_-])([A-Z0-9]{4,})(?=-|[\s　]|$|[^A-Z0-9])/i);if(type)setBar(i,'type',type[1].toUpperCase());
    const mat=yarnLine.match(/\b(PU|TA|PET|PBT|NY|N|T|C|W)\b/i);
    if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='PET'||v==='PBT'?'T':v==='NY'?'N':v);}
   });
@@ -1091,9 +1091,9 @@ window.addEventListener('resize',()=>{
    }
    if(fineness)setBar(i,'fineness',fineness);
    if(filament)setBar(i,'filament',filament);
-   // タイプはFDY/DTY/POYに限定せず、原糸記号の英数字4〜5文字を読み取る。ハイフン以降の補助記号は除外。
+   // タイプは特定名称や文字数に限定せず、ハイフン前の英数字記号を読み取る（基本4〜5文字、長い例外も許容）。
    const typeSource=row.replace(/[‐‑‒–—−]/g,'-');
-   const typeMatch=typeSource.match(/(?:^|[\s_-])([A-Z0-9]{4,5})(?=-|[\s　]|$|[^A-Z0-9])/i);
+   const typeMatch=typeSource.match(/(?:^|[\s_-])([A-Z0-9]{4,})(?=-|[\s　]|$|[^A-Z0-9])/i);
    if(typeMatch)setBar(i,'type',typeMatch[1]);
    const mat=row.match(/\b(PET|PBT|NY|PU|TA)\b/i);if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='NY'?'N':'T');}
   });
