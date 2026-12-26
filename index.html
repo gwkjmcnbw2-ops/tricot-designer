@@ -1036,7 +1036,7 @@ window.addEventListener('resize',()=>{
   const region=name=>{const m=t.match(new RegExp('【'+name+'】([\\s\\S]*?)(?=\\n\\s*【|$)'));return (m?m[1]:'').replace(/[：:|_]/g,' ').trim();};
   ['impCode','impGsm','impMachineW','impMachineC','impW','impC','impStitch','impGauge','impName'].forEach(id=>setVal(id,''));
   [0,1,2,3].forEach(i=>['org','pattern','yarn','fineness','filament','type','runner'].forEach(k=>setBar(i,k,'')));
-  const code=region('品番').match(/([A-Z]{1,3}\\s*\\d{3,6})/i);if(code)setVal('impCode',code[1].replace(/\\s/g,'').toUpperCase());
+  const code=region('品番').match(/([A-Z]{1,3}\\s*\\d{3,6})/i);if(code)setVal('impCode',code[1].replace(/\\s/g,'').toUpperCase().replace(/^TT[OQ]/,'TT0'));
   const gsm=region('仕上目付').match(/(\\d{2,3}(?:\\.\\d+)?)/);if(gsm)setVal('impGsm',gsm[1]);
   const pair=name=>{const m=region(name).match(/(\\d{1,3}(?:\\.\\d+)?)\\s*[×xX]\\s*(\\d{1,3}(?:\\.\\d+)?)/);return m?[m[1],m[2]]:null;};
   const md=pair('編機密度');if(md){setVal('impMachineW',md[0]);setVal('impMachineC',md[1]);}
@@ -1063,16 +1063,43 @@ window.addEventListener('resize',()=>{
   progress.textContent='赤枠の指定領域を順番に読み取っています…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
   const w=image.width,h=image.height;
-  const regions=[['品番',.375,.108,.185,.038],['仕上目付',.785,.145,.112,.035],['編機密度',.365,.181,.225,.047],['製品密度',.365,.244,.225,.047],['原糸A',.025,.288,.425,.024],['原糸B',.025,.312,.425,.024],['原糸C',.025,.336,.425,.024],['編成F',.018,.565,.765,.026],['編成M',.018,.591,.765,.026],['編成B',.018,.617,.765,.026]];
+  // 行の先頭位置に合わせて切り出す。旧座標は表の見出しを含んでいた。
+  const regions=[
+   ['品番',.325,.105,.225,.043],
+   ['仕上目付',.735,.142,.17,.043],
+   ['編機密度',.325,.183,.235,.047],
+   ['製品密度',.325,.245,.235,.047],
+   ['原糸A',.025,.296,.405,.019],
+   ['原糸B',.025,.313,.405,.019],
+   ['原糸C',.025,.330,.405,.019],
+   ['編成F',.018,.580,.690,.019],
+   ['編成M',.018,.598,.690,.019],
+   ['編成B',.018,.616,.690,.019]
+  ];
+  const worker=await Tesseract.createWorker('eng+jpn',1,{logger:m=>{
+   if(m.status==='recognizing text')progress.textContent='赤枠を高精細で読み取り中… '+Math.round((m.progress||0)*100)+'%';
+  }});
   const out=[];
-  for(let i=0;i<regions.length;i++){
-   const [label,x,y,rw,rh]=regions[i],crop=document.createElement('canvas');
-   crop.width=Math.max(1,Math.round(w*rw));crop.height=Math.max(1,Math.round(h*rh));
-   const ctx=crop.getContext('2d');ctx.drawImage(image,Math.round(w*x),Math.round(h*y),crop.width,crop.height,0,0,crop.width,crop.height);
-   progress.textContent='赤枠の読み取り中… '+(i+1)+'/'+regions.length+'（'+label+'）';
-   const result=await Tesseract.recognize(crop,'eng+jpn',{logger:m=>{if(m.status==='recognizing text')progress.textContent='赤枠の読み取り中… '+(i+1)+'/'+regions.length+'（'+Math.round((m.progress||0)*100)+'%）';}});
-   out.push('【'+label+'】\n'+(result.data.text||'').trim());
-  }
+  try{
+   await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1'});
+   for(let i=0;i<regions.length;i++){
+    const [label,x,y,rw,rh]=regions[i],crop=document.createElement('canvas');
+    const sx=Math.round(w*x),sy=Math.round(h*y),sw=Math.max(1,Math.round(w*rw)),sh=Math.max(1,Math.round(h*rh));
+    crop.width=sw*4;crop.height=sh*4;
+    const ctx=crop.getContext('2d',{willReadFrequently:true});
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(image,sx,sy,sw,sh,0,0,crop.width,crop.height);
+    const pixels=ctx.getImageData(0,0,crop.width,crop.height),d=pixels.data;
+    for(let p=0;p<d.length;p+=4){
+     const gray=d[p]*.299+d[p+1]*.587+d[p+2]*.114;
+     const v=gray>178?255:0;d[p]=d[p+1]=d[p+2]=v;d[p+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    progress.textContent='赤枠の読み取り中… '+(i+1)+'/'+regions.length+'（'+label+'）';
+    const result=await worker.recognize(crop);
+    out.push('【'+label+'】\n'+(result.data.text||'').trim());
+   }
+  }finally{await worker.terminate();}
   return out.join('\n\n');
  }
  async function fileToImage(file){
