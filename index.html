@@ -1514,7 +1514,8 @@ window.addEventListener('resize',()=>{
     '\n\n【下部拡大再認識】\n'+(lowerBlock.data.text||'').trim()+
     '\n\n【下部拡大・配置再認識】\n'+(lowerSparse.data.text||'').trim()+
     '\n\n【行順・左から右】\n'+orderByRows(block.data)+
-    '\n\n【下部拡大・行順】\n'+orderByRows(lowerSparse.data)).trim();
+    '\n\n【下部拡大・行順】\n'+orderByRows(lowerSparse.data)+
+    '\n\n【原糸明細・各認識パスの確認】\n'+passes.filter(p=>p.name.startsWith('原糸明細')).map(p=>'['+p.name+']\\n'+p.text).join('\n\n')).trim();
    return {text,evidence:latestOcrEvidence};
   }finally{await worker.terminate();}
  }
