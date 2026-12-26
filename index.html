@@ -1473,11 +1473,20 @@ window.addEventListener('resize',()=>{
      sourceWords.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
      for(const word of sourceWords){
       const cy=(word.bbox.y0+word.bbox.y1)/2,hh=Math.max(1,word.bbox.y1-word.bbox.y0);
-      let row=rowGroups.find(v=>Math.abs(v.cy-cy)<=Math.max(5,Math.min(v.h,hh)*0.5));
-      if(!row){row={cy,h:hh,words:[]};rowGroups.push(row);}
+      // OCRの単語ごとに高さ・ベースラインが異なるため、中心座標の狭い一致ではなく
+      // 縦方向の重なりも使って同じ印字行をまとめる。
+      let row=rowGroups.find(v=>{
+       const overlap=Math.max(0,Math.min(v.y1,word.bbox.y1)-Math.max(v.y0,word.bbox.y0));
+       return overlap>=Math.min(v.h,hh)*0.2||Math.abs(v.cy-cy)<=Math.max(12,Math.min(v.h,hh)*1.25);
+      });
+      if(!row){row={cy,h:hh,y0:word.bbox.y0,y1:word.bbox.y1,words:[]};rowGroups.push(row);}
       row.words.push(word);row.cy=row.words.reduce((n,v)=>n+(v.bbox.y0+v.bbox.y1)/2,0)/row.words.length;
-      row.h=Math.max(row.h,hh);
+      row.h=Math.max(row.h,hh);row.y0=Math.min(row.y0,word.bbox.y0);row.y1=Math.max(row.y1,word.bbox.y1);
      }
+     const yarnRowLog=rowGroups.map(row=>{
+      const tokens=row.words.map(v=>String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
+      return 'y='+Math.round(row.cy)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ]';
+     }).join('\\n');
      for(const label of ['A','B','C']){
       const candidates=rowGroups.map(row=>({...row,words:row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0)}))
        .filter(row=>{
@@ -1501,6 +1510,7 @@ window.addEventListener('resize',()=>{
       const lineResult=await worker.recognize(lineCanvas);
       passes.push(makeEvidence('原糸明細・'+label+'行単独',lineResult,lineScale,y0,area.x));
      }
+     passes.push({name:'原糸明細・行検出ログ',text:yarnRowLog,words:[]});
     }
    }
    latestOcrEvidence={
