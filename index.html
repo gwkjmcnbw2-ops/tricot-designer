@@ -1115,7 +1115,7 @@ window.addEventListener('resize',()=>{
   yarnRows.forEach(({idx,cat})=>{
    const rowLine=lines.find(x=>new RegExp('^'+cat+'\\s+\\d+\\s+[A-Z0-9]+\\s+\\d{2,3}\\s*[DT]','i').test(x.trim()));
    if(rowLine){
-    const m=rowLine.match(/(\\d{2,3})\\s*[DT]\\s*(\\d{1,2})?\\s*[-‐–—]?\\s*([A-Z0-9]+)(?:[-‐–—]|\\s|$)/i);
+    const m=rowLine.match(/(\d{2,3})\s*[DT]\s*(\d{1,2})?\s*[-‐–—]?\s*([A-Z0-9]+)(?:[-‐–—]|\s|$)/i);
     if(m){
      setBar(idx,'fineness',m[1]);
      if(m[2])setBar(idx,'filament',m[2]);
@@ -1129,9 +1129,9 @@ window.addEventListener('resize',()=>{
    let end=at+1;
    while(end<lines.length&&!['A','B','C'].includes(lines[end].trim().toUpperCase()))end++;
    const row=lines.slice(at+1,Math.min(end,at+7)).join(' ');
-   const yarn=row.match(/\\b([1-9][0-9]{1,2}(?:\\.[0-9]+)?)\\s*[DT](?:\\s*[- _]\\s*([0-9]{1,2}))?/i);
+   const yarn=row.match(/\b([1-9][0-9]{1,2}(?:\.[0-9]+)?)\s*[DT](?:\s*[- _]\s*([0-9]{1,2}))?/i);
    if(yarn){setBar(idx,'fineness',yarn[1]);if(yarn[2])setBar(idx,'filament',yarn[2]);}
-   const typeMatch=row.replace(/[‐-‒–—−]/g,'-').match(/(?:^|[\\s_-])(?=[A-Z0-9]*[A-Z])([A-Z0-9]{4,})(?=-|[\\s　]|$|[^A-Z0-9])/i);
+   const typeMatch=row.replace(/[‐-‒–—−]/g,'-').match(/(?:^|[\s_-])(?=[A-Z0-9]*[A-Z])([A-Z0-9]{4,})(?=-|[\s　]|$|[^A-Z0-9])/i);
    if(typeMatch)setBar(idx,'type',typeMatch[1]);
   });
   const configs=[
@@ -1185,8 +1185,8 @@ window.addEventListener('resize',()=>{
     const at=section.findIndex(x=>new RegExp('^'+mark+'(?:\\s|$)').test(x.trim()));
     if(at<0)return;
     const row=section.slice(at,Math.min(section.length,at+5)).join(' ');
-    const runnerMatch=row.match(/(?:^|\\s)(\\d{2,3})(?=\\s*(?:16cs|1012|[0-9]{4,}|$))/i)
-      ||row.match(/\\b(\\d{2,3})\\s*(?:16cs|1012)/i);
+    const runnerMatch=row.match(/(?:^|\s)(\d{2,3})(?=\s*(?:16cs|1012|[0-9]{4,}|$))/i)
+      ||row.match(/\b(\d{2,3})\s*(?:16cs|1012)/i);
     if(runnerMatch)setBar(idx,'runner',runnerMatch[1]);
    });
   }
