@@ -1429,7 +1429,9 @@ window.addEventListener('resize',()=>{
    passes.push(makeEvidence('下部拡大・疎な配置',lowerSparse,regionScale,cropY));
    // 表の列を分けて再認識し、全体OCRの列ずれを抑える。
    const targeted=[
-    {name:'原糸明細・領域',x:0,y:Math.floor(h*0.43),width:Math.floor(w*0.72),height:Math.floor(h*0.43)},
+    // 原糸明細表はページ中央寄り。従来の下部寄りクロップでは総所要糸量・編成条件を拾っていた。
+    // A/B/Cの糸明細行から総所要糸量の直前までを、ページ幅全体で切り出す。
+    {name:'原糸明細・領域',x:0,y:Math.floor(h*0.24),width:w,height:Math.floor(h*0.32)},
     {name:'編成条件・領域',x:Math.floor(w*0.38),y:Math.floor(h*0.58),width:Math.ceil(w*0.62),height:Math.ceil(h*0.40)}
    ];
    for(const area of targeted){
@@ -1485,7 +1487,7 @@ window.addEventListener('resize',()=>{
      }
      const yarnRowLog=rowGroups.map(row=>{
       const tokens=row.words.map(v=>String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
-      return 'y='+Math.round(row.cy)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ]';
+      return 'y='+Math.round(area.y+row.cy/cs)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ]';
      }).join('\\n');
      for(const label of ['A','B','C']){
       const candidates=rowGroups.map(row=>({...row,words:row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0)}))
