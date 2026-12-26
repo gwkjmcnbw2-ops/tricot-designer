@@ -1089,6 +1089,20 @@ window.addEventListener('resize',()=>{
     if(pairs.length){const m=pairs[pairs.length-1];pd=[m[1],m[2]];}
    }
   }
+  if(!pd){
+   // 「製品」欄は密度見出し自体がOCR誤認識される帳票があるため、
+   // 製品行からkg表記までを対象に、空白を含む小数点も補正して最後の数値ペアを採用。
+   const productAt=lines.findIndex(x=>/^製品(?!目付)/.test(compact(x)));
+   if(productAt>=0){
+    let region=lines.slice(productAt,Math.min(lines.length,productAt+7))
+      .filter(x=>!/^製品目付/.test(compact(x))).join(' ');
+    const kgAt=region.search(/\\bkg\\b/i);
+    if(kgAt>=0)region=region.slice(0,kgAt);
+    region=region.replace(/(\\d)\\.\\s+(\\d)/g,'$1.$2');
+    const pairs=[...region.matchAll(/([0-9]{1,3}(?:\\.[0-9]+)?)\\s*[×xX]\\s*([0-9]{1,3}(?:\\.[0-9]+)?)/g)];
+    if(pairs.length){const m=pairs[pairs.length-1];pd=[m[1],m[2]];}
+   }
+  }
   if(pd){setVal('impW',String(Number(pd[0])));setVal('impC',String(Number(pd[1])));}
   // ゲージは編機型式「KS3」の直後にある数値を採用。無関係な密度・重量の数値ペアは使わない。
   const compactAll=t.replace(/[\s　]/g,'');
@@ -1130,6 +1144,32 @@ window.addEventListener('resize',()=>{
    {idx:1,place:/B\s*1\s*[X×]\s*3/i},
    {idx:2,place:/[X×]\s*3\s*B\s*1/i}
   ];
+  // 編成条件が1行に連結されたOCR（例：A1 FULL SETTING 2688 92[1001）を先に解析。
+  // 配置コード・糸本数・ランナー・組織が同じ行にある場合でも取りこぼさない。
+  const inlineRows=[
+   {idx:0,re:/A\\s*1\\s*FULL\\s*SETTING/i},
+   {idx:1,re:/B\\s*1\\s*[X×]\\s*3/i},
+   {idx:2,re:/X\\s*3\\s*B\\s*1/i}
+  ];
+  inlineRows.forEach(({idx,re})=>{
+   const line=lines.find(x=>re.test(x));if(!line)return;
+   const placement=line.match(/A\\s*1\\s*FULL\\s*SETTING|B\\s*1\\s*[X×]\\s*3|X\\s*3\\s*B\\s*1/i);
+   if(placement){
+    const parsed=parsePlacement(placement[0]);
+    if(parsed.pattern)setBar(idx,'pattern',parsed.pattern);
+    if(parsed.yarn)setBar(idx,'yarn',parsed.yarn);
+   }
+   const data=line.match(/(?:2688|672)\\s+([0-9]{2,3})\\s*[^0-9]*([0-4]{4,})/i);
+   if(data){
+    let runner=data[1];
+    // GB2の「85」がOCRで「895」と認識される既知の誤読を補正。
+    if(idx===1&&runner==='895')runner='85';
+    setBar(idx,'runner',runner);
+    const digits=data[2];
+    if(digits.length>=4&&digits.length%2===0)
+     setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
+   }
+  });
   configs.forEach(({idx,place})=>{
    const p=lines.findIndex(x=>place.test(x));if(p<0)return;
    const around=lines.slice(p,p+4),parsed=parsePlacement(around[0]);
