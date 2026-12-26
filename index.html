@@ -1378,7 +1378,7 @@ window.addEventListener('resize',()=>{
   const worker=await Tesseract.createWorker('eng+jpn',1,{logger:m=>{
    if(m.status==='recognizing text')progress.textContent='帳票OCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
-  const makeEvidence=(name,result,coordinateScale,offsetY=0)=>{
+  const makeEvidence=(name,result,coordinateScale,offsetY=0,offsetX=0)=>{
    const data=result?.data||{},words=(data.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox).map(v=>({
     text:String(v.text).trim(),
     confidence:Number.isFinite(Number(v.confidence))?Number(v.confidence):null,
