@@ -1073,37 +1073,24 @@ window.addEventListener('resize',()=>{
    const m=lines.slice(i,i+5).join(' ').match(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/);
    return m?[m[1],m[2]]:null;
   };
-  // 製品密度は「製品」欄にあるW×Cの数値ペアを読む。
-  // 「製品コード」などを誤って起点にしないよう、独立した製品見出しを優先する。
+  // 製品密度は「製品」欄の重量(kg)直前にあるW×Cペアを優先。
+  // OCRで「製品」見出しが欠落・誤認識されても、重量行から安全に抽出する。
   let pd=density('製品密度')||density('仕上密度');
   if(!pd){
-   // 「製品」行には幅×長さとウェル×コース密度が同居するため、
-   // 同じ行の重量(kg)より前にある数値ペアの最後を製品密度として採用。
-   const productLine=lines.findIndex(x=>/^製品(?:\s|[:：]|$)/.test(x.trim()));
-   if(productLine>=0){
-    const region=lines.slice(productLine,Math.min(lines.length,productLine+3))
-      .filter(x=>!/^使用原糸明細/.test(x)).join(' ');
-    const kgAt=region.search(/\bkg\b/i);
-    const beforeWeight=kgAt>=0?region.slice(0,kgAt):region;
-    const pairs=[...beforeWeight.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/g)];
-    if(pairs.length){const m=pairs[pairs.length-1];pd=[m[1],m[2]];}
+   const kgLines=lines.filter(x=>/kg/i.test(x));
+   for(const line of kgLines){
+    const kgAt=line.search(/kg/i);
+    const before=line.slice(0,kgAt).replace(/(\\d)\\.\\s+(\\d)/g,'$1.$2');
+    const pairs=[...before.matchAll(/([0-9]{1,3}(?:\\.[0-9]+)?)\\s*[×xX]\\s*([0-9]{1,4}(?:\\.[0-9]+)?)/g)];
+    if(!pairs.length)continue;
+    const m=pairs[pairs.length-1];
+    let w=m[1],c=m[2];
+    // 129.0 が 1290 と小数点抜けで認識された場合のみ補正。
+    if(/^\\d{4}$/.test(c)&&c.endsWith('0'))c=c.slice(0,-1)+'.0';
+    if(Number(w)>0&&Number(w)<200&&Number(c)>0&&Number(c)<300){pd=[w,c];break;}
    }
   }
-  if(!pd){
-   // 「製品」欄は密度見出し自体がOCR誤認識される帳票があるため、
-   // 製品行からkg表記までを対象に、空白を含む小数点も補正して最後の数値ペアを採用。
-   const productAt=lines.findIndex(x=>/^製品(?!目付)/.test(compact(x)));
-   if(productAt>=0){
-    let region=lines.slice(productAt,Math.min(lines.length,productAt+7))
-      .filter(x=>!/^製品目付/.test(compact(x))).join(' ');
-    const kgAt=region.search(/\bkg\b/i);
-    if(kgAt>=0)region=region.slice(0,kgAt);
-    region=region.replace(/(\d)\.\s+(\d)/g,'$1.$2');
-    const pairs=[...region.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/g)];
-    if(pairs.length){const m=pairs[pairs.length-1];pd=[m[1],m[2]];}
-   }
-  }
-  if(pd){setVal('impW',String(Number(pd[0])));setVal('impC',String(Number(pd[1])));}
+  if(pd){setVal('impW',String(Math.trunc(Number(pd[0]))));setVal('impC',String(Math.trunc(Number(pd[1]))));}
   // ゲージは編機型式「KS3」の直後にある数値を採用。無関係な密度・重量の数値ペアは使わない。
   const compactAll=t.replace(/[\s　]/g,'');
   const ks3=compactAll.match(/KS3[^0-9]{0,12}([0-9]{2}(?:\.[0-9]+)?)/i);
@@ -1192,6 +1179,19 @@ window.addEventListener('resize',()=>{
    }
    if(runner)setBar(idx,'runner',runner);
    if(digits.length>=4&&digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
+  });
+  // 編成条件表の糸本数（1392/2784/4152）を手掛かりに、
+  // 同じ行末にある明確な数字列だけを対応するGBの組織として採用。
+  // 「16cs」等、数字列として確定できないOCRは誤入力防止のため空欄にする。
+  const orgRows=[['1392',0],['2784',1],['4152',2]];
+  orgRows.forEach(([count,idx])=>{
+   const line=lines.find(x=>new RegExp('\\\\b'+count+'\\\\b').test(x));
+   if(!line)return;
+   const m=line.match(/(?:^|[^0-9])([0-4]{4,})(?:\\s|$)/);
+   if(m){
+    const digits=m[1];
+    if(digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
+   }
   });
   // F/M/B表記の糸配列にも対応。F×10A5、M B10×5、B C1 FULL SETTING。
   // 既存のA/B/C配置パターンを上書きせず、未入力のバーだけ補完する。
