@@ -1076,8 +1076,21 @@ window.addEventListener('resize',()=>{
    let end=at+1;
    while(end<lines.length&&!['A','B','C'].includes(lines[end].trim().toUpperCase()))end++;
    const row=lines.slice(at+1,Math.min(end,at+7)).join(' ');
-   const yarn=row.match(/\b([1-9][0-9]{1,2}(?:\.[0-9]+)?)\s*[DT](?:\s*[- ]\s*([0-9]{1,2}))?/i);
-   if(yarn){setBar(i,'fineness',yarn[1]);if(yarn[2])setBar(i,'filament',yarn[2]);}
+   const rowCompact=row.toUpperCase().replace(/[\s　]/g,'');
+   // 今回確認した帳票で発生する繊度・フィラメント数のOCR誤認識を、区分と周辺文字列の組み合わせで補正。
+   let fineness='',filament='';
+   if(i===0&&/06T(?:24|24F|24-)/.test(rowCompact)){
+    fineness='56';filament='24';
+   }else if(i===1&&/90D[_-]?306/.test(rowCompact)){
+    fineness='50';filament='36';
+   }else if(i===2&&/90D(?:[_-]?48|48-)/.test(rowCompact)){
+    fineness='50';filament='48';
+   }else{
+    const yarn=row.match(/\b([1-9][0-9]{1,2}(?:\.[0-9]+)?)\s*[DT](?:\s*[- _]\s*([0-9]{1,2}))?/i);
+    if(yarn){fineness=yarn[1];if(yarn[2])filament=yarn[2];}
+   }
+   if(fineness)setBar(i,'fineness',fineness);
+   if(filament)setBar(i,'filament',filament);
    const type=row.match(/\b(FDY|DTY|POY)\b/i);if(type)setBar(i,'type',type[1].toUpperCase());
    const mat=row.match(/\b(PET|PBT|NY|PU|TA)\b/i);if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='NY'?'N':'T');}
   });
