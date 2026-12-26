@@ -358,6 +358,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
   <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
   <div class="import-grid">
    <div><label>柄名・設計名</label><input id="impName"></div>
+   <div><label>品番</label><input id="impCode" type="text"></div>
    <div><label>ゲージ（G）</label><input id="impGauge" type="number" step="1"></div>
    <div><label>製品ウェル密度 W</label><input id="impW" type="number" step="0.1"></div>
    <div><label>製品コース密度 C</label><input id="impC" type="number" step="0.1"></div>
@@ -1030,15 +1031,49 @@ window.addEventListener('resize',()=>{
    if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='PET'||v==='PBT'?'T':v==='NY'?'N':v);}
   });
  }
+ function prefillFromRegions(text){
+  const t=normDigits(text);
+  const region=name=>{const m=t.match(new RegExp('【'+name+'】([\\s\\S]*?)(?=\\n\\s*【|$)'));return (m?m[1]:'').replace(/[：:|_]/g,' ').trim();};
+  ['impCode','impGsm','impMachineW','impMachineC','impW','impC','impStitch','impGauge','impName'].forEach(id=>setVal(id,''));
+  [0,1,2,3].forEach(i=>['org','pattern','yarn','fineness','filament','type','runner'].forEach(k=>setBar(i,k,'')));
+  const code=region('品番').match(/([A-Z]{1,3}\\s*\\d{3,6})/i);if(code)setVal('impCode',code[1].replace(/\\s/g,'').toUpperCase());
+  const gsm=region('仕上目付').match(/(\\d{2,3}(?:\\.\\d+)?)/);if(gsm)setVal('impGsm',gsm[1]);
+  const pair=name=>{const m=region(name).match(/(\\d{1,3}(?:\\.\\d+)?)\\s*[×xX]\\s*(\\d{1,3}(?:\\.\\d+)?)/);return m?[m[1],m[2]]:null;};
+  const md=pair('編機密度');if(md){setVal('impMachineW',md[0]);setVal('impMachineC',md[1]);}
+  const pd=pair('製品密度');if(pd){setVal('impW',pd[0]);setVal('impC',pd[1]);}
+  ['A','B','C'].forEach((cat,i)=>{
+   const row=region('原糸'+cat),m=row.match(/(\\d{2,3}(?:\\.\\d+)?)\\s*([TD])\\s*[-－]?\\s*(\\d{1,2})?\\s*[-－]?\\s*(.*)/i);
+   if(!m)return;setBar(i,'fineness',m[1]);if(m[3])setBar(i,'filament',m[3]);
+   const tail=(m[4]||'').replace(/\\s+/g,' ').trim();if(tail)setBar(i,'type',tail);setBar(i,'material','T');
+  });
+  [{name:'F',idx:0},{name:'M',idx:1},{name:'B',idx:2}].forEach(({name,idx})=>{
+   const row=region('編成'+name).replace(/\\s+/g,' ').trim();
+   const place=row.match(/(A\\s*1\\s*(?:FULL|MM)\\s*SETTING|[ABC]\\s*1\\s*[X×]\\s*\\d+|[X×]\\s*\\d+\\s*[ABC]\\s*1)/i);
+   if(place){const p=parsePlacement(place[1]);setBar(idx,'pattern',p.pattern);if(p.yarn)setBar(idx,'yarn',p.yarn);else if(name==='F')setBar(idx,'yarn','A');}
+   const runner=row.match(/(?:SETTING|B1X\\d+|X\\d+B1)[^0-9]*(?:\\d{3,5}\\s+)?(\\d{2,3})\\s+(?=[0-4]{4,})/i);if(runner)setBar(idx,'runner',runner[1]);
+   const org=row.match(/([0-4]{4,})\\s*$/);
+   if(org&&org[1].length%2===0)setBar(idx,'org',org[1].match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
+  });
+ }
  async function loadScript(src,globalName){
   if(window[globalName])return;
   await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>reject(new Error('読み込み用ライブラリを取得できませんでした'));document.head.appendChild(el);});
  }
  async function ocrImage(image){
-  progress.textContent='画像を文字認識しています…';
+  progress.textContent='赤枠の指定領域を順番に読み取っています…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
-  const result=await Tesseract.recognize(image,'eng+jpn',{logger:m=>{if(m.status==='recognizing text')progress.textContent='文字認識中… '+Math.round((m.progress||0)*100)+'%';}});
-  return result.data.text||'';
+  const w=image.width,h=image.height;
+  const regions=[['品番',.375,.108,.185,.038],['仕上目付',.785,.145,.112,.035],['編機密度',.365,.181,.225,.047],['製品密度',.365,.244,.225,.047],['原糸A',.025,.288,.425,.024],['原糸B',.025,.312,.425,.024],['原糸C',.025,.336,.425,.024],['編成F',.018,.565,.765,.026],['編成M',.018,.591,.765,.026],['編成B',.018,.617,.765,.026]];
+  const out=[];
+  for(let i=0;i<regions.length;i++){
+   const [label,x,y,rw,rh]=regions[i],crop=document.createElement('canvas');
+   crop.width=Math.max(1,Math.round(w*rw));crop.height=Math.max(1,Math.round(h*rh));
+   const ctx=crop.getContext('2d');ctx.drawImage(image,Math.round(w*x),Math.round(h*y),crop.width,crop.height,0,0,crop.width,crop.height);
+   progress.textContent='赤枠の読み取り中… '+(i+1)+'/'+regions.length+'（'+label+'）';
+   const result=await Tesseract.recognize(crop,'eng+jpn',{logger:m=>{if(m.status==='recognizing text')progress.textContent='赤枠の読み取り中… '+(i+1)+'/'+regions.length+'（'+Math.round((m.progress||0)*100)+'%）';}});
+   out.push('【'+label+'】\n'+(result.data.text||'').trim());
+  }
+  return out.join('\n\n');
  }
  async function fileToImage(file){
   const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
@@ -1083,10 +1118,10 @@ window.addEventListener('resize',()=>{
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  fileInput.addEventListener('change',async()=>{
   const file=fileInput.files?.[0];if(!file)return;
-  try{const source=await fileToImage(file);const text=await ocrImage(source);$i('importOcrText').value=text;prefillFromText(text);progress.textContent='読み取り完了。各項目を確認・修正してください。';}
+  try{const source=await fileToImage(file);const text=await ocrImage(source);$i('importOcrText').value=text;prefillFromRegions(text);progress.textContent='赤枠部分の読み取り完了。各項目を確認・修正してください。';}
   catch(e){progress.textContent='読み取りに失敗しました：'+(e?.message||e);$i('importOcrText').value='';}
  });
- $i('importOcrText').addEventListener('change',e=>prefillFromText(e.target.value));
+ $i('importOcrText').addEventListener('change',e=>prefillFromRegions(e.target.value));
  $i('importApply').addEventListener('click',()=>{
   const n=String($i('impName').value||'').trim();
   const orgs=[0,1,2,3].map(i=>String(bars.querySelector('[data-imp-org="'+i+'"]').value||'').trim());
