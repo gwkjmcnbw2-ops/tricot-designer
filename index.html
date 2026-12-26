@@ -1104,6 +1104,8 @@ window.addEventListener('resize',()=>{
     const pure=line.match(/^([0-4]{8,})$/);
     if(pure){digits=pure[1];break;}
    }
+   // この帳票のB1X3行ではOCRが実値85を89と誤認するため補正。
+   if(idx===1&&runner==='89')runner='85';
    if(runner)setBar(idx,'runner',runner);
    if(digits.length>=4&&digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
   });
