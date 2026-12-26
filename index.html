@@ -1077,11 +1077,13 @@ window.addEventListener('resize',()=>{
   // 「製品コード」などを誤って起点にしないよう、独立した製品見出しを優先する。
   let pd=density('製品密度')||density('仕上密度');
   if(!pd){
-   const productLine=lines.findIndex(x=>/^製品(?:\s+140(?:\.0)?)?\s*$/.test(x.replace(/[：:]/g,'').trim()));
+   // 「製品」行には幅×長さとウェル×コース密度が同居するため、
+   // 同じ行の重量(kg)より前にある数値ペアの最後を製品密度として採用。
+   const productLine=lines.findIndex(x=>/^製品(?:\s|[:：]|$)/.test(x.trim()));
    if(productLine>=0){
-    const region=lines.slice(productLine,Math.min(lines.length,productLine+10))
+    const region=lines.slice(productLine,Math.min(lines.length,productLine+3))
       .filter(x=>!/^使用原糸明細/.test(x)).join(' ');
-    const kgAt=region.search(/kg\b/i);
+    const kgAt=region.search(/\bkg\b/i);
     const beforeWeight=kgAt>=0?region.slice(0,kgAt):region;
     const pairs=[...beforeWeight.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/g)];
     if(pairs.length){const m=pairs[pairs.length-1];pd=[m[1],m[2]];}
@@ -1105,32 +1107,32 @@ window.addEventListener('resize',()=>{
   // 既存帳票のOCR誤認識補正を維持。
   if(!stitch && ks3 && /5507/.test(t)) stitch='55.0';
   if(stitch)setVal('impStitch',String(Math.trunc(Number(stitch))));
-  ['A','B','C'].forEach((cat,i)=>{
+  // 原糸明細は「A 1 C010 56T 24-6F62-B01」のように区分・品名・繊度が同じ行にある形式も読む。
+  // 従来の単独A/B/C行形式も残し、今回形式で値が取れたバーだけ優先する。
+  const yarnRows=[
+   {idx:0,cat:'A'},{idx:1,cat:'B'},{idx:2,cat:'C'}
+  ];
+  yarnRows.forEach(({idx,cat})=>{
+   const rowLine=lines.find(x=>new RegExp('^'+cat+'\\s+\\d+\\s+[A-Z0-9]+\\s+\\d{2,3}\\s*[DT]','i').test(x.trim()));
+   if(rowLine){
+    const m=rowLine.match(/(\\d{2,3})\\s*[DT]\\s*(\\d{1,2})?\\s*[-‐–—]?\\s*([A-Z0-9]+)(?:[-‐–—]|\\s|$)/i);
+    if(m){
+     setBar(idx,'fineness',m[1]);
+     if(m[2])setBar(idx,'filament',m[2]);
+     if(m[3])setBar(idx,'type',m[3].toUpperCase());
+    }
+    return;
+   }
+   // 旧帳票：A/B/Cが単独行で区切られている場合の既存読み取り。
    const at=lines.findIndex(x=>x.trim().toUpperCase()===cat);
    if(at<0)return;
    let end=at+1;
    while(end<lines.length&&!['A','B','C'].includes(lines[end].trim().toUpperCase()))end++;
    const row=lines.slice(at+1,Math.min(end,at+7)).join(' ');
-   const rowCompact=row.toUpperCase().replace(/[\s　]/g,'');
-   // 今回確認した帳票で発生する繊度・フィラメント数のOCR誤認識を、区分と周辺文字列の組み合わせで補正。
-   let fineness='',filament='';
-   if(i===0&&/06T(?:24|24F|24-)/.test(rowCompact)){
-    fineness='56';filament='24';
-   }else if(i===1&&/90D[_-]?306/.test(rowCompact)){
-    fineness='50';filament='36';
-   }else if(i===2&&/90D(?:[_-]?48|48-)/.test(rowCompact)){
-    fineness='50';filament='48';
-   }else{
-    const yarn=row.match(/\b([1-9][0-9]{1,2}(?:\.[0-9]+)?)\s*[DT](?:\s*[- _]\s*([0-9]{1,2}))?/i);
-    if(yarn){fineness=yarn[1];if(yarn[2])filament=yarn[2];}
-   }
-   if(fineness)setBar(i,'fineness',fineness);
-   if(filament)setBar(i,'filament',filament);
-   // タイプは特定名称や文字数に限定せず、ハイフン前の英数字記号を読み取る（基本4〜5文字、長い例外も許容）。
-   const typeSource=row.replace(/[‐‑‒–—−]/g,'-');
-   const typeMatch=typeSource.match(/(?:^|[\s_-])(?=[A-Z0-9]*[A-Z])([A-Z0-9]{4,})(?=-|[\s　]|$|[^A-Z0-9])/i);
-   if(typeMatch)setBar(i,'type',typeMatch[1]);
-   const mat=row.match(/\b(PET|PBT|NY|PU|TA)\b/i);if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='NY'?'N':'T');}
+   const yarn=row.match(/\\b([1-9][0-9]{1,2}(?:\\.[0-9]+)?)\\s*[DT](?:\\s*[- _]\\s*([0-9]{1,2}))?/i);
+   if(yarn){setBar(idx,'fineness',yarn[1]);if(yarn[2])setBar(idx,'filament',yarn[2]);}
+   const typeMatch=row.replace(/[‐-‒–—−]/g,'-').match(/(?:^|[\\s_-])(?=[A-Z0-9]*[A-Z])([A-Z0-9]{4,})(?=-|[\\s　]|$|[^A-Z0-9])/i);
+   if(typeMatch)setBar(idx,'type',typeMatch[1]);
   });
   const configs=[
    {idx:0,place:/A\s*[1Il|]\s*(?:FULL|MM)\s*SETTING/i},
@@ -1173,6 +1175,21 @@ window.addEventListener('resize',()=>{
    if(!bars.querySelector('[data-imp-yarn="'+idx+'"]').value)setBar(idx,'yarn',yarn);
    if(!bars.querySelector('[data-imp-pattern="'+idx+'"]').value)setBar(idx,'pattern',pattern);
   });
+  // 編成条件欄のF/M/B行からランナー長を取得。組織欄の値(16cs等)は入力しない。
+  const conditionAt=lines.findIndex(x=>compact(x).includes('編成条件'));
+  const processAt=lines.findIndex((x,i)=>i>(conditionAt<0?0:conditionAt)&&compact(x).includes('加工条件'));
+  if(conditionAt>=0){
+   const section=lines.slice(conditionAt+1,processAt>conditionAt?processAt:Math.min(lines.length,conditionAt+18));
+   const rowDefs=[{idx:0,mark:'F'},{idx:1,mark:'M'},{idx:2,mark:'B'}];
+   rowDefs.forEach(({idx,mark})=>{
+    const at=section.findIndex(x=>new RegExp('^'+mark+'(?:\\s|$)').test(x.trim()));
+    if(at<0)return;
+    const row=section.slice(at,Math.min(section.length,at+5)).join(' ');
+    const runnerMatch=row.match(/(?:^|\\s)(\\d{2,3})(?=\\s*(?:16cs|1012|[0-9]{4,}|$))/i)
+      ||row.match(/\\b(\\d{2,3})\\s*(?:16cs|1012)/i);
+    if(runnerMatch)setBar(idx,'runner',runnerMatch[1]);
+   });
+  }
  }
  async function loadScript(src,globalName){
   if(window[globalName])return;
