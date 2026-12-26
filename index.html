@@ -1446,8 +1446,11 @@ window.addEventListener('resize',()=>{
      // 繊度の先頭数字（5/9、5/0など）の誤認を減らすため、
      // 同一領域を高コントラスト・二値化でも独立認識する。
      const variants=[
-      {name:'原糸明細・高コントラスト',contrast:2.0,threshold:false},
-      {name:'原糸明細・二値化',contrast:1.7,threshold:true}
+      {name:'原糸明細・高コントラスト',contrast:2.0,threshold:false,psm:'6'},
+      {name:'原糸明細・二値化',contrast:1.7,threshold:true,psm:'6'},
+      // 表全体ではなく文字のまとまりを個別に検出するモードも追加。
+      {name:'原糸明細・疎な配置',contrast:1.55,threshold:false,psm:'11'},
+      {name:'原糸明細・単一行',contrast:1.55,threshold:false,psm:'13'}
      ];
      for(const variant of variants){
       const vc=document.createElement('canvas');vc.width=c.width;vc.height=c.height;
@@ -1460,7 +1463,7 @@ window.addEventListener('resize',()=>{
        for(let i=0;i<px.length;i+=4){const y=px[i]*0.299+px[i+1]*0.587+px[i+2]*0.114;const v=y>172?255:0;px[i]=px[i+1]=px[i+2]=v;}
        vctx.putImageData(frame,0,0);
       }
-      await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'450',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'});
+      await worker.setParameters({tessedit_pageseg_mode:variant.psm,preserve_interword_spaces:'1',user_defined_dpi:'450',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'});
       const variantResult=await worker.recognize(vc);
       passes.push(makeEvidence(variant.name,variantResult,cs,area.y,area.x));
      }
