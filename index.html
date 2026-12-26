@@ -1138,7 +1138,7 @@ window.addEventListener('resize',()=>{
   await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>reject(new Error('読み込み用ライブラリを取得できませんでした'));document.head.appendChild(el);});
  }
  async function ocrImage(image){
-  progress.textContent='帳票全体を読み取り、項目名と行の並びから判定しています…';
+  progress.textContent='帳票を行ごとに読み取り、各行を左から右へ並べています…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
   const w=image.width,h=image.height,canvas=document.createElement('canvas');
   const scale=Math.min(2,4200/Math.max(w,h));
@@ -1150,30 +1150,37 @@ window.addEventListener('resize',()=>{
   const worker=await Tesseract.createWorker('eng+jpn',1,{logger:m=>{
    if(m.status==='recognizing text')progress.textContent='帳票OCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
+  // OCRの単語座標を使い、上から下へ行を確定して各行内を左から右へ並べる。
+  const orderByRows=data=>{
+   const words=(data?.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox);
+   words.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
+   const rows=[];
+   for(const word of words){
+    const cy=(word.bbox.y0+word.bbox.y1)/2,hh=Math.max(1,word.bbox.y1-word.bbox.y0);
+    let row=rows.find(r=>Math.abs(r.cy-cy)<=Math.max(8,Math.min(r.h,hh)*0.55));
+    if(!row){row={cy,h:hh,words:[]};rows.push(row);}
+    row.words.push(word);
+    row.cy=row.words.reduce((v,x)=>v+(x.bbox.y0+x.bbox.y1)/2,0)/row.words.length;
+    row.h=Math.max(row.h,hh);
+   }
+   return rows.sort((a,b)=>a.cy-b.cy).map(row=>row.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>v.text.trim()).join(' ')).join('\n');
+  };
   try{
-   // 全体認識：項目配置を優先するPSM 11と、段落単位のPSM 6を実行。
    await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'});
-   const sparse=await worker.recognize(canvas);
-   await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'});
-   const block=await worker.recognize(canvas);
-
-   // 下半分を高解像度で切り出し、機械・編成条件など小さな数値を重点的に再認識。
-   progress.textContent='帳票下部を拡大して再認識しています…';
-   const cropY=Math.floor(h*0.46),cropH=h-cropY;
-   const region=document.createElement('canvas');
+   const full=await worker.recognize(canvas);
+   progress.textContent='帳票下部を拡大し、行単位で再認識しています…';
+   const cropY=Math.floor(h*0.46),cropH=h-cropY,region=document.createElement('canvas');
    const regionScale=Math.min(2.5,4200/Math.max(w,cropH));
    region.width=Math.max(1,Math.round(w*regionScale));
    region.height=Math.max(1,Math.round(cropH*regionScale));
    const rctx=region.getContext('2d',{willReadFrequently:true});
    rctx.imageSmoothingEnabled=true;rctx.imageSmoothingQuality='high';
    rctx.filter='grayscale(1) contrast(1.65) brightness(1.06)';
-   rctx.drawImage(image,0,cropY,w,cropH,0,0,region.width,region.height);
-   rctx.filter='none';
-   await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'400'});
-   const lowerBlock=await worker.recognize(region);
+   rctx.drawImage(image,0,cropY,w,cropH,0,0,region.width,region.height);rctx.filter='none';
    await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'400'});
-   const lowerSparse=await worker.recognize(region);
-   return ((sparse.data.text||'').trim()+'\n\n【ブロック再認識】\n'+(block.data.text||'').trim()+'\n\n【下部拡大再認識】\n'+(lowerBlock.data.text||'').trim()+'\n\n【下部拡大・配置再認識】\n'+(lowerSparse.data.text||'').trim()).trim();
+   const lower=await worker.recognize(region);
+   // 座標順の本文を先頭に置き、従来の認識全文も比較用に残す。
+   return ('【行順・左から右】\n'+orderByRows(full.data)+'\n\n【通常OCR全文】\n'+(full.data.text||'').trim()+'\n\n【下部拡大・行順】\n'+orderByRows(lower.data)+'\n\n【下部拡大OCR全文】\n'+(lower.data.text||'').trim()).trim();
   }finally{await worker.terminate();}
  }
  async function fileToImage(file){
