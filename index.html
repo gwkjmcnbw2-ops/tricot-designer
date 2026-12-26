@@ -947,11 +947,11 @@ window.addEventListener('resize',()=>{
  function close(){modal.classList.remove('open');}
  function setVal(id,v){$i(id).value=v??'';}
  function setBar(i,k,v){const el=bars.querySelector('[data-imp-'+k+'="'+i+'"]');if(el)el.value=v??'';}
- function normDigits(t){return String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[‐‑–—−]/g,'-').replace(/s/g,'');}
+ function normDigits(t){return String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[‐-–—−]/g,'-');}
  function parsePlacement(t){
-  const x=String(t||'').toUpperCase().replace(/s/g,'');
-  if(/FULL.?SETTING|F\.S\./.test(x))return {pattern:'F.S.',yarn:(x.match(/^([ABC])1/)||[])[1]||''};
-  let m=x.match(/^([ABC])1X(\d+)$/);if(m)return {pattern:'○'+1+'×'+m[2],yarn:m[1]};
+  const x=String(t||'').toUpperCase().replace(/[\s|［］【】「」]/g,'');
+  if(/FULL.?SETTING|MMSETTING|F\.S\./.test(x))return {pattern:'F.S.',yarn:(x.match(/^([ABC])1/)||x.match(/([ABC])1/)||[])[1]||''};
+  let m=x.match(/^([ABC])1X(\d+)$/);if(m)return {pattern:'○1×'+m[2],yarn:m[1]};
   m=x.match(/^X(\d+)([ABC])1$/);if(m)return {pattern:'○1×'+m[1],yarn:m[2]};
   m=x.match(/^([ABC])1$/);if(m)return {pattern:'',yarn:m[1]};
   return {pattern:'',yarn:''};
@@ -959,9 +959,11 @@ window.addEventListener('resize',()=>{
  function prefillFromText(text){
   const t=normDigits(text),lines=t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const first=(re)=>{const m=t.match(re);return m?m[1]:''};
-  setVal('impName',first(/品\s*番\s*[:：]?\s*([A-Z0-9-]+)/i));
-  setVal('impGauge',first(/ゲージ[\s\S]{0,35}?([0-9]{1,2}(?:\.[0-9]+)?)/));
-  setVal('impGsm',first(/仕上目付[\s\S]{0,24}?([0-9]+(?:\.[0-9]+)?)/));
+  const identifier=first(/(?:品\s*番|連絡\s*NO\.?|連絡番号)\s*[:：]?\s*([A-Z0-9-]+)/i);
+  const designName=first(/柄\s*名\s*[:：]?\s*([^\r\n|]+)/);
+  setVal('impName',identifier||designName.replace(/\s+/g,' ').trim());
+  setVal('impGauge',first(/ゲージ\s*[:：]?\s*([0-9]{2})\s*G?/i));
+  setVal('impGsm',first(/(?:仕上|製品)\s*目付\s*[:：|_ ]*([0-9]+(?:\.[0-9]+)?)/i));
   const densityPair=(label)=>{const line=lines.find(x=>x.includes(label));if(!line)return null;const matches=[...line.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/g)];const m=matches[matches.length-1];return m?[m[1],m[2]]:null;};
   const machine=densityPair('編機');if(machine){setVal('impMachineW',machine[0]);setVal('impMachineC',machine[1]);}
   const product=densityPair('製品');if(product){setVal('impW',product[0]);setVal('impC',product[1]);}
@@ -971,7 +973,7 @@ window.addEventListener('resize',()=>{
    const nums=line.match(/[0-9]{4,}/g)||[];
    return nums.length?nums[nums.length-1]:'';
   };
-  const placements=[/A1\s*FULL\s*SETTING/i,/B1X3/i,/X3B1/i];
+  const placements=[/A1\s*(?:FULL|MM)\s*SETTING/i,/B1X3/i,/X3B1/i];
   const codes=['F','M','B'];
   codes.forEach((code,i)=>{
    const line=lines.find(x=>new RegExp('^'+code+'\\s').test(x));
