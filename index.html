@@ -1447,6 +1447,7 @@ window.addEventListener('resize',()=>{
     if(area.name==='原糸明細・領域'){
      // 繊度の先頭数字（5/9、5/0など）の誤認を減らすため、
      // 同一領域を高コントラスト・二値化でも独立認識する。
+     let yarnLayoutBlock=targetedBlock;
      const variants=[
       {name:'原糸明細・高コントラスト',contrast:2.0,threshold:false,psm:'6'},
       {name:'原糸明細・二値化',contrast:1.7,threshold:true,psm:'6'},
@@ -1468,9 +1469,11 @@ window.addEventListener('resize',()=>{
       await worker.setParameters({tessedit_pageseg_mode:variant.psm,preserve_interword_spaces:'1',user_defined_dpi:'450',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'});
       const variantResult=await worker.recognize(vc);
       passes.push(makeEvidence(variant.name,variantResult,cs,area.y,area.x));
+      if(variant.name==='原糸明細・疎な配置')yarnLayoutBlock=variantResult;
      }
      // A/B/C各行を個別に切り出し、隣接する表罫線や別行の数字の影響を減らす。
-     const sourceWords=(targetedBlock.data?.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox);
+     // PSM 6は表の複数行を一つの段落bboxにまとめるため、PSM 11の個別単語bboxを優先する。
+     const sourceWords=(yarnLayoutBlock.data?.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox);
      const rowGroups=[];
      sourceWords.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
      for(const word of sourceWords){
@@ -1487,7 +1490,8 @@ window.addEventListener('resize',()=>{
      }
      const yarnRowLog=rowGroups.map(row=>{
       const tokens=row.words.map(v=>String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
-      return 'y='+Math.round(area.y+row.cy/cs)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ]';
+      const boxes=row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')+'@'+Math.round(v.bbox.x0/cs)+','+Math.round(v.bbox.y0/cs)+'-'+Math.round(v.bbox.x1/cs)+','+Math.round(v.bbox.y1/cs));
+      return 'y='+Math.round(area.y+row.cy/cs)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ] { '+boxes.join(' | ')+' }';
      }).join('\\n');
      for(const label of ['A','B','C']){
       const candidates=rowGroups.map(row=>({...row,words:row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0)}))
