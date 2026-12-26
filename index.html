@@ -1482,7 +1482,7 @@ window.addEventListener('resize',()=>{
       const candidates=rowGroups.map(row=>({...row,words:row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0)}))
        .filter(row=>{
         const tokens=row.words.map(v=>String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
-        return tokens.some(v=>v===label||v===label+'1')&&tokens.some(v=>/^\\d{2,3}[TD]$/.test(v));
+        return tokens.some(v=>v===label||v===label+'1')&&tokens.some(v=>/^\d{2,3}[TD]$/.test(v));
        });
       if(!candidates.length)continue;
       const row=candidates.sort((a,b)=>a.cy-b.cy)[0];
@@ -1515,7 +1515,7 @@ window.addEventListener('resize',()=>{
     '\n\n【下部拡大・配置再認識】\n'+(lowerSparse.data.text||'').trim()+
     '\n\n【行順・左から右】\n'+orderByRows(block.data)+
     '\n\n【下部拡大・行順】\n'+orderByRows(lowerSparse.data)+
-    '\n\n【原糸明細・各認識パスの確認】\n'+passes.filter(p=>p.name.startsWith('原糸明細')).map(p=>'['+p.name+']\\n'+p.text).join('\n\n')).trim();
+    '\n\n【原糸明細・各認識パスの確認】\n'+passes.filter(p=>p.name.startsWith('原糸明細')).map(p=>'['+p.name+']\n'+p.text).join('\n\n')).trim();
    return {text,evidence:latestOcrEvidence};
   }finally{await worker.terminate();}
  }
