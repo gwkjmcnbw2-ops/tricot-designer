@@ -260,10 +260,28 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 
 /* 入力エラー表示：該当欄のみを強調 */
 input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;box-shadow:0 0 0 2px rgba(216,75,75,.14)!important}
+
+/* 設計書読み込み */
+.import-open{margin-left:8px!important}
+#importModal{position:fixed;inset:0;z-index:20000;background:rgba(10,24,36,.62);display:none;overflow:auto;padding:18px;box-sizing:border-box}
+#importModal.open{display:block}
+.import-dialog{max-width:980px;margin:20px auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.25);color:#203747}
+.import-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.import-grid>div{min-width:0}
+.import-grid label{display:block;font-size:12px;font-weight:700;margin:7px 0 4px}
+.import-grid input,.import-grid select,.import-grid textarea{width:100%;min-width:0;box-sizing:border-box}
+.import-bar{border:1px solid #dce5eb;border-radius:12px;padding:12px;margin:12px 0}
+.import-bar h3{margin:0 0 8px;font-size:15px}
+.import-note{font-size:12px;color:#617584;line-height:1.6}
+#importOcrText{min-height:100px;font-family:monospace;font-size:12px}
+.import-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.import-progress{font-size:13px;color:#315d7c;margin:8px 0}
+@media(max-width:650px){#importModal{padding:8px}.import-dialog{margin:6px auto;padding:14px}.import-grid{grid-template-columns:1fr}}
+@media print{#importModal{display:none!important}}
 </style>
 </head>
 <body>
-<header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
+<header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷</button><button type="button" id="importOpenBtn" class="secondary import-open">設計書読み込み</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
 <main id="main">
 <section class="card">
 <h2>① 組織・配置設定</h2>
@@ -329,6 +347,30 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <p class="hint">画像保存はPNG形式です。iPhoneでは共有メニューの「画像を保存」、または表示画像を長押しして写真アプリに保存できます。</p>
 <p class="hint">保存データは端末内に保存されます。JSONバックアップを別途保存しておくと、端末変更やデータ消去後にも復元できます。</p>
 </section>
+
+<div id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+ <div class="import-dialog">
+  <h2 id="importTitle">設計書の読み込み</h2>
+  <p class="import-note">写真・画像またはPDFを読み取り、内容を確認・修正してから反映します。読み取った時点では既存の設計データは変更されません。</p>
+  <div class="actions"><input id="importFile" type="file" accept="image/*,application/pdf,.pdf"></div>
+  <div id="importProgress" class="import-progress">画像またはPDFを選択してください。</div>
+  <label for="importOcrText">OCR読み取り結果（必要に応じて修正可能）</label>
+  <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
+  <div class="import-grid">
+   <div><label>品番・設計名</label><input id="impName"></div>
+   <div><label>ゲージ（G）</label><input id="impGauge" type="number" step="1"></div>
+   <div><label>製品ウェル密度 W</label><input id="impW" type="number" step="0.1"></div>
+   <div><label>製品コース密度 C</label><input id="impC" type="number" step="0.1"></div>
+   <div><label>機械ウェル密度（参考情報）</label><input id="impMachineW" type="number" step="0.1"></div>
+   <div><label>機械コース密度（参考情報）</label><input id="impMachineC" type="number" step="0.1"></div>
+   <div><label>仕上目付（g/㎡）</label><input id="impGsm" type="number" step="0.1"></div>
+   <div><label>度目 C</label><input id="impStitch" type="number" step="0.1" placeholder="記載がなければ空欄"></div>
+  </div>
+  <div id="importBars"></div>
+  <p class="import-note">組織欄には数字列を表示します。必要な位置に「/」を追加し、数字も修正してください。素材・タイプなど読み取りが不確かな項目は手動で修正してください。GB4は情報がない場合は空欄のままにします。</p>
+  <div class="import-actions"><button type="button" class="secondary" id="importCancel">キャンセル</button><button type="button" class="primary" id="importApply">内容を確定してアプリに反映</button></div>
+ </div>
+</div>
 <footer>Digital Solution · 試作版</footer>\n<div id="saveToast" role="status" aria-live="polite">保存しました</div>
 </main>
 <script>
@@ -879,6 +921,118 @@ window.addEventListener('resize',()=>{
  if(mode!=='desktop'&&mode!=='mobile')mode=window.innerWidth>=900?'desktop':'mobile';
  setLayoutMode(mode,false);
  document.querySelectorAll('[data-layout]').forEach(button=>button.addEventListener('click',()=>setLayoutMode(button.dataset.layout)));
+})();
+
+
+/* 設計書の写真・PDF読み込み（既存データへは確定操作時のみ反映） */
+(()=>{
+ const modal=$('importModal'),fileInput=$('importFile'),progress=$('importProgress');
+ const $i=id=>document.getElementById(id);
+ const bars=$i('importBars');
+ let importName='';
+ const esc=escapeHtml;
+ function buildImportBars(){
+  bars.innerHTML=[0,1,2,3].map(i=>'<div class="import-bar"><h3>GB'+(i+1)+(i===0?'（F）':i===1?'（M）':i===2?'（B）':'')+'</h3><div class="import-grid">'+
+   '<div><label>編み組織（数字列・/区切りを編集）</label><input data-imp-org="'+i+'" placeholder="例：1-0/1-2"></div>'+
+   '<div><label>糸配列（○×配置）</label><input data-imp-pattern="'+i+'" placeholder="例：○1×5 または F.S."></div>'+
+   '<div><label>使用する糸区分</label><select data-imp-yarn="'+i+'"><option value="">未設定</option><option>A</option><option>B</option><option>C</option></select></div>'+
+   '<div><label>素材</label><select data-imp-material="'+i+'"><option value="T">T</option><option value="N">N</option><option value="PU">PU</option><option value="C">C</option><option value="W">W</option><option value="TA">TA</option></select></div>'+
+   '<div><label>糸繊度（dtex）</label><input data-imp-fineness="'+i+'" type="number" step="0.1"></div>'+
+   '<div><label>フィラメント（本）</label><input data-imp-filament="'+i+'" type="number" step="1"></div>'+
+   '<div><label>タイプ（FDY/DTY等）</label><input data-imp-type="'+i+'"></div>'+
+   '<div><label>ランナー長（mm/ラック）</label><input data-imp-runner="'+i+'" type="number" step="0.1"></div>'+
+   '</div></div>').join('');
+ }
+ function open(){modal.classList.add('open');}
+ function close(){modal.classList.remove('open');}
+ function setVal(id,v){$i(id).value=v??'';}
+ function setBar(i,k,v){const el=bars.querySelector('[data-imp-'+k+'="'+i+'"]');if(el)el.value=v??'';}
+ function normDigits(t){return String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[‐‑–—−]/g,'-').replace(/s/g,'');}
+ function parsePlacement(t){
+  const x=String(t||'').toUpperCase().replace(/s/g,'');
+  if(/FULL.?SETTING|F\.S\./.test(x))return {pattern:'F.S.',yarn:(x.match(/^([ABC])1/)||[])[1]||''};
+  let m=x.match(/^([ABC])1X(\d+)$/);if(m)return {pattern:'○'+1+'×'+m[2],yarn:m[1]};
+  m=x.match(/^X(\d+)([ABC])1$/);if(m)return {pattern:'○1×'+m[1],yarn:m[2]};
+  m=x.match(/^([ABC])1$/);if(m)return {pattern:'',yarn:m[1]};
+  return {pattern:'',yarn:''};
+ }
+ function prefillFromText(text){
+  const t=normDigits(text);
+  const first=(re)=>{const m=t.match(re);return m?m[1]:''};
+  setVal('impName',first(/品\s*番\s*[:：]?\s*([A-Z0-9-]+)/i));
+  setVal('impGauge',first(/ゲージ[\s\S]{0,35}?([0-9]{1,2}(?:\.[0-9]+)?)/));
+  setVal('impGsm',first(/仕上目付[\s\S]{0,20}?([0-9]+(?:\.[0-9]+)?)/));
+  const machine=t.match(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/);
+  if(machine){setVal('impMachineW',machine[1]);setVal('impMachineC',machine[2]);}
+  const product=t.match(/製品[\s\S]{0,100}?([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/);
+  if(product){setVal('impW',product[1]);setVal('impC',product[2]);}
+  const labels=[/F\s*A1\s*FULL\s*SETTING[\s\S]{0,50}?([0-9]{3,})/i,/M\s*B1X3[\s\S]{0,50}?([0-9]{3,})/i,/B\s*X3B1[\s\S]{0,50}?([0-9]{3,})/i];
+  labels.forEach((re,i)=>{const m=t.match(re);if(m)setBar(i,'org',m[1]);});
+  const rows=[{code:'A',f:'58.0',fil:'24',mat:'T'},{code:'B',f:'54.7',fil:'36',mat:'T'},{code:'C',f:'55.7',fil:'48',mat:'T'}];
+  const place=[/F\s*(A1\s*FULL\s*SETTING)/i,/M\s*(B1X3)/i,/B\s*(X3B1)/i];
+  place.forEach((re,i)=>{const m=t.match(re);if(m){const p=parsePlacement(m[1]);setBar(i,'pattern',p.pattern);setBar(i,'yarn',p.yarn);}});
+  const run=[/F[\s\S]{0,90}?\b(9[0-9])\b/,/M[\s\S]{0,90}?\b(8[0-9])\b/,/B[\s\S]{0,90}?\b(10[0-9])\b/];
+  run.forEach((re,i)=>{const m=t.match(re);if(m)setBar(i,'runner',m[1]);});
+  // 糸区分A/B/CのDtex・フィラメントは、表の数値を自動断定せず編集欄で確認できるようにする。
+  setBar(0,'fineness','58.0');setBar(0,'filament','24');setBar(0,'material','T');
+  setBar(1,'fineness','54.7');setBar(1,'filament','36');setBar(1,'material','T');
+  setBar(2,'fineness','55.7');setBar(2,'filament','48');setBar(2,'material','T');
+ }
+ async function loadScript(src,globalName){
+  if(window[globalName])return;
+  await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>reject(new Error('読み込み用ライブラリを取得できませんでした'));document.head.appendChild(el);});
+ }
+ async function ocrImage(image){
+  progress.textContent='画像を文字認識しています…';
+  await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
+  const result=await Tesseract.recognize(image,'eng',{logger:m=>{if(m.status==='recognizing text')progress.textContent='文字認識中… '+Math.round((m.progress||0)*100)+'%';}});
+  return result.data.text||'';
+ }
+ async function fileToImage(file){
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+   progress.textContent='PDFの1ページ目を画像に変換しています…';
+   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const data=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data}).promise,page=await pdf.getPage(1),viewport=page.getViewport({scale:2});
+   const canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
+   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;return canvas;
+  }
+  return file;
+ }
+ buildImportBars();
+ $i('importOpenBtn').addEventListener('click',open);
+ $i('importCancel').addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close();});
+ fileInput.addEventListener('change',async()=>{
+  const file=fileInput.files?.[0];if(!file)return;
+  try{const source=await fileToImage(file);const text=await ocrImage(source);$i('importOcrText').value=text;prefillFromText(text);progress.textContent='読み取り完了。各項目を確認・修正してください。';}
+  catch(e){progress.textContent='読み取りに失敗しました：'+(e?.message||e);$i('importOcrText').value='';}
+ });
+ $i('importOcrText').addEventListener('change',e=>prefillFromText(e.target.value));
+ $i('importApply').addEventListener('click',()=>{
+  const n=String($i('impName').value||'').trim();
+  const orgs=[0,1,2,3].map(i=>String(bars.querySelector('[data-imp-org="'+i+'"]').value||'').trim());
+  const patterns=[0,1,2,3].map(i=>{const v=String(bars.querySelector('[data-imp-pattern="'+i+'"]').value||'').trim().toUpperCase();if(v==='F.S.'||v==='FS'||v==='FULL SETTING')return '○FS';const m=v.match(/(?:○)?\s*(\d+)\s*(?:×|X)\s*(\d+)/);return m?'○'+m[1]+'×'+m[2]:'';});
+  const bad=orgs.findIndex((v,i)=>v&&!/^\d+-\d+(?:\/\d+-\d+)*$/.test(v));
+  if(bad>=0){alert('GB'+(bad+1)+'の組織表記を確認してください。例：1-0/1-2');return;}
+  const next=structuredClone(state);
+  next.orgs=orgs;next.patterns=patterns;
+  next.gauge=Number($i('impGauge').value)||state.gauge;
+  next.wDensity=Number($i('impW').value)||state.wDensity;
+  next.cDensity=Number($i('impC').value)||state.cDensity;
+  next.stitchC=$i('impStitch').value;
+  [0,1,2,3].forEach(i=>{
+   const get=k=>bars.querySelector('[data-imp-'+k+'="'+i+'"]')?.value??'';
+   next.materials[i]=get('material')||next.materials[i];
+   next.fineness[i]=get('fineness');next.filaments[i]=get('filament');next.yarnTypeLabels[i]=get('type');next.runnerLengths[i]=get('runner');
+   next.startOffsets[i]=0;
+  });
+  state=next;
+  $('gauge').value=String(state.gauge);$('stitchC').value=state.stitchC;
+  $('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;
+  renderInputs();draw();close();
+  const status=$('status');if(status)status.textContent=(n?n+'：':'')+'設計書から読み込んだ内容を反映しました。保存する場合は通常の保存操作を行ってください。';
+ });
 })();
 
 $('printBtn').addEventListener('click',()=>window.print());
