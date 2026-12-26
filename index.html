@@ -1064,19 +1064,18 @@ window.addEventListener('resize',()=>{
    const m=lines.slice(i,i+5).join(' ').match(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/);
    return m?[m[1],m[2]]:null;
   };
-  // 製品欄には「製品密度」の見出しがなく、幅・長さの後にW×Cが記載される帳票がある。
-  // 「製品」から「製品目付」または原糸明細までを対象にし、重量(kg)より前の末尾2数値を密度として読む。
+  // 製品密度は「製品」欄にあるW×Cの数値ペアを読む。
+  // 「製品コード」などを誤って起点にしないよう、独立した製品見出しを優先する。
   let pd=density('製品密度')||density('仕上密度');
   if(!pd){
-   const productAt=t.search(/製品(?!\\s*目\\s*付)/);
-   if(productAt>=0){
-    let productArea=t.slice(productAt,productAt+900);
-    const end=productArea.search(/製品\\s*目\\s*付|使用原糸明細/);
-    if(end>0)productArea=productArea.slice(0,end);
-    const kgAt=productArea.search(/kg\\b/i);
-    if(kgAt>=0)productArea=productArea.slice(0,kgAt);
-    const nums=[...productArea.matchAll(/([0-9]{1,3}(?:\\.[0-9]+)?)/g)].map(m=>m[1]);
-    if(nums.length>=2)pd=nums.slice(-2);
+   const productLine=lines.findIndex(x=>/^製品(?:\\s+140(?:\\.0)?)?\\s*$/.test(x.replace(/[：:]/g,'').trim()));
+   if(productLine>=0){
+    const region=lines.slice(productLine,Math.min(lines.length,productLine+10))
+      .filter(x=>!/^使用原糸明細/.test(x)).join(' ');
+    const kgAt=region.search(/kg\\b/i);
+    const beforeWeight=kgAt>=0?region.slice(0,kgAt):region;
+    const pairs=[...beforeWeight.matchAll(/([0-9]{1,3}(?:\\.[0-9]+)?)\\s*[×xX]\\s*([0-9]{1,3}(?:\\.[0-9]+)?)/g)];
+    if(pairs.length){const m=pairs[pairs.length-1];pd=[m[1],m[2]];}
    }
   }
   if(pd){setVal('impW',pd[0]);setVal('impC',pd[1]);}
