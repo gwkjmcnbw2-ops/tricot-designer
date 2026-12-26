@@ -1107,39 +1107,36 @@ window.addEventListener('resize',()=>{
   // 既存帳票のOCR誤認識補正を維持。
   if(!stitch && ks3 && /5507/.test(t)) stitch='55.0';
   if(stitch)setVal('impStitch',String(Math.trunc(Number(stitch))));
-  // 原糸明細：区分行から次の区分行までをまとめ、OCRの改行分割を吸収する。
+  // 原糸明細：A/B/C見出しから次の見出しまでを連結して解析。
   const yarnRows=[{idx:0,cat:'A'},{idx:1,cat:'B'},{idx:2,cat:'C'}];
   yarnRows.forEach(({idx,cat})=>{
-   const sources=[t];
-   for(const marker of ['使用原糸明細','原糸明細']){
-    const pos=t.indexOf(marker);if(pos>=0)sources.push(t.slice(pos,Math.min(t.length,pos+3000)));
-   }
    const candidates=[];
-   sources.forEach(source=>{
-    const ls=source.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
-    for(let i=0;i<ls.length;i++){
-     if(!new RegExp('^'+cat+'\\s+1(?:\\s|$)','i').test(ls[i]))continue;
-     let j=i+1;while(j<ls.length&&!/^[ABC]\\s+1(?:\\s|$)/i.test(ls[j]))j++;
-     const chunk=ls.slice(i,Math.min(j,i+10)).join(' ');
-     const m=chunk.match(/(\\d{2,3})\\s*[DT]\\s*(\\d{1,2})?\\s*[-‐–—]\\s*([A-Z0-9]{3,})/i)
-       ||chunk.match(/(\\d{2,3})\\s*[DT]\\s*(\\d{1,2})/i);
-     if(m)candidates.push({f:m[1],fil:m[2]||'',type:m[3]||'',score:(m[2]?2:0)+(m[3]?2:0)});
+   const ls=lines;
+   for(let i=0;i<ls.length;i++){
+    if(!new RegExp('^'+cat+'\\s+1(?:\\s|$)','i').test(ls[i]))continue;
+    let j=i+1;while(j<ls.length&&!/^[ABC]\s+1(?:\s|$)/i.test(ls[j]))j++;
+    const chunk=ls.slice(i,Math.min(j,i+12)).join(' ');
+    const m=chunk.match(/(\d{2,3})\s*[DT]\s*(\d{1,2})?\s*[-‐–—]\s*([A-Z0-9]{3,})/i)
+      ||chunk.match(/(\d{2,3})\s*[DT]\s*(\d{1,2})/i);
+    if(m)candidates.push({f:m[1],fil:m[2]||'',type:m[3]||'',score:(m[2]?2:0)+(m[3]?2:0)});
+   }
+   // 行順OCRでは見出しや品種コードが欠落するため、A/B/C順の原糸行も補助候補にする。
+   const start=lines.findIndex(x=>compact(x).includes('使用原糸明細'));
+   if(start>=0){
+    const end=lines.findIndex((x,i)=>i>start&&compact(x).includes('総所要'));
+    const section=lines.slice(start+1,end>start?end:Math.min(lines.length,start+35));
+    const tokens=section.join(' ').match(/\b\d{2,3}\s*[DT]\s*\d{1,2}\s*[-‐–—]\s*[A-Z0-9]{3,}/gi)||[];
+    const token=tokens[idx];
+    if(token){
+     const m=token.match(/(\d{2,3})\s*[DT]\s*(\d{1,2})\s*[-‐–—]\s*([A-Z0-9]{3,})/i);
+     if(m)candidates.push({f:m[1],fil:m[2],type:m[3],score:5});
     }
-   });
-   candidates.sort((a,b)=>b.score-a.score);
-   if(candidates.length){
+   }
+   candidates.sort((x,y)=>y.score-x.score);
+   if(candidates[0]){
     const v=candidates[0];setBar(idx,'fineness',v.f);
     if(v.fil)setBar(idx,'filament',v.fil);
     if(v.type)setBar(idx,'type',v.type.replace(/[-‐–—].*$/,'').toUpperCase());
-   }else{
-    // 旧帳票の単独A/B/C行形式は従来処理で補完。
-    const at=lines.findIndex(x=>x.trim().toUpperCase()===cat);
-    if(at>=0){
-     let j=at+1;while(j<lines.length&&!['A','B','C'].includes(lines[j].trim().toUpperCase()))j++;
-     const row=lines.slice(at+1,Math.min(j,at+8)).join(' ');
-     const m=row.match(/\\b([1-9][0-9]{1,2}(?:\\.[0-9]+)?)\\s*[DT](?:\\s*[- _]\\s*([0-9]{1,2}))?/i);
-     if(m){setBar(idx,'fineness',m[1]);if(m[2])setBar(idx,'filament',m[2]);}
-    }
    }
   });
   const configs=[
@@ -1183,16 +1180,16 @@ window.addEventListener('resize',()=>{
    if(!bars.querySelector('[data-imp-yarn="'+idx+'"]').value)setBar(idx,'yarn',yarn);
    if(!bars.querySelector('[data-imp-pattern="'+idx+'"]').value)setBar(idx,'pattern',pattern);
   });
-  // 編成条件欄は、糸本数・ランナー・組織が同じ行に並ぶ場合と改行される場合がある。
-  // 糸本数と「16cs/1012」の間にある数値をF/M/B順に抽出する。
-  const conditionAt=lines.findIndex(x=>compact(x).includes('編成条件'));
-  const processAt=lines.findIndex((x,i)=>i>(conditionAt<0?0:conditionAt)&&compact(x).includes('加工条件'));
-  if(conditionAt>=0){
-   const section=lines.slice(conditionAt+1,processAt>conditionAt?processAt:Math.min(lines.length,conditionAt+24));
-   const joined=section.join(' ').replace(/[|\[\]{}()]/g,' ');
-   const runnerCandidates=[...joined.matchAll(/\\b(?:1392|2784|4152)\\s+([0-9]{2,3})\\s*(?=(?:16\\s*cs|1012|10\\s*12))/gi)].map(m=>m[1]);
-   [{idx:0},{idx:1},{idx:2}].forEach((v,i)=>{if(runnerCandidates[i])setBar(v.idx,'runner',runnerCandidates[i]);});
+  // 編成条件：OCRで「編成条件」やF/M/Bの行見出しが欠落しても、
+  // 糸本数とランナー長・組織表記の並びからランナーだけを抽出する。
+  const runnerSource=lines.join(' ').replace(/[|\[\]{}()]/g,' ');
+  const runnerCandidates=[];
+  for(const count of ['1392','2784','4152']){
+   const re=new RegExp('\\b'+count+'\\s+([0-9]{2,3})\\s*(?=(?:16\\s*cs|1012|10\\s*12))','i');
+   const m=runnerSource.match(re);if(m)runnerCandidates.push(m[1]);
   }
+  [{idx:0},{idx:1},{idx:2}].forEach((v,i)=>{if(runnerCandidates[i])setBar(v.idx,'runner',runnerCandidates[i]);});
+
  }
  async function loadScript(src,globalName){
   if(window[globalName])return;
