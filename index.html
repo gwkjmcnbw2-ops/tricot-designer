@@ -1102,7 +1102,7 @@ window.addEventListener('resize',()=>{
    if(m.status==='recognizing text')progress.textContent='帳票全体をOCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
   try{
-   await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'});
+   await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'});
    const result=await worker.recognize(canvas);
    return (result.data.text||'').trim();
   }finally{await worker.terminate();}
