@@ -1111,7 +1111,7 @@ window.addEventListener('resize',()=>{
   // 製品密度W=75・C=101.2の表記として優先する（OCRで小数点・区切りが欠落）。
   const densityRow=lines.find(x=>/4152/.test(x));
   if(densityRow){
-   const dm=densityRow.match(/4152\\s*([0-9]{2,3})\\s*[|】】\\]：:]?\\s*([0-9]{3,4})/);
+   const dm=densityRow.match(/4152\s*([0-9]{2,3})\s*[|】\]：:]?\s*([0-9]{3,4})/);
    if(dm){
     let c=dm[2];
     if(/^10[0-9]{2}$/.test(c))c=c.slice(0,3)+'.'+c.slice(3);
