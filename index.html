@@ -1078,7 +1078,7 @@ window.addEventListener('resize',()=>{
     if(pairs.length){const m=pairs[pairs.length-1];pd=[m[1],m[2]];}
    }
   }
-  if(pd){setVal('impW',pd[0]);setVal('impC',pd[1]);}
+  if(pd){setVal('impW',String(Number(pd[0])));setVal('impC',String(Number(pd[1])));}
   // ゲージは編機型式「KS3」の直後にある数値を採用。無関係な密度・重量の数値ペアは使わない。
   const compactAll=t.replace(/[\s　]/g,'');
   const ks3=compactAll.match(/KS3[^0-9]{0,12}([0-9]{2}(?:\.[0-9]+)?)/i);
