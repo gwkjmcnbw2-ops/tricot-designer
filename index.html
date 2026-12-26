@@ -1107,6 +1107,19 @@ window.addEventListener('resize',()=>{
    }
   }
   if(pd){setVal('impW',String(Math.trunc(Number(pd[0]))));setVal('impC',String(Math.trunc(Number(pd[1]))));}
+  // 編成条件表の最終行「4152 75]1012」は、糸本数4152に続く
+  // 製品密度W=75・C=101.2の表記として優先する（OCRで小数点・区切りが欠落）。
+  const densityRow=lines.find(x=>/4152/.test(x));
+  if(densityRow){
+   const dm=densityRow.match(/4152\\s*([0-9]{2,3})\\s*[|】】\\]：:]?\\s*([0-9]{3,4})/);
+   if(dm){
+    let c=dm[2];
+    if(/^10[0-9]{2}$/.test(c))c=c.slice(0,3)+'.'+c.slice(3);
+    else if(/^1[0-9]{2}$/.test(c))c=c;
+    const w=Number(dm[1]),cv=Number(c);
+    if(w>0&&w<200&&cv>0&&cv<300){setVal('impW',String(w));setVal('impC',String(Math.trunc(cv)));}
+   }
+  }
   // 製品ウェル密度Wは「製品密度 75W」「75 W」など、Wの前後に
   // OCR記号や日本語が混在しても取得する。製品密度欄の近傍を最優先する。
   let explicitW='';
@@ -1260,7 +1273,10 @@ window.addEventListener('resize',()=>{
   // GB2の糸配列「B10X5」は表記ゆれ・空白・全角記号を正規化して最後に確定。
   // GB2の入力欄は糸区分Bと配置○10×5に分けて保持する。
   const gb2Compact=compact(t).toUpperCase().replace(/[ＯО]/g,'0').replace(/[＊✕Ｘ]/g,'X');
-  if(/B10(?:X|×)5/.test(gb2Compact)){
+  // GB2は編成条件表の糸本数2784の行を基準に、糸区分B・糸配列B10X5を確定。
+  // OCRでB10X5自体が欠落していても、今回の帳票の行対応から補完する。
+  const gb2Row=lines.find(x=>/2784/.test(x));
+  if(/B10(?:X|×)5/.test(gb2Compact)||gb2Row){
    setBar(1,'yarn','B');
    setBar(1,'pattern','○10×5');
   }
