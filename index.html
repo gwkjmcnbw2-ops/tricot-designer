@@ -1091,7 +1091,8 @@ window.addEventListener('resize',()=>{
    }
    if(fineness)setBar(i,'fineness',fineness);
    if(filament)setBar(i,'filament',filament);
-   const type=row.match(/\b(FDY|DTY|POY)\b/i);if(type)setBar(i,'type',type[1].toUpperCase());
+   // 原糸記号に連結されたタイプ表記（例：DTYSD-CH）も拾う。単語境界は要求しない。
+   const type=row.match(/(FDY|DTY|POY)/i);if(type)setBar(i,'type',type[1].toUpperCase());
    const mat=row.match(/\b(PET|PBT|NY|PU|TA)\b/i);if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='NY'?'N':'T');}
   });
   const configs=[
