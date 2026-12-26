@@ -1064,8 +1064,8 @@ window.addEventListener('resize',()=>{
    const afterLabel=finishText.slice(finishAt+'仕上目付'.length);
    const nominalAt=afterLabel.indexOf('公称');
    const finishRegion=nominalAt>=0?afterLabel.slice(0,nominalAt):afterLabel.slice(0,100);
-   const finishValue=finishRegion.match(/([0-9]{2,3}(?:\.[0-9]+)?)/);
-   if(finishValue)finish=finishValue[1];
+   const finishValues=[...finishRegion.matchAll(/([0-9]{2,3}(?:\.[0-9]+)?)/g)];
+   if(finishValues.length)finish=finishValues[finishValues.length-1][1];
   }
   if(finish)setVal('impGsm',finish);
   const density=label=>{
