@@ -1060,48 +1060,48 @@ window.addEventListener('resize',()=>{
   await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>reject(new Error('読み込み用ライブラリを取得できませんでした'));document.head.appendChild(el);});
  }
  async function ocrImage(image){
-  progress.textContent='帳票の表領域を行単位で読み取っています…';
+  progress.textContent='帳票全体を読み取り、文字の座標から行を判定しています…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
-  const w=image.width,h=image.height;
-  // 元画像に赤枠がなくても使えるよう、帳票そのものの罫線・行位置を基準に広めに切り出す。
-  // 原糸・編成条件は左端から組織列まで含め、行の対応関係を保持する。
-  const regions=[
-   ['品番',.36,.108,.22,.034],
-   ['仕上目付',.76,.143,.17,.027],
-   ['編機密度',.36,.181,.24,.030],
-   ['製品密度',.36,.244,.24,.030],
-   ['原糸A',.035,.291,.91,.022],
-   ['原糸B',.035,.310,.91,.022],
-   ['原糸C',.035,.329,.91,.022],
-   ['編成F',.035,.578,.91,.025],
-   ['編成M',.035,.601,.91,.025],
-   ['編成B',.035,.624,.91,.025]
-  ];
+  const w=image.width,h=image.height,canvas=document.createElement('canvas');
+  const scale=Math.min(2,4200/Math.max(w,h));
+  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.filter='grayscale(1) contrast(1.35) brightness(1.04)';
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);ctx.filter='none';
   const worker=await Tesseract.createWorker('eng+jpn',1,{logger:m=>{
-   if(m.status==='recognizing text')progress.textContent='表の行を読み取り中… '+Math.round((m.progress||0)*100)+'%';
+   if(m.status==='recognizing text')progress.textContent='帳票全体をOCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
-  const out=[];
   try{
-   await worker.setParameters({
-    tessedit_pageseg_mode:'7',
-    preserve_interword_spaces:'1',
-    user_defined_dpi:'300'
+   await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'});
+   const result=await worker.recognize(canvas),words=(result.data.words||[]).filter(v=>v.text&&v.confidence>12);
+   // OCR単語の矩形中心Yで行をクラスタリング。固定高さの小さな切り抜きは行わない。
+   words.sort((a,b)=>(a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1));
+   const lines=[];
+   words.forEach(word=>{
+    const cy=(word.bbox.y0+word.bbox.y1)/2,hh=word.bbox.y1-word.bbox.y0;
+    let line=lines.find(v=>Math.abs(v.cy-cy)<Math.max(canvas.height*.006,Math.min(v.hh,hh)*.65));
+    if(!line){line={cy,hh,words:[]};lines.push(line);}
+    line.words.push(word);line.cy=line.words.reduce((n,v)=>n+(v.bbox.y0+v.bbox.y1)/2,0)/line.words.length;
+    line.hh=Math.max(line.hh,hh);
    });
-   for(let i=0;i<regions.length;i++){
-    const [label,x,y,rw,rh]=regions[i],crop=document.createElement('canvas');
-    const sx=Math.round(w*x),sy=Math.round(h*y),sw=Math.max(1,Math.round(w*rw)),sh=Math.max(1,Math.round(h*rh));
-    crop.width=sw*5;crop.height=sh*5;
-    const ctx=crop.getContext('2d',{willReadFrequently:true});
-    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.filter='grayscale(1) contrast(1.65) brightness(1.08)';
-    ctx.drawImage(image,sx,sy,sw,sh,0,0,crop.width,crop.height);
-    ctx.filter='none';
-    progress.textContent='行単位で読み取り中… '+(i+1)+'/'+regions.length+'（'+label+'）';
-    const result=await worker.recognize(crop);
-    out.push('【'+label+'】\n'+(result.data.text||'').trim());
-   }
+   lines.forEach(line=>line.words.sort((a,b)=>a.bbox.x0-b.bbox.x0));
+   const targets=[
+    ['品番',.125,.025],['仕上目付',.158,.022],['編機密度',.204,.025],['製品密度',.267,.025],
+    ['原糸A',.302,.012],['原糸B',.321,.012],['原糸C',.340,.012],
+    ['編成F',.589,.013],['編成M',.608,.013],['編成B',.627,.013]
+   ];
+   const output=targets.map(([name,y,tol])=>{
+    const candidates=lines.filter(line=>Math.abs(line.cy/canvas.height-y)<=tol)
+     .sort((a,b)=>Math.abs(a.cy/canvas.height-y)-Math.abs(b.cy/canvas.height-y));
+    const chosen=candidates[0];
+    const text=chosen?chosen.words.map(v=>v.text).join(' '):'';
+    return '【'+name+'】\n'+text;
+   });
+   // 全文も診断用に残す。入力欄への自動割当てはタグ付き行だけを使用。
+   output.push('【OCR全文（確認用）】\n'+(result.data.text||'').trim());
+   return output.join('\n\n');
   }finally{await worker.terminate();}
-  return out.join('\n\n');
  }
  async function fileToImage(file){
   const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
