@@ -1076,7 +1076,7 @@ window.addEventListener('resize',()=>{
    const mat=row.match(/\b(PET|PBT|NY|PU|TA)\b/i);if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='NY'?'N':'T');}
   });
   const configs=[
-   {idx:0,place:/A\s*1\s*(?:FULL|MM)\s*SETTING/i},
+   {idx:0,place:/A\s*[1Il|]\s*(?:FULL|MM)\s*SETTING/i},
    {idx:1,place:/B\s*1\s*[X×]\s*3/i},
    {idx:2,place:/[X×]\s*3\s*B\s*1/i}
   ];
