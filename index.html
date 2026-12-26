@@ -1091,8 +1091,10 @@ window.addEventListener('resize',()=>{
    }
    if(fineness)setBar(i,'fineness',fineness);
    if(filament)setBar(i,'filament',filament);
-   // 原糸記号に連結されたタイプ表記（例：DTYSD-CH）も拾う。単語境界は要求しない。
-   const type=row.match(/(FDY|DTY|POY)/i);if(type)setBar(i,'type',type[1].toUpperCase());
+   // タイプはFDY/DTY/POYに限定せず、原糸記号の英数字4〜5文字を読み取る。ハイフン以降の補助記号は除外。
+   const typeSource=row.replace(/[‐‑‒–—−]/g,'-');
+   const typeMatch=typeSource.match(/(?:^|[\s_-])([A-Z0-9]{4,5})(?=-|[\s　]|$|[^A-Z0-9])/i);
+   if(typeMatch)setBar(i,'type',typeMatch[1]);
    const mat=row.match(/\b(PET|PBT|NY|PU|TA)\b/i);if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='NY'?'N':'T');}
   });
   const configs=[
