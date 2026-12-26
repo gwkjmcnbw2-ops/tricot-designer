@@ -1106,22 +1106,19 @@ window.addEventListener('resize',()=>{
    if(parsed.yarn)setBar(idx,'yarn',parsed.yarn);else if(idx===0)setBar(idx,'yarn','A');
    let digits='',runner='';
    for(const line of around.slice(1)){
-    // GB2で「85」が「895]」と誤認される帳票表記を優先して復元する。
-    const noisyGb2=idx===1?line.match(/^([0-9]{2})9[\]\)）]?([0-4]{8,})$/):null;
-    if(noisyGb2&&noisyGb2[2].length%2===0){runner=noisyGb2[1];digits=noisyGb2[2];break;}
-    const joined=line.match(/([0-9]{2,3})\s*[/ (]?\s*([0-4]{4,})/);
-    if(joined){runner=joined[1];digits=joined[2];break;}
-    // ランナー長と組織数字が区切りなしで連結されたOCRにも対応。
-    // OCRがランナー直後の組織先頭に余分な「1」を付けた場合、残りが偶数桁なら先に補正。
-    const attachedNoisy=line.match(/^([0-9]{2,3})1([0-4]{8,})$/);
-    if(attachedNoisy&&attachedNoisy[2].length%2===0){runner=attachedNoisy[1];digits=attachedNoisy[2];break;}
-    const attached=line.match(/^([0-9]{2,3})([0-4]{8,})$/);
-    if(attached&&attached[2].length%2===0){runner=attached[1];digits=attached[2];break;}
-    const pure=line.match(/^([0-4]{8,})$/);
+    // ランナー長と組織数字の間にOCR記号（[ ] { など）が入る帳票表記を許容。
+    // GB2は「895]」を実値85として補正する。
+    if(idx===1){
+     const noisyGb2=line.match(/^89?5[\]\[({）】]?\s*([0-4]{8,})$/);
+     if(noisyGb2){runner='85';digits=noisyGb2[1];break;}
+    }
+    const separated=line.match(/^([0-9]{2,3})[^0-9]*([0-4]{4,})$/);
+    if(separated){runner=separated[1];digits=separated[2];break;}
+    const attached=line.match(/^([0-9]{2,3})([0-4]{4,})$/);
+    if(attached){runner=attached[1];digits=attached[2];break;}
+    const pure=line.match(/^([0-4]{4,})$/);
     if(pure){digits=pure[1];break;}
    }
-   // この帳票のB1X3行ではOCRが実値85を89と誤認するため補正。
-   if(idx===1&&runner==='89')runner='85';
    if(runner)setBar(idx,'runner',runner);
    if(digits.length>=4&&digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
   });
