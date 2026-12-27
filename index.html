@@ -1188,9 +1188,13 @@ window.addEventListener('resize',()=>{
   const number=v=>{const m=clean(v).replace(/,/g,'').match(/^\s*(\d{1,3}(?:\.\d+)?)\s*$/);return m?m[1]:'';};
   // Dtex欄に「90T1」「61T」「75D」など単位・識別記号が付く場合、先頭の数値を繊度として採用する。
   const finenessNumber=v=>{const raw=clean(v).replace(/,/g,'');const m=raw.match(/^\s*(\d{1,3}(?:\.\d+)?)\s*[DT](?:\d+)?\s*$/i);return m?m[1]:number(raw);};
-  const code=clean(c['品番']).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(/^[A-Z]{1,4}[A-Z0-9]{2,8}$/.test(code))setVal('impCode',code);
-  const gsm=number(c['仕上目付']);if(gsm)setVal('impGsm',gsm);
+  // 専用枠OCRに前後のノイズが混ざった場合、末尾の「英字+数字」コードだけを候補として抽出する。
+  const rawCode=clean(c['品番']).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const codeMatch=rawCode.match(/([A-Z]{1,4}[0-9]{2,8})$/);
+  if(codeMatch)setVal('impCode',codeMatch[1]);
+  // 仕上目付枠は単一の数値トークンのみ採用。周辺にOCRノイズがあっても数字が一意で、範囲内の場合に限る。
+  const gsmTokens=clean(c['仕上目付']).match(/[0-9]{2,3}(?:\\.[0-9]+)?/g)||[];
+  if(gsmTokens.length===1&&Number(gsmTokens[0])>=50&&Number(gsmTokens[0])<=500)setVal('impGsm',gsmTokens[0]);
   const fw=number(c['仕上げW']);if(fw)setVal('impW',fw);
   const fc=number(c['仕上げC']);if(fc)setVal('impC',fc);
   const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
