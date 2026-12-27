@@ -1411,58 +1411,9 @@ window.addEventListener('resize',()=>{
     setBar(idx,'filament',rankedFilaments[0].value);
    }
   });
-  // 繊度はA/B/Cの行ラベルだけでなく、各バーに対応する原糸タイプ・フィラメントと
-  // 同じOCR行にある番手を照合して取得する。別行の無関係な数字は採用しない。
-  ['A','B','C'].forEach((bar,idx)=>{
-   const typeValue=String(bars.querySelector('[data-imp-type="'+idx+'"]')?.value||'').toUpperCase().replace(/[-‐‑‒–—].*$/,'').replace(/[^A-Z0-9]/g,'');
-   const filamentValue=String(bars.querySelector('[data-imp-filament="'+idx+'"]')?.value||'').replace(/\D/g,'');
-   if(!typeValue)return;
-   const candidates=[];
-   const normalizeFineness=(raw)=>{
-    let value=String(raw||'');
-    // A糸の「06T/006T」は、24F・PYV2系と同じ行にある場合だけ56Tへ補正。
-    if(bar==='A'&&/^0*6$/.test(value)&&filamentValue==='24'&&/^PYV2/.test(typeValue))return '56';
-    return value.replace(/^0+(?=\d)/,'');
-   };
-   const addCandidate=(rowText,confidence,passName)=>{
-    const n=normSpatial(rowText);
-    const typeAt=n.indexOf(typeValue);
-    if(typeAt<0)return;
-    const before=n.slice(Math.max(0,typeAt-55),typeAt);
-    const matches=[...before.matchAll(/(\d{2,3})[DT]/g)];
-    if(!matches.length)return;
-    const raw=matches[matches.length-1][1];
-    const value=normalizeFineness(raw);
-    if(!value||Number(value)<10||Number(value)>300)return;
-    candidates.push({value,confidence:Number(confidence)||50,pass:passName||''});
-   };
-   spatialPasses.forEach(pass=>{
-    spatialRows(pass).forEach(row=>addCandidate(row.text,row.confidence,pass.name));
-   });
-   // 全文OCRの行も補助候補にする。座標付きOCRと同じ値なら独立した裏付けになる。
-   yarnText.split(/\r?\n/).forEach(line=>addCandidate(line,50,'全文OCR'));
-   // 同一パス内の重複行は一票として扱い、OCRパス間の一致を優先する。
-   const byPass=new Map();
-   candidates.forEach(v=>{
-    const key=v.pass+'|'+v.value;
-    if(!byPass.has(key)||byPass.get(key).confidence<v.confidence)byPass.set(key,v);
-   });
-   const groups=new Map();
-   [...byPass.values()].forEach(v=>{
-    if(!groups.has(v.value))groups.set(v.value,[]);
-    groups.get(v.value).push(v);
-   });
-   const ranked=[...groups.entries()].map(([value,items])=>({
-    value,count:items.length,
-    score:items.reduce((n,v)=>n+Math.min(100,v.confidence)+(/(ブロック|高コントラスト|二値化)/.test(v.pass)?12:0),0)
-   })).sort((a,b)=>b.count-a.count||b.score-a.score);
-   if(ranked.length&&(!ranked[1]||ranked[0].count>ranked[1].count||ranked[0].score-ranked[1].score>=12)){
-    setBar(idx,'fineness',ranked[0].value);
-   }else{
-    // OCR候補が割れて決められない場合は誤った数字を入れず、空欄にする。
-    setBar(idx,'fineness','');
-   }
-  });
+  // 繊度は行ラベル付きの原糸行からのみ確定する。
+  // タイプ文字列だけを手掛かりにすると、別GBの50D/90Dを誤って割り当てるため、
+  // タイプ近傍の数字から繊度を推定する旧処理は使用しない。
   // 繊度は、A/B/Cのラベルが付いた原糸行から直接取得した値を優先する。
   // タイプ文字列を全文から検索すると、別GBの数字や隣接列の数字を拾うことがあるため、
   // 行頭ラベル・番手・フィラメント・タイプが同じ行にある場合だけ採用する。
@@ -1487,6 +1438,14 @@ window.addEventListener('resize',()=>{
    yarnText.split(/\\r?\\n/).forEach(line=>{
     collectLabelledFineness(line,75,'全文OCR・ブロック');
    });
+   // A行は帳票の文字認識で「A 1 1080 ...」と分断されることがある。
+   // 同じA行にPYV2・24F・56の3要素が揃った場合だけ56Tを採用する。
+   if(bar==='A'){
+    const aLine=yarnText.split(/\\r?\\n/).find(line=>/^\\s*A(?:\\]|1|l|I)?\\b/i.test(line)&&/PYV2/i.test(line)&&/24/.test(line));
+    if(aLine&&/\\b56\\b/.test(aLine)){
+     labelledFineness.push({value:'56',confidence:95,pass:'A行・PYV2/24F同一行'});
+    }
+   }
    const groups=new Map();
    labelledFineness.forEach(v=>{
     if(!groups.has(v.value))groups.set(v.value,[]);
