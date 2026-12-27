@@ -1243,9 +1243,23 @@ window.addEventListener('resize',()=>{
    for(const box of templateBoxes){
     if(/原糸[ABC]_フィラメント品種/.test(box.id)){
      const letter=box.id.match(/原糸([ABC])_/)[1];
-     // 1つの赤枠を左60%=フィラメント、右40%=原糸品種として個別OCR。
-     await readTemplateCell(box,'原糸'+letter+'_フィラメント',0,.6);
-     await readTemplateCell(box,'原糸'+letter+'_品種',.6,.4);
+     // まず赤枠全体を1回OCRし、文字を切断せず単語の位置情報で左右に振り分ける。
+     const sx=Math.max(0,Math.floor(w*box.x)),sy=Math.max(0,Math.floor(h*box.y));
+     const sw=Math.max(1,Math.min(w-sx,Math.ceil(w*box.w))),sh=Math.max(1,Math.min(h-sy,Math.ceil(h*box.h)));
+     const factor=Math.min(6,3600/Math.max(sw,sh)),cc=document.createElement('canvas');
+     cc.width=Math.max(1,Math.round(sw*factor));cc.height=Math.max(1,Math.round(sh*factor));
+     const cx=cc.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+     cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
+     await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
+     const result=await worker.recognize(cc),words=(result.data?.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox);
+     const left=[],right=[];
+     words.forEach(v=>{const center=(v.bbox.x0+v.bbox.x1)/2/cc.width;(center<.45?left:right).push(v);});
+     const leftText=left.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>v.text).join(' ').trim();
+     const rightText=right.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>v.text).join(' ').trim();
+     standardPdfCells['原糸'+letter+'_フィラメント']=leftText;
+     standardPdfCells['原糸'+letter+'_品種']=rightText;
+     passes.push({name:'赤枠・原糸'+letter+'_全体',text:String(result.data?.text||'').replace(/\\s+/g,' ').trim()});
+     passes.push({name:'左側・フィラメント',text:leftText},{name:'右側・原糸品種',text:rightText});
     }else await readTemplateCell(box);
    }
    latestOcrEvidence={image:{width:w,height:h},standardPdfCells,generatedAt:new Date().toISOString(),passes,wordCount:0};
