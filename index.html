@@ -1176,6 +1176,8 @@ window.addEventListener('resize',()=>{
   [0,1,2,3].forEach(i=>['org','pattern','yarn','fineness','filament','type','runner'].forEach(k=>setBar(i,k,'')));
   const clean=v=>String(v??'').trim();
   const number=v=>{const m=clean(v).replace(/,/g,'').match(/^\s*(\d{1,3}(?:\.\d+)?)\s*$/);return m?m[1]:'';};
+  // Dtex欄に「90T1」「61T」「75D」など単位・識別記号が付く場合、先頭の数値を繊度として採用する。
+  const finenessNumber=v=>{const raw=clean(v).replace(/,/g,'');const m=raw.match(/^\s*(\d{1,3}(?:\.\d+)?)\s*[DT](?:\d+)?\s*$/i);return m?m[1]:number(raw);};
   const code=clean(c['品番']).toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(/^[A-Z]{1,4}[A-Z0-9]{2,8}$/.test(code))setVal('impCode',code);
   const gsm=number(c['仕上目付']);if(gsm)setVal('impGsm',gsm);
@@ -1185,7 +1187,7 @@ window.addEventListener('resize',()=>{
   ['A','B','C'].forEach((bar,idx)=>{
    const variety=clean(c['原糸'+bar+'_品種']).toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'');
    if(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(variety))setBar(idx,'type',variety);
-   const dtex=number(c['原糸'+bar+'_Dtex']);if(dtex)setBar(idx,'fineness',dtex);
+   const dtex=finenessNumber(c['原糸'+bar+'_Dtex']);if(dtex)setBar(idx,'fineness',dtex);
   });
   ['F','M','B'].forEach((bar,idx)=>{
    const placement=clean(c[bar+'_配置']).toUpperCase().replace(/\s+/g,' ');
