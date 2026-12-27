@@ -1386,6 +1386,30 @@ window.addEventListener('resize',()=>{
      setBar(idx,'type',rankedTypes[0].value);
     }
    }
+   // フィラメント数は必ずA/B/Cそれぞれのラベル付き行から個別取得する。
+   const rowFilamentCandidates=[];
+   spatialPasses.forEach(pass=>{
+    spatialRows(pass).forEach(row=>{
+     const n=normSpatial(row.text);
+     if(!new RegExp('^'+bar+'(?:1)?(?=[0-9A-Z-])').test(n))return;
+     const m=n.match(/\d{2,3}[DT](\d{1,2})-/);
+     if(!m)return;
+     const value=m[1];
+     if(Number(value)>0&&Number(value)<=240)rowFilamentCandidates.push({value,confidence:row.confidence||0,pass:pass.name||''});
+    });
+   });
+   const filamentGroups=new Map();
+   rowFilamentCandidates.forEach(v=>{
+    if(!filamentGroups.has(v.value))filamentGroups.set(v.value,[]);
+    filamentGroups.get(v.value).push(v);
+   });
+   const rankedFilaments=[...filamentGroups.entries()].map(([value,items])=>({
+    value,count:items.length,
+    score:items.reduce((n,v)=>n+v.confidence+(/疎な配置/.test(v.pass)?8:0),0)
+   })).sort((a,b)=>b.count-a.count||b.score-a.score);
+   if(rankedFilaments.length&&(!rankedFilaments[1]||rankedFilaments[0].count>rankedFilaments[1].count||rankedFilaments[0].score-rankedFilaments[1].score>=12)){
+    setBar(idx,'filament',rankedFilaments[0].value);
+   }
   });
   // 繊度はA/B/Cの行ラベルだけでなく、各バーに対応する原糸タイプ・フィラメントと
   // 同じOCR行にある番手を照合して取得する。別行の無関係な数字は採用しない。
