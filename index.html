@@ -352,9 +352,9 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
  <div class="import-dialog">
   <h2 id="importTitle">設計書の読み込み</h2>
-  <p class="import-note">写真・画像またはPDFを読み取り、内容を確認・修正してから反映します。読み取った時点では既存の設計データは変更されません。</p>
-  <div class="actions"><input id="importFile" type="file" accept="image/*,application/pdf,.pdf"></div>
-  <div id="importProgress" class="import-progress">画像またはPDFを選択してください。</div>
+  <p class="import-note">標準様式のPDFを読み取り、内容を確認・修正してから反映します。読み取った時点では既存の設計データは変更されません。</p>
+  <div class="actions"><input id="importFile" type="file" accept="application/pdf,.pdf"></div>
+  <div id="importProgress" class="import-progress">標準様式のPDFを選択してください。</div>
   <label for="importOcrText">OCR読み取り結果（必要に応じて修正可能）</label>
   <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
   <div class="import-grid">
@@ -1510,6 +1510,25 @@ window.addEventListener('resize',()=>{
    });
   }
 
+  // 標準PDFのセル認識値を最終値とする。全文OCRの近傍値・糸本数からの補完は採用しない。
+  if(evidence?.standardPdfCells){
+   const c=evidence.standardPdfCells;
+   const number=v=>{const m=String(v||'').replace(/,/g,'').match(/\\d{1,3}(?:\\.\\d+)?/);return m?m[0]:'';};
+   setVal('impGsm',number(c['仕上目付']));setVal('impW',number(c['製品密度W']));
+   setVal('impC',number(c['製品密度C']));setVal('impGauge',number(c['ゲージ']));setVal('impStitch','');
+   ['A','B','C'].forEach((bar,idx)=>{
+    const raw=String(c['原糸'+bar]||'').toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\\s+/g,'');
+    const m=raw.match(/(\\d{2,3})[DT]-?(\\d{1,2})-([A-Z0-9]+(?:-[A-Z0-9]+)*)/);
+    setBar(idx,'fineness',m?m[1]:'');setBar(idx,'filament',m?m[2]:'');setBar(idx,'type',m?m[3].split('-')[0]:'');
+    const cond=['F','M','B'][idx],placement=String(c['配置'+cond]||'').toUpperCase().replace(/\\s+/g,' ').trim();
+    if(/FULL\\s*SETTING/.test(placement)){setBar(idx,'pattern','F.S.');setBar(idx,'yarn',idx===0?'A':idx===1?'B':'C');}
+    else{const pm=placement.match(/([ABC])\\s*(\\d+)\\s*[×Xx]\\s*(\\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}else{setBar(idx,'pattern','');setBar(idx,'yarn','');}}
+    setBar(idx,'runner',number(c['ランナー'+cond]));
+    const org=String(c['組織'+cond]||'').replace(/\\D/g,'');
+    setBar(idx,'org',org.length>=4&&org.length%2===0?org.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'):'');
+   });
+  }
+
  }
  async function loadScript(src,globalName){
   if(window[globalName])return;
@@ -1694,6 +1713,33 @@ window.addEventListener('resize',()=>{
      passes.push({name:'原糸明細・行検出ログ',text:yarnRowLog,words:[]});
     }
    }
+   // 標準PDFはA4固定様式。項目の意味を全文OCRから推測せず、帳票上の固定セルを個別認識する。
+   const standardPdfCells={};
+   const readTemplateCell=async(name,box,psm='7')=>{
+    const [x0,y0,x1,y1]=box,sx=Math.max(0,Math.floor(w*x0)),sy=Math.max(0,Math.floor(h*y0));
+    const sw=Math.max(1,Math.min(w-sx,Math.ceil(w*(x1-x0)))),sh=Math.max(1,Math.min(h-sy,Math.ceil(h*(y1-y0))));
+    const factor=Math.min(6,3600/Math.max(sw,sh)),cc=document.createElement('canvas');
+    cc.width=Math.max(1,Math.round(sw*factor));cc.height=Math.max(1,Math.round(sh*factor));
+    const cx=cc.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+    cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
+    await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
+    const result=await worker.recognize(cc),value=String(result.data?.text||'').replace(/\s+/g,' ').trim();
+    standardPdfCells[name]=value;passes.push(makeEvidence('PDFセル・'+name,result,factor,sy,sx));return value;
+   };
+   // A4ページ内の固定位置（正規化座標）。PDFレンダリング解像度に依存しない。
+   await readTemplateCell('仕上目付',[0.765,0.166,0.89,0.188]);
+   await readTemplateCell('製品密度W',[0.438,0.239,0.503,0.261]);
+   await readTemplateCell('製品密度C',[0.503,0.239,0.565,0.261]);
+   await readTemplateCell('ゲージ',[0.625,0.204,0.69,0.226]);
+   const yarnRowY=[[0.294,0.314],[0.315,0.335],[0.336,0.356]];
+   for(let i=0;i<3;i++)await readTemplateCell('原糸'+['A','B','C'][i],[0.205,yarnRowY[i][0],0.445,yarnRowY[i][1]]);
+   const conditionY=[[0.574,0.596],[0.596,0.618],[0.618,0.640]];
+   for(let i=0;i<3;i++){
+    const bar=['F','M','B'][i],yr=conditionY[i];
+    await readTemplateCell('配置'+bar,[0.12,yr[0],0.40,yr[1]]);
+    await readTemplateCell('ランナー'+bar,[0.48,yr[0],0.55,yr[1]]);
+    await readTemplateCell('組織'+bar,[0.60,yr[0],0.88,yr[1]]);
+   }
    latestOcrEvidence={
     image:{width:w,height:h},
     generatedAt:new Date().toISOString(),
@@ -1722,30 +1768,7 @@ window.addEventListener('resize',()=>{
    if(!context)throw new Error('PDF画像を作成できませんでした');
    await page.render({canvasContext:context,viewport}).promise;return canvas;
   }
-  progress.textContent='画像ファイルを展開しています…';
-  if(!file.type.startsWith('image/')&&!/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name)){
-   throw new Error('対応していないファイル形式です。JPEG・PNG画像またはPDFを選択してください');
-  }
-  const objectUrl=URL.createObjectURL(file);
-  try{
-   const img=new Image();
-   await new Promise((resolve,reject)=>{
-    img.onload=resolve;
-    img.onerror=()=>reject(new Error('画像を開けません。HEIC形式など、ブラウザで表示できない画像の可能性があります。JPEGまたはPNGに変換して再度お試しください'));
-    img.src=objectUrl;
-   });
-   if(!img.naturalWidth||!img.naturalHeight)throw new Error('画像サイズを取得できませんでした');
-   const scale=Math.min(1,5000/Math.max(img.naturalWidth,img.naturalHeight));
-   const canvas=document.createElement('canvas');
-   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
-   canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-   const context=canvas.getContext('2d');
-   if(!context)throw new Error('画像を読み込む領域を作成できませんでした');
-   context.drawImage(img,0,0,canvas.width,canvas.height);
-   return canvas;
-  }finally{
-   URL.revokeObjectURL(objectUrl);
-  }
+  throw new Error('設計書の読み込みは標準様式のPDFに統一しています。PDFファイルを選択してください');
  }
  buildImportBars();
  $i('importOpenBtn').addEventListener('click',open);
