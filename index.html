@@ -947,14 +947,10 @@ window.addEventListener('resize',()=>{
  const previewStage=$i('pdfPreviewStage'),previewCanvas=$i('pdfPreviewCanvas'),previewRegions=$i('pdfPreviewRegions');
  let pendingPdfImage=null,templateBoxes=[];
  const initialTemplateBoxes=[
-  // 上段：設計書ヘッダー
-  {id:'品番',x:.34,y:.075,w:.22,h:.025},{id:'品名コード',x:.58,y:.075,w:.20,h:.025},{id:'柄名',x:.34,y:.105,w:.48,h:.025},
-  {id:'混用率',x:.10,y:.205,w:.22,h:.027},{id:'幅',x:.34,y:.205,w:.13,h:.027},{id:'長さ',x:.49,y:.205,w:.13,h:.027},
-  {id:'機械型式',x:.10,y:.475,w:.22,h:.025},{id:'機械幅',x:.34,y:.475,w:.13,h:.025},{id:'機械密度',x:.49,y:.475,w:.17,h:.025},
-  // 上段：密度・目付・機械条件
-  {id:'仕上目付',x:.75,y:.16,w:.15,h:.03},{id:'持掛目付',x:.75,y:.19,w:.15,h:.025},
-  {id:'生機目付',x:.75,y:.215,w:.15,h:.025},{id:'下晒目付',x:.75,y:.24,w:.15,h:.025},
-  {id:'製品目付',x:.75,y:.265,w:.15,h:.025},{id:'製品密度',x:.40,y:.24,w:.17,h:.027},
+  // 必要項目：品番、仕上目付、仕上げW/C、ゲージ
+  {id:'品番',x:.34,y:.075,w:.22,h:.025},
+  {id:'仕上目付',x:.75,y:.16,w:.15,h:.03},
+  {id:'仕上げW',x:.40,y:.24,w:.085,h:.027},{id:'仕上げC',x:.485,y:.24,w:.085,h:.027},
   {id:'ゲージ',x:.63,y:.515,w:.06,h:.025},
   // 原糸明細：A/B/Cそれぞれの行を項目別に指定
   {id:'原糸A_番手',x:.205,y:.294,w:.075,h:.020},{id:'原糸A_品種',x:.28,y:.294,w:.105,h:.020},{id:'原糸A_Dtex',x:.385,y:.294,w:.07,h:.020},{id:'原糸A_正味糸量',x:.455,y:.294,w:.09,h:.020},
@@ -1599,8 +1595,9 @@ window.addEventListener('resize',()=>{
    const number=v=>{const m=String(v||'').replace(/,/g,'').match(/\\d{1,3}(?:\\.\\d+)?/);return m?m[0]:'';};
    const finish=number(c['仕上目付']);
    if(finish)setVal('impGsm',finish);
-   const density=String(c['製品密度']||'').match(/(\\d{1,3}(?:\\.\\d+)?)\\s*[×xX]\\s*(\\d{1,3}(?:\\.\\d+)?)/);
-   if(density){setVal('impW',density[1]);setVal('impC',density[2]);}
+   const finishW=number(c['仕上げW']),finishC=number(c['仕上げC']);
+   if(finishW)setVal('impW',finishW);
+   if(finishC)setVal('impC',finishC);
    const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
    ['A','B','C'].forEach((bar,idx)=>{
     const raw=String(c['原糸'+bar]||'').toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\\s+/g,'');
@@ -1816,7 +1813,8 @@ window.addEventListener('resize',()=>{
    // A4ページ内の固定位置（正規化座標）。PDFレンダリング解像度に依存しない。
    const previewBox=id=>{const b=templateBoxes.find(v=>v.id===id);return b?[b.x,b.y,b.x+b.w,b.y+b.h]:null;};
    await readTemplateCell('仕上目付',previewBox('仕上目付')||[0.75,0.16,0.90,0.19],'8');
-   await readTemplateCell('製品密度',previewBox('製品密度')||[0.40,0.24,0.57,0.267],'8');
+   await readTemplateCell('仕上げW',previewBox('仕上げW')||[0.40,0.24,0.485,0.267],'8');
+   await readTemplateCell('仕上げC',previewBox('仕上げC')||[0.485,0.24,0.57,0.267],'8');
    await readTemplateCell('ゲージ',previewBox('ゲージ')||[0.63,0.515,0.69,0.54],'8');
    for(const label of ['A','B','C']){
     const parts=[];
