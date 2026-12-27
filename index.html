@@ -1438,14 +1438,14 @@ window.addEventListener('resize',()=>{
    });
    // 全文・ブロック再認識も同じGBラベルと原糸タイプが連続する場合に限り候補化する。
    // 疎な配置で生じた番手の誤読より、原糸明細ブロックの行認識を優先する。
-   yarnText.split(/\\r?\\n/).forEach(line=>{
+   yarnText.split(/\r?\n/).forEach(line=>{
     collectLabelledFineness(line,75,'全文OCR・ブロック');
    });
    // A行は「A] 1 ...」のようにラベルがOCR誤認識されることがある。
    // A行の同一行に24F・PYV2・56が揃った場合は、他GBの番手候補に左右されず56Tを確定する。
    let aRow56Evidence=false;
    if(bar==='A'){
-    const aLine=yarnText.split(/\\r?\\n/).find(line=>{
+    const aLine=yarnText.split(/\r?\n/).find(line=>{
      const normalized=normSpatial(line);
      return /^A(?:1|\\])?/.test(normalized)&&
       normalized.includes('PYV2')&&/24/.test(normalized)&&/56/.test(normalized);
