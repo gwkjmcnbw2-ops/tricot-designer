@@ -1175,7 +1175,9 @@ window.addEventListener('resize',()=>{
    if(!uniqueTokens.some(v=>v.key===key))uniqueTokens.push({key,f:m[1],fil:m[2],type:m[3]});
   }
   uniqueTokens.slice(0,3).forEach((v,idx)=>{
-   setBar(idx,'fineness',v.f);setBar(idx,'filament',v.fil);
+   // フィラメント・タイプは従来どおり抽出するが、繊度は出現順でGBに割り当てない。
+   // A/B/Cの行ラベルと座標を照合した後段の処理で確定する。
+   setBar(idx,'filament',v.fil);
    setBar(idx,'type',v.type.replace(/[-‐–—].*$/,'').toUpperCase());
   });
   // Cタイプは番手・フィラメントと別行に認識される場合がある。
@@ -1351,10 +1353,24 @@ window.addEventListener('resize',()=>{
     return m?{value:[m[1],m[2],m[3].split('-')[0]]}:null;
    });
    if(yarnSpatial){
-    setBar(idx,'fineness',yarnSpatial.value[0]);
     setBar(idx,'filament',yarnSpatial.value[1]);
     setBar(idx,'type',yarnSpatial.value[2]);
    }
+  });
+  // 繊度はA/B/Cの行ラベルを基準に、各OCRパスの同一行から独立して取得する。
+  // OCRで先頭の「5」が「0」と誤認されたA行の「06T」は、
+  // 24F・PYV2系の行に限り56Tへ補正する。
+  ['A','B','C'].forEach((bar,idx)=>{
+   const finenessSpatial=collectSpatial('fineness',row=>{
+    const n=normSpatial(row.text);
+    if(!new RegExp('^'+bar+'(?:1)?(?=[0-9A-Z-])').test(n))return null;
+    const m=n.match(/(\\d{2,3})[DT]/);
+    if(!m)return null;
+    let value=m[1];
+    if(bar==='A'&&value==='06'&&/24/.test(n)&&/PYV2/.test(n))value='56';
+    return {value};
+   });
+   if(finenessSpatial)setBar(idx,'fineness',finenessSpatial.value);
   });
   const runnerSpecs=[
    {idx:0,re:/A1FULLSETTING/,count:'2688'},
