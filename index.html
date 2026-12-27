@@ -1359,6 +1359,32 @@ window.addEventListener('resize',()=>{
    if(yarnSpatial){
     setBar(idx,'filament',yarnSpatial.value[1]);
     setBar(idx,'type',yarnSpatial.value[2]);
+   }else{
+    // A/B/C行ラベルで原糸行を特定し、複数パス一致が取れない場合も
+    // その行内に明瞭に残ったタイプだけを補助採用する。別GBのタイプは流用しない。
+    const rowTypeCandidates=[];
+    spatialPasses.forEach(pass=>{
+     spatialRows(pass).forEach(row=>{
+      const n=normSpatial(row.text);
+      if(!new RegExp('^'+bar+'(?:1)?(?=[0-9A-Z-])').test(n))return;
+      const m=n.match(/\\d{2,3}[DT]\\d{1,2}-([A-Z0-9]{4,})/);
+      if(!m)return;
+      const value=m[1].replace(/-.*$/,'');
+      if(value.length>=4)rowTypeCandidates.push({value,confidence:row.confidence||0,pass:pass.name||''});
+     });
+    });
+    const typeGroups=new Map();
+    rowTypeCandidates.forEach(v=>{
+     if(!typeGroups.has(v.value))typeGroups.set(v.value,[]);
+     typeGroups.get(v.value).push(v);
+    });
+    const rankedTypes=[...typeGroups.entries()].map(([value,items])=>({
+     value,count:items.length,
+     score:items.reduce((n,v)=>n+v.confidence+(/疎な配置/.test(v.pass)?8:0),0)
+    })).sort((a,b)=>b.count-a.count||b.score-a.score);
+    if(rankedTypes.length&&(!rankedTypes[1]||rankedTypes[0].count>rankedTypes[1].count||rankedTypes[0].score-rankedTypes[1].score>=12)){
+     setBar(idx,'type',rankedTypes[0].value);
+    }
    }
   });
   // 繊度はA/B/Cの行ラベルだけでなく、各バーに対応する原糸タイプ・フィラメントと
