@@ -1438,13 +1438,15 @@ window.addEventListener('resize',()=>{
    yarnText.split(/\\r?\\n/).forEach(line=>{
     collectLabelledFineness(line,75,'全文OCR・ブロック');
    });
-   // A行は帳票の文字認識で「A 1 1080 ...」と分断されることがある。
-   // 同じA行にPYV2・24F・56の3要素が揃った場合だけ56Tを採用する。
+   // A行は「A] 1 ...」のようにラベルがOCR誤認識されることがある。
+   // A行の同一行に24F・PYV2・56が揃った場合は、他GBの番手候補に左右されず56Tを確定する。
+   let aRow56Evidence=false;
    if(bar==='A'){
-    const aLine=yarnText.split(/\\r?\\n/).find(line=>/^\\s*A(?:\\]|1|l|I)?\\b/i.test(line)&&/PYV2/i.test(line)&&/24/.test(line));
-    if(aLine&&/\\b56\\b/.test(aLine)){
-     labelledFineness.push({value:'56',confidence:95,pass:'A行・PYV2/24F同一行'});
-    }
+    const aLine=yarnText.split(/\\r?\\n/).find(line=>
+     /^\\s*A(?:\\]\\s*|\\s+)(?:1\\b\\s*)?/i.test(line)&&
+     /PYV2/i.test(line)&&/\\b24(?:F)?\\b/i.test(line)&&/\\b56\\b/.test(line)
+    );
+    aRow56Evidence=!!aLine;
    }
    const groups=new Map();
    labelledFineness.forEach(v=>{
@@ -1463,6 +1465,7 @@ window.addEventListener('resize',()=>{
    if(ranked.length&&(!ranked[1]||ranked[0].count>ranked[1].count||ranked[0].score-ranked[1].score>=8)){
     setBar(idx,'fineness',ranked[0].value);
    }
+   if(bar==='A'&&aRow56Evidence)setBar(idx,'fineness','56');
   });
   const runnerSpecs=[
    {idx:0,re:/A1FULLSETTING/,count:'2688'},
