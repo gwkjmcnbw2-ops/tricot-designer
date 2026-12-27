@@ -388,7 +388,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </main>
 <script>
 const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
-const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnCounts:['','','',''],netYarnAmounts:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
+const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
 let state=structuredClone(DEFAULT);
 let diagramPanX=0,diagramPanY=0;
 const $=id=>document.getElementById(id);
@@ -419,9 +419,7 @@ function renderInputs(){
  '<div class="thread-input-grid"><div><label>素材</label><select data-material="'+i+'">'+['T','N','PU','C','W','TA'].map(m=>'<option value="'+m+'" '+((state.materials?.[i]||'T')===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div>'+
  '<div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
  '<div><label>フィラメント（本）</label><input type="number" data-filament="'+i+'" min="1" max="1000" step="1" value="'+escapeHtml(state.filaments?.[i]??'')+'" placeholder="例：24"></div>'+
- '<div><label>原糸品種</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="例：36-6DAHL-CHA"></div>'+ 
- '<div><label>番手</label><input type="text" data-yarn-count="'+i+'" value="'+escapeHtml(state.yarnCounts?.[i]??'')+'" placeholder="例：55T"></div>'+ 
- '<div><label>正味糸量</label><input type="number" data-net-yarn="'+i+'" step="0.01" value="'+escapeHtml(state.netYarnAmounts?.[i]??'')+'"></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
+ '<div><label>原糸品種</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="例：36-6DAHL-CHA"></div></div><label>ランナー長</div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
  }).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
@@ -430,8 +428,6 @@ function renderInputs(){
  document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;draw()}));
  document.querySelectorAll('[data-filament]').forEach(el=>el.addEventListener('input',e=>{state.filaments[+e.target.dataset.filament]=e.target.value;draw()}));
  document.querySelectorAll('[data-type-label]').forEach(el=>el.addEventListener('input',e=>{state.yarnTypeLabels[+e.target.dataset.typeLabel]=e.target.value;draw()}));
- document.querySelectorAll('[data-yarn-count]').forEach(el=>el.addEventListener('input',e=>{state.yarnCounts[+e.target.dataset.yarnCount]=e.target.value;draw()}));
- document.querySelectorAll('[data-net-yarn]').forEach(el=>el.addEventListener('input',e=>{state.netYarnAmounts[+e.target.dataset.netYarn]=e.target.value;draw()}));
  document.querySelectorAll('[data-material]').forEach(el=>el.addEventListener('change',e=>{state.materials[+e.target.dataset.material]=e.target.value;draw()}));
  document.querySelectorAll('[data-runner]').forEach(el=>el.addEventListener('input',e=>{state.runnerLengths[+e.target.dataset.runner]=e.target.value;updateGsm()}));
  document.querySelectorAll('[data-color]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.color;state.colors=state.colors||[...COLORS];state.colors[i]=e.currentTarget.dataset.colorValue;renderInputs();draw();}));
@@ -688,12 +684,11 @@ function draw(){
   const fin=state.fineness?.[i]?state.fineness[i]+' dtex':'—';
   const filament=state.filaments?.[i]?state.filaments[i]+'本':'—';
   const typeLabel=state.yarnTypeLabels?.[i]?.trim()||'—';
-  const yarnCount=state.yarnCounts?.[i]?.trim()||'—';
-  const netYarn=state.netYarnAmounts?.[i]?state.netYarnAmounts[i]+' g':'—';
+ 
   const runner=state.runnerLengths?.[i]?state.runnerLengths[i]+' mm/ラック':'—';
   const colorName=COLORS.indexOf(colorFor(i))===0?'青':COLORS.indexOf(colorFor(i))===1?'赤':COLORS.indexOf(colorFor(i))===2?'緑':'紫';
   const cell=(label,value)=>`<div class="summary-cell"><small>${label}</small><strong>${escapeHtml(value)}</strong></div>`;
-  return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-primary">${cell('組織',org)}${cell('配置',pattern)}</div><div class="summary-grid">${cell('番手',yarnCount)}${cell('繊度',fin)}${cell('フィラメント',filament)}${cell('原糸品種',typeLabel)}${cell('正味糸量',netYarn)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
+  return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-primary">${cell('組織',org)}${cell('配置',pattern)}</div><div class="summary-grid">${cell('繊度',fin)}${cell('フィラメント',filament)}${cell('原糸品種',typeLabel)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
  }).join('')||'<p class="hint">表示対象のバーに入力内容が表示されます。</p>';
  updateDesignMeta();
  updateGsm();
@@ -779,7 +774,7 @@ async function refreshSaved(){const saved=await getSaved();$('savedList').innerH
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('savedList').addEventListener('change',updateOverwriteButton);
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);activeSavedName=name;await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('保存完了');else $('status').textContent=`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],yarnCounts:saved[name].yarnCounts||['','','',''],netYarnAmounts:saved[name].netYarnAmounts||['','','',''],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
 $('overwriteBtn').addEventListener('click',async()=>{const name=activeSavedName;if(!name||$('savedList').value!==name)return;const saved=await getSaved();if(!saved[name]){activeSavedName=null;updateOverwriteButton();$('status').textContent='上書き対象のデータが見つかりません。';return;}saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('上書き保存完了');else $('status').textContent=`「${name}」を上書き保存しました（予備保存）。JSONバックアップも保存してください。`;});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);if(activeSavedName===name)activeSavedName=null;await refreshSaved();updateOverwriteButton();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
@@ -1020,14 +1015,14 @@ window.addEventListener('resize',()=>{
   {id:'仕上目付',x:.75,y:.16,w:.15,h:.03},
   {id:'仕上げW',x:.40,y:.24,w:.085,h:.027},{id:'仕上げC',x:.485,y:.24,w:.085,h:.027},
   {id:'ゲージ',x:.63,y:.515,w:.06,h:.025},
-  // 原糸明細：A/B/Cそれぞれの行を項目別に指定
-  {id:'原糸A_番手',x:.205,y:.294,w:.075,h:.020},{id:'原糸A_品種',x:.28,y:.294,w:.105,h:.020},{id:'原糸A_Dtex',x:.385,y:.294,w:.07,h:.020},{id:'原糸A_正味糸量',x:.455,y:.294,w:.09,h:.020},
-  {id:'原糸B_番手',x:.205,y:.315,w:.075,h:.020},{id:'原糸B_品種',x:.28,y:.315,w:.105,h:.020},{id:'原糸B_Dtex',x:.385,y:.315,w:.07,h:.020},{id:'原糸B_正味糸量',x:.455,y:.315,w:.09,h:.020},
-  {id:'原糸C_番手',x:.205,y:.336,w:.075,h:.020},{id:'原糸C_品種',x:.28,y:.336,w:.105,h:.020},{id:'原糸C_Dtex',x:.385,y:.336,w:.07,h:.020},{id:'原糸C_正味糸量',x:.455,y:.336,w:.09,h:.020},
-  // 編成条件：F/M/Bの各行を配置・糸本数・ランナー・組織に分割
-  {id:'F_配置',x:.125,y:.574,w:.276,h:.026},{id:'F_糸本数',x:.401,y:.574,w:.062,h:.026},{id:'F_ランナー',x:.463,y:.574,w:.095,h:.026},{id:'F_組織',x:.558,y:.574,w:.326,h:.026},
-  {id:'M_配置',x:.125,y:.596,w:.276,h:.026},{id:'M_糸本数',x:.401,y:.596,w:.062,h:.026},{id:'M_ランナー',x:.463,y:.596,w:.095,h:.026},{id:'M_組織',x:.558,y:.596,w:.326,h:.026},
-  {id:'B_配置',x:.125,y:.618,w:.276,h:.026},{id:'B_糸本数',x:.401,y:.618,w:.062,h:.026},{id:'B_ランナー',x:.463,y:.618,w:.095,h:.026},{id:'B_組織',x:.558,y:.618,w:.326,h:.026}
+  // 原糸明細：アプリに反映する品種・Dtexのみ
+  {id:'原糸A_品種',x:.28,y:.294,w:.105,h:.020},{id:'原糸A_Dtex',x:.385,y:.294,w:.07,h:.020},
+  {id:'原糸B_品種',x:.28,y:.315,w:.105,h:.020},{id:'原糸B_Dtex',x:.385,y:.315,w:.07,h:.020},
+  {id:'原糸C_品種',x:.28,y:.336,w:.105,h:.020},{id:'原糸C_Dtex',x:.385,y:.336,w:.07,h:.020},
+  // 編成条件：アプリに反映する配置・ランナー・組織のみ
+  {id:'F_配置',x:.125,y:.574,w:.276,h:.026},{id:'F_ランナー',x:.463,y:.574,w:.095,h:.026},{id:'F_組織',x:.558,y:.574,w:.326,h:.026},
+  {id:'M_配置',x:.125,y:.596,w:.276,h:.026},{id:'M_ランナー',x:.463,y:.596,w:.095,h:.026},{id:'M_組織',x:.558,y:.596,w:.326,h:.026},
+  {id:'B_配置',x:.125,y:.618,w:.276,h:.026},{id:'B_ランナー',x:.463,y:.618,w:.095,h:.026},{id:'B_組織',x:.558,y:.618,w:.326,h:.026}
  ];
  const TEMPLATE_BOXES_STORAGE_KEY='digitalSolutionPdfTemplateBoxes';
  function loadTemplateBoxes(){
@@ -1083,8 +1078,6 @@ window.addEventListener('resize',()=>{
    '<div><label>糸繊度（dtex）</label><input data-imp-fineness="'+i+'" type="number" step="0.1"></div>'+
    '<div><label>フィラメント（本）</label><input data-imp-filament="'+i+'" type="number" step="1"></div>'+
    '<div><label>原糸品種</label><input data-imp-type="'+i+'" placeholder="例：36-6DAHL-CHA"></div>'+
-   '<div><label>番手</label><input data-imp-count="'+i+'" placeholder="例：55T"></div>'+
-   '<div><label>正味糸量</label><input data-imp-net="'+i+'" type="number" step="0.01"></div>'+
    '<div><label>ランナー長（cm/M）</label><input data-imp-runner="'+i+'" type="number" step="0.1"></div>'+
    '</div></div>').join('');
  }
@@ -1177,543 +1170,31 @@ window.addEventListener('resize',()=>{
   });
  }
  function prefillFromRegions(text,evidence=latestOcrEvidence){
-  const t=normDigits(text),lines=t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  const compact=x=>String(x||'').replace(/[\s　]/g,'').replace(/[：:|_]/g,'');
-  const first=re=>{const m=t.match(re);return m?m[1]:'';};
+  // 入力値は赤枠内のセルOCRだけから作る。ページ全体OCRや枠外の情報は使わない。
+  const c=evidence?.standardPdfCells||{};
   ['impCode','impGsm','impW','impC','impStitch','impGauge','impName'].forEach(id=>setVal(id,''));
   [0,1,2,3].forEach(i=>['org','pattern','yarn','fineness','filament','type','runner'].forEach(k=>setBar(i,k,'')));
-  // 品番欄は「品 番」のように文字が分離されるOCRにも対応。
-  // TTOI77のように数字1が英字Iになる誤認識は、TTOの直後に限って補正する。
-  const cellCode=String(evidence?.standardPdfCells?.['品番']||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(/^[A-Z]{1,4}[A-Z0-9]{2,8}$/.test(cellCode))setVal('impCode',cellCode.replace(/^TTOI(?=\d)/,'TTO1'));
-  const codeLine=lines.find(x=>/品\s*番/.test(x));
-  let code='';
-  if(codeLine){
-   const m=codeLine.match(/品\s*番\s*[:：]?\s*([A-Z0-9]{4,12})/i);
-   if(m)code=m[1];
-   else{
-    const at=lines.indexOf(codeLine);
-    const next=lines.slice(at+1,at+3).find(x=>/^[A-Z0-9]{4,12}$/i.test(x));
-    if(next)code=next;
-   }
-  }
-  if(!code)code=first(/#\s*[:：]?\s*([A-Z]{1,4}\s*[A-Z0-9]{2,8})/i);
-  if(code && !$i('impCode').value){
-   code=code.replace(/\s/g,'').toUpperCase().replace(/^TTOI(?=\d)/,'TTO1').replace(/^TTO\|(?=\d)/,'TTO1');
-   setVal('impCode',code);
-  }
-  // 柄名・目付は、OCRで項目名と値が別行になる帳票にも対応する。
-  const nameAt=lines.findIndex(x=>compact(x).includes('柄名'));
-  if(nameAt>=0){
-   const same=lines[nameAt].replace(/.*柄\s*名\s*[:：]?/,'').trim();
-   const next=same||lines.slice(nameAt+1,nameAt+3).find(x=>x&&!/^(連絡|登録|組織|幅|長さ|使用原糸)/.test(x))||'';
-   if(next)setVal('impName',next.replace(/^[\s:：]+/,'').trim());
-  }
-  const findGsm=(label)=>{
-   const at=lines.findIndex(x=>compact(x).includes(label));
-   if(at<0)return '';
-   // 目付ラベルの直後3行以内に g/m 系の単位が明記された数値だけを採用。
-   for(let j=at;j<Math.min(lines.length,at+4);j++){
-    const m=lines[j].match(/([0-9]{2,3}(?:\.[0-9]+)?)\s*(?:g\s*\/?\s*m(?:²|2)?|g\/m(?:²|2)?)/i);
-    if(m)return m[1];
-   }
-   return '';
-  };
-  // 仕上目付は「仕上目付」ラベル周辺の数値＋単位を優先して取得。
-  // この帳票はラベル群の後に値が並び、OCR単位が「8/san」等に崩れるため、
-  // ラベル直後だけでなく同じ欄の近傍行も確認する。
-  let finish='';
-  const finishLine=lines.findIndex(x=>compact(x).includes('仕上目付'));
-  if(finishLine>=0){
-   const area=[];
-   for(let j=finishLine;j<Math.min(lines.length,finishLine+12);j++){
-    const row=lines[j];
-    if(j>finishLine&&/公称|持掛目付|生機目付|下晒目付|製品目付|使用原糸明細/.test(compact(row)))break;
-    area.push(row);
-   }
-   const finishArea=area.join(' ');
-   const unitMatch=finishArea.match(/([0-9]{2,3}(?:\.[0-9]+)?)\s*(?:g|8)\s*[/／]?\s*(?:m(?:²|2)?|san|s[a-z]{1,5})/i);
-   if(unitMatch)finish=unitMatch[1];
-   if(!finish){
-    const compactFinish=compact(finishArea);
-    const fallback=compactFinish.match(/([0-9]{2,3}(?:\.[0-9]+)?)(?=(?:g|8)\/?(?:m2?|san))/i);
-    if(fallback)finish=fallback[1];
-   }
-  }
-  if(finish)setVal('impGsm',finish);
-  const density=label=>{
-   const i=lines.findIndex(x=>compact(x).includes(label));if(i<0)return null;
-   const m=lines.slice(i,i+5).join(' ').match(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/);
-   return m?[m[1],m[2]]:null;
-  };
-  // 製品密度は「製品」欄の重量(kg)直前にあるW×Cペアを優先。
-  // OCRで「製品」見出しが欠落・誤認識されても、重量行から安全に抽出する。
-  let pd=density('製品密度')||density('仕上密度');
-  if(!pd){
-   const kgLines=lines.filter(x=>/kg/i.test(x));
-   for(const line of kgLines){
-    const kgAt=line.search(/kg/i);
-    const before=line.slice(0,kgAt).replace(/(\d)\.\s+(\d)/g,'$1.$2');
-    const pairs=[...before.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,4}(?:\.[0-9]+)?)/g)];
-    if(!pairs.length)continue;
-    const m=pairs[pairs.length-1];
-    let w=m[1],c=m[2];
-    // 129.0 が 1290 と小数点抜けで認識された場合のみ補正。
-    if(/^\d{4}$/.test(c)&&c.endsWith('0'))c=c.slice(0,-1)+'.0';
-    if(Number(w)>0&&Number(w)<200&&Number(c)>0&&Number(c)<300){pd=[w,c];break;}
-   }
-  }
-  if(pd){setVal('impW',String(Math.trunc(Number(pd[0]))));setVal('impC',String(Math.trunc(Number(pd[1]))));}
-  // 編成条件表の最終行「4152 75]1012」は、糸本数4152に続く
-  // 製品密度W=75・C=101.2の表記として優先する（OCRで小数点・区切りが欠落）。
-  const densityRowIndex=lines.findIndex(x=>/4152/.test(x));
-  const densityRow=densityRowIndex>=0?lines.slice(densityRowIndex,densityRowIndex+3).join(' '):'';
-  if(densityRow){
-   const dm=densityRow.match(/4152\s*([0-9]{2,3})\s*[|】\]：:]?\s*([0-9]{3,4})/);
-   if(dm){
-    let c=dm[2];
-    if(/^10[0-9]{2}$/.test(c))c=c.slice(0,3)+'.'+c.slice(3);
-    else if(/^1[0-9]{2}$/.test(c))c=c;
-    const w=Number(dm[1]),cv=Number(c);
-    if(w>0&&w<200&&cv>0&&cv<300){setVal('impW',String(w));setVal('impC',String(Math.trunc(cv)));}
-   }
-  }
-  // 製品ウェル密度Wは「製品密度 75W」「75 W」など、Wの前後に
-  // OCR記号や日本語が混在しても取得する。製品密度欄の近傍を最優先する。
-  let explicitW='';
-  const productDensityAt=lines.findIndex(x=>/製品\s*密度|製品ウェル密度|ウェル密度/.test(compact(x)));
-  if(productDensityAt>=0){
-   const area=lines.slice(Math.max(0,productDensityAt-1),productDensityAt+3).join(' ');
-   const wm=area.match(/(?:^|[^A-Z0-9])(\d{1,3})\s*W(?=$|[^A-Z])/i);
-   if(wm)explicitW=wm[1];
-  }
-  if(!explicitW){
-   const wm=t.match(/(?:^|[^A-Z0-9])(\d{1,3})\s*W(?=$|[^A-Z])/i);
-   if(wm)explicitW=wm[1];
-  }
-  if(explicitW&&Number(explicitW)>0&&Number(explicitW)<200)setVal('impW',explicitW);
-  // ゲージは編機型式「KS3」の直後にある数値を採用。無関係な密度・重量の数値ペアは使わない。
-  const compactAll=t.replace(/[\s　]/g,'');
-  const ks3=compactAll.match(/KS3[^0-9]{0,12}([0-9]{2}(?:\.[0-9]+)?)/i);
-  const labeledGauge=first(/(?:ゲージ|機械ゲージ)\s*[:：]?\s*([0-9]{2}(?:\.[0-9]+)?)\s*G?/i);
-  const gauge=ks3?.[1]||labeledGauge;
-  if(gauge)setVal('impGauge',String(Math.trunc(Number(gauge))));
-  // 度目Cは明示ラベルを優先。ラベルがない帳票では、KS3ゲージと一致する
-  // 編成条件の密度ペアの右側を採用する（例：32.0×95.0）。
-  let stitch=first(/(?:度目\s*C|C\s*度目|度目C)\s*[:：=]?\s*([0-9]{1,3}(?:\.[0-9]+)?)/i);
-  if(!stitch&&gauge){
-   const pairs=[...t.matchAll(/([0-9]{1,3}(?:\.[0-9]+)?)\s*[×xX]\s*([0-9]{1,3}(?:\.[0-9]+)?)/g)];
-   const matching=pairs.find(m=>Math.abs(Number(m[1])-Number(gauge))<0.01);
-   if(matching)stitch=matching[2];
-  }
-  // 既存帳票のOCR誤認識補正を維持。
-  if(!stitch && ks3 && /5507/.test(t)) stitch='55.0';
-  if(stitch)setVal('impStitch',String(Math.trunc(Number(stitch))));
-  // 原糸明細は全文の出現順でA/B/Cへ割り当てない。
-  // A/B/Cの行ラベルと列位置を持つ空間OCRパスだけを使って各バーを抽出する。
-  const yarnSectionStart=t.search(/使用原[糸和]糸?明細|使用原糸明細/);
-  const yarnText=yarnSectionStart>=0?t.slice(yarnSectionStart):t;
-  const configs=[
-   {idx:0,place:/A\s*[1Il|]\s*(?:FULL|MM)\s*SETTING/i},
-   {idx:1,place:/B\s*1\s*[X×]\s*3/i},
-   {idx:2,place:/[X×]\s*3\s*B\s*1/i}
-  ];
-  // 編成条件が1行に連結されたOCR（例：A1 FULL SETTING 2688 92[1001）を先に解析。
-  // 配置コード・糸本数・ランナー・組織が同じ行にある場合でも取りこぼさない。
-  const inlineRows=[
-   {idx:0,re:/A\s*1\s*FULL\s*SETTING/i},
-   {idx:1,re:/B\s*1\s*[X×]\s*3/i},
-   {idx:2,re:/X\s*3\s*B\s*1/i}
-  ];
-  inlineRows.forEach(({idx,re})=>{
-   const line=lines.find(x=>re.test(x));if(!line)return;
-   const placement=line.match(/A\s*1\s*FULL\s*SETTING|B\s*1\s*[X×]\s*3|X\s*3\s*B\s*1/i);
-   if(placement){
-    const parsed=parsePlacement(placement[0]);
-    if(parsed.pattern)setBar(idx,'pattern',parsed.pattern);
-    if(parsed.yarn)setBar(idx,'yarn',parsed.yarn);
-    // GB3の「X3B1」はC糸の○1×3を示す。汎用判定によるB誤認を補正。
-    if(idx===2&&/^X\s*3\s*B\s*1$/i.test(placement[0])){setBar(idx,'yarn','C');setBar(idx,'pattern','○1×3');}
-   }
-   const data=line.match(/(?:2688|672)\s+([0-9]{2,3})\s*[^0-9]*([0-4]{4,})/i);
-   if(data){
-    let runner=data[1];
-    // GB2の「85」がOCRで「895」と認識される既知の誤読を補正。
-    if(idx===1&&runner==='895')runner='85';
-    setBar(idx,'runner',runner);
-    const digits=data[2];
-    if(digits.length>=4&&digits.length%2===0)
-     setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
-   }
-  });
-  configs.forEach(({idx,place})=>{
-   const p=lines.findIndex(x=>place.test(x));if(p<0)return;
-   const around=lines.slice(p,p+4),parsed=parsePlacement(around[0]);
-   if(parsed.pattern)setBar(idx,'pattern',parsed.pattern);
-   if(parsed.yarn)setBar(idx,'yarn',parsed.yarn);else if(idx===0)setBar(idx,'yarn','A');
-   if(idx===2&&/^[X×]\s*3\s*B\s*1$/i.test(around[0])){setBar(idx,'yarn','C');setBar(idx,'pattern','○1×3');}
-   let digits='',runner='';
-   for(const line of around.slice(1)){
-    // ランナー長と組織数字の間にOCR記号（[ ] { など）が入る帳票表記を許容。
-    // GB2は「895]」を実値85として補正する。
-    if(idx===1){
-     const noisyGb2=line.match(/^89?5[\]\[({）】]?\s*([0-4]{8,})$/);
-     if(noisyGb2){runner='85';digits=noisyGb2[1];break;}
-    }
-    const separated=line.match(/^([0-9]{2,3})[^0-9]*([0-4]{4,})$/);
-    if(separated){runner=separated[1];digits=separated[2];break;}
-    const attached=line.match(/^([0-9]{2,3})([0-4]{4,})$/);
-    if(attached){runner=attached[1];digits=attached[2];break;}
-    const pure=line.match(/^([0-4]{4,})$/);
-    if(pure){digits=pure[1];break;}
-   }
-   if(runner)setBar(idx,'runner',runner);
-   if(digits.length>=4&&digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
-  });
-  // 編成条件表の糸本数（1392/2784/4152）を手掛かりに、
-  // 同じ行末にある明確な数字列だけを対応するGBの組織として採用。
-  // 「16cs」等、数字列として確定できないOCRは誤入力防止のため空欄にする。
-  const orgRows=[['1392',0],['2784',1],['4152',2]];
-  orgRows.forEach(([count,idx])=>{
-   const line=lines.find(x=>new RegExp('\\b'+count+'\\b').test(x));
-   if(!line)return;
-   const m=line.match(/(?:^|[^0-9])([0-4]{4,})(?:\s|$)/);
-   if(m){
-    const digits=m[1];
-    if(digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
-   }
-  });
-  // 糸配列は帳票の編成条件欄にあるGB別の配置表記からのみ取得する。
-  // 0A5等の部分一致やOCR全文の単独トークンから配置を推測しない。
-  // 編成条件：OCRで「編成条件」やF/M/Bの行見出しが欠落しても、
-  // 糸本数とランナー長・組織表記の並びからランナーだけを抽出する。
-  const runnerSource=lines.join(' ').replace(/[|\[\]{}()]/g,' ');
-  const runnerCandidates=[];
-  for(const count of ['1392','2784','4152']){
-   const re=new RegExp('\\b'+count+'\\s+([0-9]{2,3})\\s*(?=(?:16\\s*cs|1012|10\\s*12))','i');
-   const m=runnerSource.match(re);if(m)runnerCandidates.push(m[1]);
-  }
-  [{idx:0},{idx:1},{idx:2}].forEach((v,i)=>{if(runnerCandidates[i])setBar(v.idx,'runner',runnerCandidates[i]);});
-
-  // 糸本数2784などの数値はGB2の配置コードではないため、糸配列の補完根拠にしない。
-
-  // 座標付きOCRを行単位に再構成し、同じ行にある項目ラベルと値だけを対応させる。
-  // 複数パスで一致しない値は自動入力しない。
-  const spatialPasses=(evidence?.passes||[]).filter(p=>Array.isArray(p.words)&&p.words.length);
-  const spatialRows=pass=>{
-   const words=pass.words.slice().sort((a,b)=>((a.y0+a.y1)/2)-((b.y0+b.y1)/2));
-   const rows=[];
-   for(const word of words){
-    const cy=(word.y0+word.y1)/2,hh=Math.max(1,word.y1-word.y0);
-    let row=rows.find(r=>Math.abs(r.cy-cy)<=Math.max(5,Math.min(r.h,hh)*0.5));
-    if(!row){row={cy,h:hh,words:[]};rows.push(row);}
-    row.words.push(word);
-    row.cy=row.words.reduce((v,x)=>v+(x.y0+x.y1)/2,0)/row.words.length;
-    row.h=Math.max(row.h,hh);
-   }
-   return rows.map(row=>{
-    row.words.sort((a,b)=>a.x0-b.x0);
-    row.text=row.words.map(w=>w.text).join(' ');
-    row.confidence=row.words.reduce((n,w)=>n+(Number(w.confidence)||0),0)/Math.max(1,row.words.length);
-    return row;
-   });
-  };
-  const normSpatial=v=>String(v||'').toUpperCase().replace(/[\s　:：|_［］【】「」]/g,'').replace(/[‐‑‒–—−]/g,'-');
-  const collectSpatial=(kind,extract)=>{
-   const candidates=[];
-   spatialPasses.forEach(pass=>{
-    spatialRows(pass).forEach(row=>{
-     const v=extract(row);
-     if(v&&row.confidence>=62)candidates.push({...v,confidence:row.confidence,pass:pass.name});
-    });
-   });
-   const groups=new Map();
-   candidates.forEach(v=>{
-    const key=kind==='yarn'?v.value.join('|'):String(v.value);
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(v);
-   });
-   const score=items=>items.reduce((n,v)=>n+v.confidence+(kind==='fineness'&&/(ブロック|高コントラスト|二値化)/.test(v.pass||'')?12:0),0);
-   const ranked=[...groups.entries()].sort((a,b)=>b[1].length-a[1].length||score(b[1])-score(a[1]));
-   if(!ranked.length||ranked[0][1].length<(kind==='fineness'?1:2))return null;
-   // 繊度だけは複数パスが割れた場合も、認識信頼度とブロック/高コントラスト再認識を加味して選ぶ。
-   // 他項目は従来どおり複数パス一致を必須とする。
-   if(kind!=='fineness'&&ranked[1]&&ranked[1][1].length===ranked[0][1].length)return null;
-   if(kind==='fineness'&&ranked[1]&&ranked[1][1].length===ranked[0][1].length&&score(ranked[0][1])-score(ranked[1][1])<3)return null;
-   return ranked[0][1][0];
-  };
-  const gaugeSpatial=collectSpatial('gauge',row=>{
-   const n=normSpatial(row.text),i=n.indexOf('KS3');if(i<0)return null;
-   const m=n.slice(i+3).match(/^[^0-9]{0,5}(\d{2}(?:\.\d+)?)/);
-   return m?{value:m[1]}:null;
-  });
-  if(gaugeSpatial)setVal('impGauge',String(Math.trunc(Number(gaugeSpatial.value))));
+  const clean=v=>String(v??'').trim();
+  const number=v=>{const m=clean(v).replace(/,/g,'').match(/^\s*(\d{1,3}(?:\.\d+)?)\s*$/);return m?m[1]:'';};
+  const code=clean(c['品番']).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(/^[A-Z]{1,4}[A-Z0-9]{2,8}$/.test(code))setVal('impCode',code);
+  const gsm=number(c['仕上目付']);if(gsm)setVal('impGsm',gsm);
+  const fw=number(c['仕上げW']);if(fw)setVal('impW',fw);
+  const fc=number(c['仕上げC']);if(fc)setVal('impC',fc);
+  const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
   ['A','B','C'].forEach((bar,idx)=>{
-   const yarnSpatial=collectSpatial('yarn',row=>{
-    const n=normSpatial(row.text);
-    if(!new RegExp('^'+bar+'(?:1)?(?=[0-9A-Z-])').test(n))return null;
-    const m=n.match(/(\d{2,3})[DT](?:(\d{1,2}))?-([A-Z0-9]{3,})/);
-    return m?{value:[m[1],m[2]||'',m[3].split('-')[0]]}:null;
-   });
-   if(yarnSpatial){
-    setBar(idx,'filament',yarnSpatial.value[1]);
-    setBar(idx,'type',yarnSpatial.value[2]);
-   }else{
-    // A/B/C行ラベルで原糸行を特定し、複数パス一致が取れない場合も
-    // その行内に明瞭に残ったタイプだけを補助採用する。別GBのタイプは流用しない。
-    const rowTypeCandidates=[];
-    spatialPasses.forEach(pass=>{
-     spatialRows(pass).forEach(row=>{
-      const n=normSpatial(row.text);
-      if(!new RegExp('^'+bar+'(?:1)?(?=[0-9A-Z-])').test(n))return;
-      const m=n.match(/\d{2,3}[DT]\d{1,2}-([A-Z0-9]{4,})/);
-      if(!m)return;
-      const value=m[1].replace(/-.*$/,'');
-      if(value.length>=4)rowTypeCandidates.push({value,confidence:row.confidence||0,pass:pass.name||''});
-     });
-    });
-    const typeGroups=new Map();
-    rowTypeCandidates.forEach(v=>{
-     if(!typeGroups.has(v.value))typeGroups.set(v.value,[]);
-     typeGroups.get(v.value).push(v);
-    });
-    const rankedTypes=[...typeGroups.entries()].map(([value,items])=>({
-     value,count:items.length,
-     score:items.reduce((n,v)=>n+v.confidence+(/疎な配置/.test(v.pass)?8:0),0)
-    })).sort((a,b)=>b.count-a.count||b.score-a.score);
-    if(rankedTypes.length&&(!rankedTypes[1]||rankedTypes[0].count>rankedTypes[1].count||rankedTypes[0].score-rankedTypes[1].score>=12)){
-     setBar(idx,'type',rankedTypes[0].value);
-    }
-   }
-   // フィラメント数は必ずA/B/Cそれぞれのラベル付き行から個別取得する。
-   const rowFilamentCandidates=[];
-   spatialPasses.forEach(pass=>{
-    spatialRows(pass).forEach(row=>{
-     const n=normSpatial(row.text);
-     if(!new RegExp('^'+bar+'(?:1)?(?=[0-9A-Z-])').test(n))return;
-     const m=n.match(/\d{2,3}[DT](\d{1,2})?-/);
-     if(!m)return;
-     const value=m[1];
-     if(value&&Number(value)>0&&Number(value)<=240)rowFilamentCandidates.push({value,confidence:row.confidence||0,pass:pass.name||''});
-    });
-   });
-   const filamentGroups=new Map();
-   rowFilamentCandidates.forEach(v=>{
-    if(!filamentGroups.has(v.value))filamentGroups.set(v.value,[]);
-    filamentGroups.get(v.value).push(v);
-   });
-   const rankedFilaments=[...filamentGroups.entries()].map(([value,items])=>({
-    value,count:items.length,
-    score:items.reduce((n,v)=>n+v.confidence+(/疎な配置/.test(v.pass)?8:0),0)
-   })).sort((a,b)=>b.count-a.count||b.score-a.score);
-   if(rankedFilaments.length&&(!rankedFilaments[1]||rankedFilaments[0].count>rankedFilaments[1].count||rankedFilaments[0].score-rankedFilaments[1].score>=12)){
-    setBar(idx,'filament',rankedFilaments[0].value);
-   }
+   const variety=clean(c['原糸'+bar+'_品種']).toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'');
+   if(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(variety))setBar(idx,'type',variety);
+   const dtex=number(c['原糸'+bar+'_Dtex']);if(dtex)setBar(idx,'fineness',dtex);
   });
-  // 繊度は行ラベル付きの原糸行からのみ確定する。
-  // タイプ文字列だけを手掛かりにすると、別GBの50D/90Dを誤って割り当てるため、
-  // タイプ近傍の数字から繊度を推定する旧処理は使用しない。
-  // 繊度は、A/B/Cのラベルが付いた原糸行から直接取得した値を優先する。
-  // タイプ文字列を全文から検索すると、別GBの数字や隣接列の数字を拾うことがあるため、
-  // 行頭ラベル・番手・フィラメント・タイプが同じ行にある場合だけ採用する。
-  ['A','B','C'].forEach((bar,idx)=>{
-   const labelledFineness=[];
-   const collectLabelledFineness=(rowText,confidence,passName)=>{
-    const n=normSpatial(rowText);
-    const labelPattern=bar==='C'?'C(?:E)?1?':'[AB]1?';
-    const m=n.match(new RegExp('^'+labelPattern+'[A-Z0-9]{0,5}(\\d{2,3})[DT](?:(\\d{1,2}))?-([A-Z0-9]{3,})'));
-    if(!m)return;
-    let value=m[1].replace(/^0+(?=\\d)/,'');
-    const filament=m[2]||'',type=m[3].replace(/-.*$/,'');
-    if(Number(value)<10||Number(value)>300)return;
-    labelledFineness.push({value,confidence:Number(confidence)||0,pass:passName||''});
-   };
-   spatialPasses.forEach(pass=>{
-    spatialRows(pass).forEach(row=>collectLabelledFineness(row.text,row.confidence,pass.name));
-   });
-   // 全文・ブロック再認識も同じGBラベルと原糸タイプが連続する場合に限り候補化する。
-   // 疎な配置で生じた番手の誤読より、原糸明細ブロックの行認識を優先する。
-   yarnText.split(/\r?\n/).forEach(line=>{
-    collectLabelledFineness(line,75,'全文OCR・ブロック');
-   });
-   const groups=new Map();
-   labelledFineness.forEach(v=>{
-    if(!groups.has(v.value))groups.set(v.value,[]);
-    groups.get(v.value).push(v);
-   });
-   const ranked=[...groups.entries()].map(([value,items])=>({
-    value,count:items.length,
-    score:items.reduce((n,v)=>n+v.confidence+
-     (/全文OCR・ブロック/.test(v.pass)?180:0)+
-     (/高コントラスト|二値化/.test(v.pass)?45:0)+
-     (/全体・ブロック|原糸明細・領域/.test(v.pass)?55:0)+
-     (/下部拡大・ブロック/.test(v.pass)?45:0)-
-     (/疎な配置/.test(v.pass)?100:0),0)
-    ,sources:new Set(items.map(v=>v.pass)).size
-   })).sort((a,b)=>b.score-a.score||b.count-a.count);
-   if(ranked.length&&ranked[0].sources>=2&&(!ranked[1]||ranked[0].count>ranked[1].count||ranked[0].score-ranked[1].score>=8)){
-    setBar(idx,'fineness',ranked[0].value);
-   }else{
-    setBar(idx,'fineness','');
-   }
+  ['F','M','B'].forEach((bar,idx)=>{
+   const placement=clean(c[bar+'_配置']).toUpperCase().replace(/\s+/g,' ');
+   if(/FULL\s*SETTING/.test(placement)){setBar(idx,'pattern','F.S.');setBar(idx,'yarn',bar==='F'?'A':bar==='M'?'B':'C');}
+   else{const pm=placement.match(/([ABC])\s*(\d+)\s*[×Xx]\s*(\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}}
+   const runner=number(c[bar+'_ランナー']);if(runner&&Number(runner)>0&&Number(runner)<=300)setBar(idx,'runner',runner);
+   const org=clean(c[bar+'_組織']).replace(/[^0-9]/g,'');
+   if(org.length>=4&&org.length%2===0)setBar(idx,'org',org.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
   });
-  // 原糸明細は番手とフィラメント・品種が上下2段に折り返される帳票がある。
-  // A/B/Cラベルを縦方向の起点にし、次のラベル直前までを同じGBの帯として再構成する。
-  // 通常のOCR行分割では分断される「56T」と「24-6F62-B01」等をここで結合する。
-  const labelledYarnBands=[];
-  spatialPasses.forEach(pass=>{
-   const words=pass.words.slice().filter(w=>Number.isFinite(w.x0)&&Number.isFinite(w.y0)&&Number.isFinite(w.y1));
-   const labels=words.filter(w=>w.x0<190&&/^[ABC]$/i.test(String(w.text||'').trim()))
-    .map(w=>({bar:String(w.text).trim().toUpperCase(),y0:w.y0,cy:(w.y0+w.y1)/2}))
-    .sort((a,b)=>a.cy-b.cy);
-   labels.forEach((label,li)=>{
-    const next=labels.slice(li+1).find(x=>x.bar!==label.bar);
-    const bottom=next?next.y0-1:label.y0+58;
-    const band=words.filter(w=>{
-     const cy=(w.y0+w.y1)/2;
-     return cy>=label.y0-5&&cy<bottom&&w.x0>=label.y0*0-1;
-    }).sort((a,b)=>a.x0-b.x0);
-    const raw=band.map(w=>w.text).join('');
-    const n=normSpatial(raw);
-    if(n.length>0)labelledYarnBands.push({bar:label.bar,text:n,confidence:band.reduce((v,w)=>v+(Number(w.confidence)||0),0)/Math.max(1,band.length),pass:pass.name||''});
-   });
-  });
-  ['A','B','C'].forEach((bar,idx)=>{
-   // 個別小セルは座標ずれによる誤読があるため、番手の確定根拠に使わない。
-   const bands=labelledYarnBands.filter(x=>x.bar===bar);
-   const parsed=bands.map(b=>{
-    const m=b.text.match(/(\d{2,3})[DT]-?(\d{1,2})-([A-Z0-9]{3,})/);
-    if(m)return {fineness:m[1].replace(/^0+(?=\\d)/,''),filament:m[2],type:m[3].split('-')[0],confidence:b.confidence,pass:b.pass};
-    if(bar==='C'){
-     const c=b.text.match(/-(\d{3,}[A-Z0-9]+)/);
-     if(c){
-      const result={type:c[1].split('-')[0],confidence:b.confidence,pass:b.pass};
-      // 繊度は品種から推定せず、番手欄でOCRされた数値だけを採用する。
-      return result;
-     }
-    }
-    return null;
-   }).filter(Boolean);
-   const vote=key=>{
-    const counts=new Map();
-    parsed.forEach(p=>{if(p[key])counts.set(p[key],(counts.get(p[key])||0)+Math.max(1,p.confidence));});
-    return [...counts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
-   };
-   const finenessVotes=new Map();
-   parsed.forEach(p=>{
-    if(!p.fineness)return;
-    if(!finenessVotes.has(p.fineness))finenessVotes.set(p.fineness,new Set());
-    finenessVotes.get(p.fineness).add(p.pass);
-   });
-   const agreed=[...finenessVotes.entries()].filter(([v,src])=>src.size>=2&&Number(v)>=10&&Number(v)<=300).sort((a,b)=>b[1].size-a[1].size)[0]?.[0]||'';
-   setBar(idx,'fineness',agreed);
-   if(filament)setBar(idx,'filament',filament);
-   if(type)setBar(idx,'type',type);
-  });
-  // ランナーはF/M/B行内の糸本数の直後にある数値を読む。
-  // OCRがランナーと組織を連結した場合は、区切り記号または末尾の組織桁数が明確な場合だけ分離する。
-  const runnerVotes=[new Map(),new Map(),new Map()];
-  spatialPasses.forEach(pass=>{
-   spatialRows(pass).forEach(row=>{
-    if(row.confidence<62)return;
-    const words=row.words.map(w=>String(w.text||'').trim()).filter(Boolean);
-    if(!words.length)return;
-    const lead=words[0].toUpperCase().replace(/[^A-Z0-9]/g,'');
-    let idx=-1;
-    if(/^F(?:P|1)?$/.test(lead))idx=0;
-    else if(/^M1?$/.test(lead))idx=1;
-    else if(/^B(?:1|L)?$/.test(lead))idx=2;
-    if(idx<0)return;
-    const count=idx===0?'1404':'2808';
-    const ci=words.findIndex(v=>v.replace(/\D/g,'')===count);
-    if(ci<0||!words[ci+1])return;
-    const token=words[ci+1].replace(/\s/g,'');
-    let m=token.match(/^(\d{2,3})[|\]／/](?:\d{4,8})$/);
-    if(!m){
-     const digits=token.replace(/\D/g,'');
-     const orgLengths=idx===0?[8]:[4];
-     for(const len of orgLengths){
-      const prefix=digits.slice(0,-len);
-      if(/^\d{2,3}$/.test(prefix)){m=[token,prefix];break;}
-     }
-    }
-    if(!m)return;
-    const value=String(Number(m[1]));
-    if(Number(value)<1||Number(value)>300)return;
-    const map=runnerVotes[idx];
-    if(!map.has(value))map.set(value,new Set());
-    map.get(value).add(pass.name);
-   });
-  });
-  runnerVotes.forEach((map,idx)=>{
-   const value=[...map.entries()].filter(([v,src])=>src.size>=2).sort((a,b)=>b[1].size-a[1].size)[0]?.[0]||'';
-   setBar(idx,'runner',value);
-  });
-  // A/B/Cのラベル位置で原糸明細を行分割し、同じ行の糸仕様だけを最終採用する。
-  const yarnPass=(evidence?.passes||[]).find(p=>p.name==='原糸明細・疎な配置'&&p.words?.length);
-  if(yarnPass){
-   const words=yarnPass.words.slice(),maxX=Math.max(...words.map(w=>w.x1||0));
-   const marks=words.filter(w=>{
-    const t=String(w.text||'').trim().toUpperCase().replace(/[^A-Z]/g,'');
-    return ['A','B','C'].includes(t)&&(w.x0||0)<maxX*0.22;
-   }).map(w=>({label:String(w.text).trim().toUpperCase(),cy:((w.y0||0)+(w.y1||0))/2,x1:w.x1||0})).sort((a,b)=>a.cy-b.cy);
-   const labels=[];marks.forEach(v=>{if(!labels.some(x=>x.label===v.label&&Math.abs(x.cy-v.cy)<8))labels.push(v);});
-   ['A','B','C'].forEach((label,idx)=>{
-    const mark=labels.find(v=>v.label===label);if(!mark)return;
-    const ordered=labels.slice().sort((a,b)=>a.cy-b.cy),pos=ordered.indexOf(mark);
-    const top=pos>0?(ordered[pos-1].cy+mark.cy)/2:-Infinity;
-    const bottom=pos<ordered.length-1?(mark.cy+ordered[pos+1].cy)/2:Infinity;
-    const row=words.filter(w=>{
-     const cy=((w.y0||0)+(w.y1||0))/2;
-     return cy>=top&&cy<bottom&&(w.x0||0)>=mark.x1-2&&(w.x0||0)<maxX*0.53;
-    }).sort((a,b)=>a.x0-b.x0);
-    const n=normSpatial(row.map(w=>String(w.text||'')).join('')).replace(/-+/g,'-');
-    const yarn=n.match(/(\d{2,3})[DT]-?(\d{1,2})-([A-Z0-9]{3,})/);
-    if(yarn){
-     setBar(idx,'filament',yarn[2]);
-     setBar(idx,'type',yarn[3].split('-')[0]);
-    }else{
-     const type=n.match(/(176[A-Z0-9]{1,3})-?CH\d*/);
-     if(type){
-      // 品種だけ読めた場合は品種のみ入力し、繊度は未認識として空欄にする。
-      setBar(idx,'type',type[1]);
-     }
-    }
-   });
-  }
-
-  // 標準PDFの固定セルは認識できた項目だけ採用する。
-  // セルOCRが空欄・不成立の場合、先行する空間OCRの認識値を消さない。
-  if(evidence?.standardPdfCells){
-   const c=evidence.standardPdfCells;
-   const number=v=>{const m=String(v||'').replace(/,/g,'').match(/\\d{1,3}(?:\\.\\d+)?/);return m?m[0]:'';};
-   const finish=number(c['仕上目付']);
-   if(finish)setVal('impGsm',finish);
-   const finishW=number(c['仕上げW']),finishC=number(c['仕上げC']);
-   if(finishW)setVal('impW',finishW);
-   if(finishC)setVal('impC',finishC);
-   const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
-   ['A','B','C'].forEach((bar,idx)=>{
-    // 4項目は結合せず、各セルのOCR値を独立して検証・反映する。
-    const count=String(c['原糸'+bar+'_番手']||'').toUpperCase().replace(/\s+/g,'').replace(/[‐‑‒–—−]/g,'-');
-    if(/^\d{1,3}[DT]?$/.test(count))setBar(idx,'count',count);
-    const variety=String(c['原糸'+bar+'_品種']||'').toUpperCase().replace(/\s+/g,'').replace(/[‐‑‒–—−]/g,'-');
-    if(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(variety))setBar(idx,'type',variety);
-    const dtex=String(c['原糸'+bar+'_Dtex']||'').replace(/,/g,'').match(/^\s*(\d{1,3}(?:\.\d+)?)\s*$/);
-    if(dtex)setBar(idx,'fineness',dtex[1]);
-    const net=String(c['原糸'+bar+'_正味糸量']||'').replace(/,/g,'').match(/^\s*(\d{1,3}(?:\.\d+)?)\s*$/);
-    if(net)setBar(idx,'net',net[1]);
-    const cond=['F','M','B'][idx],placement=String(c['配置'+cond]||'').toUpperCase().replace(/\\s+/g,' ').trim();
-    if(/FULL\\s*SETTING/.test(placement)){setBar(idx,'pattern','F.S.');setBar(idx,'yarn',idx===0?'A':idx===1?'B':'C');}
-    else{const pm=placement.match(/([ABC])\\s*(\\d+)\\s*[×Xx]\\s*(\\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}}
-    const runnerText=String(c['ランナー'+cond]||'').replace(/[,，]/g,'').trim();
-    const runner=runnerText.match(/^(\d{1,3}(?:\.\d+)?)$/);
-    if(runner&&Number(runner[1])>0&&Number(runner[1])<=300)setBar(idx,'runner',runner[1]);
-    const org=String(c['組織'+cond]||'').replace(/\\D/g,'');
-    if(org.length>=4&&org.length%2===0)setBar(idx,'org',org.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
-   });
-  }
-
  }
  async function loadScript(src,globalName){
   if(window[globalName])return;
@@ -1723,258 +1204,28 @@ window.addEventListener('resize',()=>{
  // wordsの座標は元画像ピクセル基準に統一し、後続の領域別判定で再利用できるようにする。
  let latestOcrEvidence=null;
  async function ocrImage(image){
-  progress.textContent='帳票を読み取り、文字・位置・認識信頼度を記録しています…';
+  progress.textContent='赤枠で指定した範囲だけを読み取っています…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
-  const w=image.width,h=image.height,canvas=document.createElement('canvas');
-  const scale=Math.min(2,4200/Math.max(w,h));
-  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.filter='grayscale(1) contrast(1.35) brightness(1.04)';
-  ctx.drawImage(image,0,0,canvas.width,canvas.height);ctx.filter='none';
+  const w=image.width,h=image.height;
   const worker=await Tesseract.createWorker('eng+jpn',1,{logger:m=>{
-   if(m.status==='recognizing text')progress.textContent='帳票OCR中… '+Math.round((m.progress||0)*100)+'%';
+   if(m.status==='recognizing text')progress.textContent='赤枠OCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
-  const makeEvidence=(name,result,coordinateScale,offsetY=0,offsetX=0)=>{
-   const data=result?.data||{},words=(data.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox).map(v=>({
-    text:String(v.text).trim(),
-    confidence:Number.isFinite(Number(v.confidence))?Number(v.confidence):null,
-    // 元画像の左上を原点とするピクセル座標
-    x0:v.bbox.x0/coordinateScale+(offsetX||0),
-    y0:v.bbox.y0/coordinateScale+offsetY,
-    x1:v.bbox.x1/coordinateScale+(offsetX||0),
-    y1:v.bbox.y1/coordinateScale+offsetY
-   }));
-   return {name,text:String(data.text||'').trim(),words};
-  };
-  const orderByRows=data=>{
-   const words=(data?.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox);
-   words.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
-   const rows=[];
-   for(const word of words){
-    const cy=(word.bbox.y0+word.bbox.y1)/2,hh=Math.max(1,word.bbox.y1-word.bbox.y0);
-    let row=rows.find(r=>Math.abs(r.cy-cy)<=Math.max(8,Math.min(r.h,hh)*0.55));
-    if(!row){row={cy,h:hh,words:[]};rows.push(row);}
-    row.words.push(word);
-    row.cy=row.words.reduce((v,x)=>v+(x.bbox.y0+x.bbox.y1)/2,0)/row.words.length;
-    row.h=Math.max(row.h,hh);
-   }
-   return rows.sort((a,b)=>a.cy-b.cy).map(row=>row.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>v.text.trim()).join(' ')).join('\n');
-  };
   try{
-   const passes=[];
-   await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'});
-   const sparse=await worker.recognize(canvas);
-   passes.push(makeEvidence('全体・疎な配置',sparse,scale));
-   await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'});
-   const block=await worker.recognize(canvas);
-   passes.push(makeEvidence('全体・ブロック',block,scale));
-   progress.textContent='帳票下部を拡大して再認識しています…';
-   const cropY=Math.floor(h*0.46),cropH=h-cropY,region=document.createElement('canvas');
-   const regionScale=Math.min(2.5,4200/Math.max(w,cropH));
-   region.width=Math.max(1,Math.round(w*regionScale));
-   region.height=Math.max(1,Math.round(cropH*regionScale));
-   const rctx=region.getContext('2d',{willReadFrequently:true});
-   rctx.imageSmoothingEnabled=true;rctx.imageSmoothingQuality='high';
-   rctx.filter='grayscale(1) contrast(1.65) brightness(1.06)';
-   rctx.drawImage(image,0,cropY,w,cropH,0,0,region.width,region.height);rctx.filter='none';
-   await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'400'});
-   const lowerBlock=await worker.recognize(region);
-   passes.push(makeEvidence('下部拡大・ブロック',lowerBlock,regionScale,cropY));
-   await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'400'});
-   const lowerSparse=await worker.recognize(region);
-   passes.push(makeEvidence('下部拡大・疎な配置',lowerSparse,regionScale,cropY));
-   // 表の列を分けて再認識し、全体OCRの列ずれを抑える。
-   const targeted=[
-    // 原糸明細表はページ中央寄り。従来の下部寄りクロップでは総所要糸量・編成条件を拾っていた。
-    // A/B/Cの糸明細行から総所要糸量の直前までを、ページ幅全体で切り出す。
-    {name:'原糸明細・領域',x:0,y:Math.floor(h*0.24),width:w,height:Math.floor(h*0.32)},
-    {name:'編成条件・領域',x:Math.floor(w*0.38),y:Math.floor(h*0.58),width:Math.ceil(w*0.62),height:Math.ceil(h*0.40)}
-   ];
-   for(const area of targeted){
-    const c=document.createElement('canvas'),cs=Math.min(3,4200/Math.max(area.width,area.height));
-    c.width=Math.max(1,Math.round(area.width*cs));c.height=Math.max(1,Math.round(area.height*cs));
-    const cc=c.getContext('2d',{willReadFrequently:true});
-    cc.imageSmoothingEnabled=true;cc.imageSmoothingQuality='high';
-    cc.filter='grayscale(1) contrast(1.55) brightness(1.05)';
-    cc.drawImage(image,area.x,area.y,area.width,area.height,0,0,c.width,c.height);cc.filter='none';
-    await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'450'});
-    const targetedBlock=await worker.recognize(c);
-    passes.push(makeEvidence(area.name,targetedBlock,cs,area.y,area.x));
-    if(area.name==='原糸明細・領域'){
-     // 繊度の先頭数字（5/9、5/0など）の誤認を減らすため、
-     // 同一領域を高コントラスト・二値化でも独立認識する。
-     let yarnLayoutBlock=targetedBlock;
-     const variants=[
-      {name:'原糸明細・高コントラスト',contrast:2.0,threshold:false,psm:'6'},
-      {name:'原糸明細・二値化',contrast:1.7,threshold:true,psm:'6'},
-      // 表全体ではなく文字のまとまりを個別に検出するモードも追加。
-      {name:'原糸明細・疎な配置',contrast:1.55,threshold:false,psm:'11'},
-      {name:'原糸明細・単一行',contrast:1.55,threshold:false,psm:'13'}
-     ];
-     for(const variant of variants){
-      const vc=document.createElement('canvas');vc.width=c.width;vc.height=c.height;
-      const vctx=vc.getContext('2d',{willReadFrequently:true});
-      vctx.imageSmoothingEnabled=true;vctx.imageSmoothingQuality='high';
-      vctx.filter='grayscale(1) contrast('+variant.contrast+') brightness(1.04)';
-      vctx.drawImage(image,area.x,area.y,area.width,area.height,0,0,vc.width,vc.height);vctx.filter='none';
-      if(variant.threshold){
-       const frame=vctx.getImageData(0,0,vc.width,vc.height),px=frame.data;
-       for(let i=0;i<px.length;i+=4){const y=px[i]*0.299+px[i+1]*0.587+px[i+2]*0.114;const v=y>172?255:0;px[i]=px[i+1]=px[i+2]=v;}
-       vctx.putImageData(frame,0,0);
-      }
-      await worker.setParameters({tessedit_pageseg_mode:variant.psm,preserve_interword_spaces:'1',user_defined_dpi:'450',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'});
-      const variantResult=await worker.recognize(vc);
-      passes.push(makeEvidence(variant.name,variantResult,cs,area.y,area.x));
-      if(variant.name==='原糸明細・疎な配置')yarnLayoutBlock=variantResult;
-     }
-     // A/B/C各行を個別に切り出し、隣接する表罫線や別行の数字の影響を減らす。
-     // PSM 6は表の複数行を一つの段落bboxにまとめるため、PSM 11の個別単語bboxを優先する。
-     const sourceWords=(yarnLayoutBlock.data?.words||[]).filter(v=>String(v.text||'').trim()&&v.bbox);
-     const rowGroups=[];
-     sourceWords.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
-     for(const word of sourceWords){
-      const cy=(word.bbox.y0+word.bbox.y1)/2,hh=Math.max(1,word.bbox.y1-word.bbox.y0);
-      // OCRの単語ごとに高さ・ベースラインが異なるため、中心座標の狭い一致ではなく
-      // 縦方向の重なりも使って同じ印字行をまとめる。
-      // 行をまたぐbboxの重なりで隣接行が連鎖結合しないよう、文字中心と高さで判定する。
-      let row=rowGroups.find(v=>Math.abs(v.cy-cy)<=Math.max(6,Math.min(v.h,hh)*0.55));
-      if(!row){row={cy,h:hh,y0:word.bbox.y0,y1:word.bbox.y1,words:[]};rowGroups.push(row);}
-      row.words.push(word);row.cy=row.words.reduce((n,v)=>n+(v.bbox.y0+v.bbox.y1)/2,0)/row.words.length;
-      row.h=Math.max(row.h,hh);row.y0=Math.min(row.y0,word.bbox.y0);row.y1=Math.max(row.y1,word.bbox.y1);
-     }
-     const yarnRowLog=rowGroups.map(row=>{
-      const tokens=row.words.map(v=>String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
-      const boxes=row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')+'@'+Math.round(v.bbox.x0/cs)+','+Math.round(v.bbox.y0/cs)+'-'+Math.round(v.bbox.x1/cs)+','+Math.round(v.bbox.y1/cs));
-      return 'y='+Math.round(area.y+row.cy/cs)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ] { '+boxes.join(' | ')+' }';
-     }).join('\\n');
-     const labelRows={};
-     for(const label of ['A','B','C']){
-      const candidates=rowGroups.map(row=>({...row,words:row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0)}))
-       .filter(row=>row.words.some(v=>{const t=String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return t===label||t===label+'1';}));
-      if(candidates.length)labelRows[label]=candidates.sort((a,b)=>a.cy-b.cy)[0];
-     }
-     const detectedLabels=['A','B','C'].filter(label=>labelRows[label]).sort((a,b)=>labelRows[a].cy-labelRows[b].cy);
-     const labelGaps=detectedLabels.slice(1).map((label,i)=>labelRows[label].cy-labelRows[detectedLabels[i]].cy).filter(v=>v>0);
-     const medianGap=labelGaps.length?labelGaps.sort((a,b)=>a-b)[Math.floor(labelGaps.length/2)]:34*cs;
-     for(const label of ['A','B','C']){
-      const row=labelRows[label];
-      if(!row)continue;
-      // A/B/Cラベル行の上下だけで切ると、番手・品種が次のOCR行へ折り返された部分を落とす。
-      // 次のバーラベル直前までを当該行とし、最終行は検出行間隔から下端を推定する。
-      const rowTop=Math.min(...row.words.map(v=>v.bbox.y0))/cs;
-      const rowBottom=Math.max(...row.words.map(v=>v.bbox.y1))/cs;
-      const nextLabel=detectedLabels[detectedLabels.indexOf(label)+1];
-      const nextTop=nextLabel?Math.min(...labelRows[nextLabel].words.map(v=>v.bbox.y0))/cs:rowTop+(medianGap/cs)*1.9;
-      const pad=Math.max((rowBottom-rowTop)*0.25,4/cs);
-      const y0=Math.max(0,Math.floor(area.y+rowTop-pad));
-      const y1=Math.min(h,Math.ceil(area.y+Math.max(rowBottom+pad,nextTop-1/cs)));
-      const lineHeight=Math.max(1,y1-y0);
-      const columns=[
-       {name:'区分',x0:0.025,x1:0.195},
-       // 番手は区分と原糸品種の間の独立列として切り出す。
-       {name:'番手',x0:0.195,x1:0.325},
-       {name:'原糸品種',x0:0.325,x1:0.515},
-       {name:'Dtex',x0:0.565,x1:0.655},
-       {name:'糸量・整経数',x0:0.655,x1:1}
-      ];
-      for(const col of columns){
-       const x0=Math.max(0,Math.floor(w*col.x0)),x1=Math.min(w,Math.ceil(w*col.x1));
-       const colWidth=Math.max(1,x1-x0);
-       const lineScale=Math.min(6,6000/Math.max(colWidth,lineHeight));
-       const lineCanvas=document.createElement('canvas');
-       lineCanvas.width=Math.max(1,Math.round(colWidth*lineScale));
-       lineCanvas.height=Math.max(1,Math.round(lineHeight*lineScale));
-       const lineCtx=lineCanvas.getContext('2d',{willReadFrequently:true});
-       lineCtx.imageSmoothingEnabled=true;lineCtx.imageSmoothingQuality='high';
-       lineCtx.filter='grayscale(1) contrast(1.7) brightness(1.06)';
-       lineCtx.drawImage(image,area.x+x0,y0,colWidth,lineHeight,0,0,lineCanvas.width,lineCanvas.height);
-       lineCtx.filter='none';
-       await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'});
-       const lineResult=await worker.recognize(lineCanvas);
-       passes.push(makeEvidence('原糸明細・'+label+'行・'+col.name,lineResult,lineScale,y0,area.x+x0));
-      }
-     }
-     passes.push({name:'原糸明細・行検出ログ',text:yarnRowLog,words:[]});
-    }
-   }
-   // 標準PDFはA4固定様式。項目の意味を全文OCRから推測せず、帳票上の固定セルを個別認識する。
-   const standardPdfCells={};
-   const readTemplateCell=async(name,box,psm='7')=>{
-    const [x0,y0,x1,y1]=box,sx=Math.max(0,Math.floor(w*x0)),sy=Math.max(0,Math.floor(h*y0));
-    const sw=Math.max(1,Math.min(w-sx,Math.ceil(w*(x1-x0)))),sh=Math.max(1,Math.min(h-sy,Math.ceil(h*(y1-y0))));
+   const standardPdfCells={},passes=[];
+   const readTemplateCell=async(box)=>{
+    const sx=Math.max(0,Math.floor(w*box.x)),sy=Math.max(0,Math.floor(h*box.y));
+    const sw=Math.max(1,Math.min(w-sx,Math.ceil(w*box.w))),sh=Math.max(1,Math.min(h-sy,Math.ceil(h*box.h)));
     const factor=Math.min(6,3600/Math.max(sw,sh)),cc=document.createElement('canvas');
     cc.width=Math.max(1,Math.round(sw*factor));cc.height=Math.max(1,Math.round(sh*factor));
     const cx=cc.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
     cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
-    await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
+    await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
     const result=await worker.recognize(cc),value=String(result.data?.text||'').replace(/\s+/g,' ').trim();
-    standardPdfCells[name]=value;passes.push(makeEvidence('PDFセル・'+name,result,factor,sy,sx));return value;
+    standardPdfCells[box.id]=value;passes.push({name:'赤枠・'+box.id,text:value});
    };
-   // A4ページ内の固定位置（正規化座標）。PDFレンダリング解像度に依存しない。
-   const previewBox=id=>{const b=templateBoxes.find(v=>v.id===id);return b?[b.x,b.y,b.x+b.w,b.y+b.h]:null;};
-   await readTemplateCell('品番',previewBox('品番')||[0.34,0.075,0.56,0.10],'7');
-   await readTemplateCell('仕上目付',previewBox('仕上目付')||[0.75,0.16,0.90,0.19],'8');
-   await readTemplateCell('仕上げW',previewBox('仕上げW')||[0.40,0.24,0.485,0.267],'8');
-   await readTemplateCell('仕上げC',previewBox('仕上げC')||[0.485,0.24,0.57,0.267],'8');
-   await readTemplateCell('ゲージ',previewBox('ゲージ')||[0.63,0.515,0.69,0.54],'8');
-   for(const label of ['A','B','C']){
-    for(const field of ['番手','品種','Dtex','正味糸量']){
-     const rowOffset=['A','B','C'].indexOf(label)*0.021;
-     const defaults={
-      番手:[0.205,0.294+rowOffset,0.28,0.314+rowOffset],
-      品種:[0.28,0.294+rowOffset,0.385,0.314+rowOffset],
-      Dtex:[0.385,0.294+rowOffset,0.455,0.314+rowOffset],
-      正味糸量:[0.455,0.294+rowOffset,0.545,0.314+rowOffset]
-     };
-     await readTemplateCell('原糸'+label+'_'+field,previewBox('原糸'+label+'_'+field)||defaults[field]);
-    }
-   }
-   // 編成条件表はPDF内の位置が下部にある。固定Y座標ではなく、
-   // 下部拡大OCRで検出したF/M/B行ラベルの実座標を基準に各セルを切り出す。
-    const rowAnchors={};
-    // 疎な配置・ブロックの両方を参照し、F__/FP、B1/BlなどのOCR揺れを許容する。
-    const conditionEvidence=passes.filter(p=>['下部拡大・疎な配置','下部拡大・ブロック'].includes(p.name));
-    for(const pass of conditionEvidence){
-     for(const word of (pass.words||[])){
-      const token=String(word.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-      const cy=(word.y0+word.y1)/2;
-      if(word.x0>w*0.16||cy<h*0.68)continue;
-      let key='';
-      if(/^F(?:P|1)?$/.test(token))key='F';
-      else if(/^M1?$/.test(token))key='M';
-      else if(/^B(?:1|L)?$/.test(token))key='B';
-      if(!key)continue;
-      if(!rowAnchors[key]||Number(word.confidence||0)>Number(rowAnchors[key].confidence||0))rowAnchors[key]=word;
-     }
-    }
-    // プレビューでユーザーが調整したF/M/B行の縦位置をOCRアンカーとして優先する。
-    for(const bar of ['F','M','B']){const b=templateBoxes.find(v=>v.id===bar+'行');if(b)rowAnchors[bar]={y0:b.y*h,y1:(b.y+b.h)*h,confidence:100};}
-    const conditionRows=['F','M','B'];
-   for(let i=0;i<3;i++){
-    const bar=conditionRows[i],anchor=rowAnchors[bar];
-    const cy=anchor?((anchor.y0+anchor.y1)/2)/h:[.574,.596,.618][i]+.013;
-    const y0=Math.max(0,cy-.013),y1=Math.min(1,cy+.013);
-    for(const field of ['配置','糸本数','ランナー','組織']){
-     const key=bar+'_'+field,bx=previewBox(key);
-     const fallback={配置:[.125,y0,.401,y1],糸本数:[.401,y0,.463,y1],ランナー:[.463,y0,.558,y1],組織:[.558,y0,.884,y1]}[field];
-     await readTemplateCell(field+bar,bx||fallback,'7');
-    }
-   }
-   latestOcrEvidence={
-    image:{width:w,height:h},
-    standardPdfCells,
-    generatedAt:new Date().toISOString(),
-    passes,
-    // 同じ文字列が複数回出ても、各認識パスの証拠を混ぜずに保持する。
-    wordCount:passes.reduce((n,p)=>n+p.words.length,0)
-   };
-   const text=((sparse.data.text||'').trim()+'\n\n【ブロック再認識】\n'+(block.data.text||'').trim()+
-    '\n\n【下部拡大再認識】\n'+(lowerBlock.data.text||'').trim()+
-    '\n\n【下部拡大・配置再認識】\n'+(lowerSparse.data.text||'').trim()+
-    '\n\n【行順・左から右】\n'+orderByRows(block.data)+
-    '\n\n【下部拡大・行順】\n'+orderByRows(lowerSparse.data)+
-    '\n\n【原糸明細・各認識パスの確認】\n'+passes.filter(p=>p.name.startsWith('原糸明細')).map(p=>'['+p.name+']\n'+p.text).join('\n\n')).trim();
+   for(const box of templateBoxes)await readTemplateCell(box);
+   latestOcrEvidence={image:{width:w,height:h},standardPdfCells,generatedAt:new Date().toISOString(),passes,wordCount:0};
+   const text=templateBoxes.map(box=>box.id+'：'+(standardPdfCells[box.id]||'')).join('\n');
    return {text,evidence:latestOcrEvidence};
   }finally{await worker.terminate();}
  }
@@ -2009,7 +1260,6 @@ window.addEventListener('resize',()=>{
   catch(e){progress.textContent='読み取りに失敗しました：'+(e?.message||e);}
   finally{$i('pdfPreviewConfirm').disabled=false;}
  });
- $i('importOcrText').addEventListener('change',e=>{latestOcrEvidence=null;prefillFromRegions(e.target.value);});
  $i('importApply').addEventListener('click',()=>{
   const n=String($i('impName').value||'').trim();
   const orgs=[0,1,2,3].map(i=>String(bars.querySelector('[data-imp-org="'+i+'"]').value||'').trim());
@@ -2027,7 +1277,6 @@ window.addEventListener('resize',()=>{
    const get=k=>bars.querySelector('[data-imp-'+k+'="'+i+'"]')?.value??'';
    next.materials[i]=get('material')||next.materials[i];
    next.fineness[i]=get('fineness');next.filaments[i]=get('filament');next.yarnTypeLabels[i]=get('type');
-   next.yarnCounts[i]=get('count');next.netYarnAmounts[i]=get('net');
    // 設計書のランナー長は cm/M。既存アプリ内部の mm/ラック 表記・計算に合わせて10倍して保持する。
    const runnerCm=Number(get('runner'));next.runnerLengths[i]=Number.isFinite(runnerCm)&&runnerCm>0?String(runnerCm*10):'';
    next.startOffsets[i]=0;
