@@ -367,7 +367,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
   <p class="import-note">標準様式のPDFを読み取り、内容を確認・修正してから反映します。読み取った時点では既存の設計データは変更されません。</p>
   <div class="actions"><input id="importFile" type="file" accept="application/pdf,.pdf"></div>
   <div id="importProgress" class="import-progress">標準様式のPDFを選択してください。</div>
-  <div id="pdfPreviewStage" class="pdf-preview-stage"><p class="import-note">赤枠の中央をドラッグして移動、右下の丸でサイズ変更できます。PDF上は1本指で移動、2本指でピンチ拡大・縮小できます。拡大中も赤枠を調整できます。</p><div class="pdf-preview-scroll"><div id="pdfPreviewPage" class="pdf-preview-page"><canvas id="pdfPreviewCanvas"></canvas><div id="pdfPreviewRegions"></div></div></div><div class="pdf-preview-actions"><button type="button" class="secondary" id="pdfPreviewReset">初期位置に戻す</button><button type="button" class="primary" id="pdfPreviewConfirm">この位置で読み取り開始</button></div></div>
+  <div id="pdfPreviewStage" class="pdf-preview-stage"><p class="import-note">赤枠の中央をドラッグして移動、右下の丸でサイズ変更できます。PDF上は1本指で移動、2本指でピンチ拡大・縮小できます。拡大中も赤枠を調整できます。</p><div id="pdfPreviewScroll" class="pdf-preview-scroll"><div id="pdfPreviewPage" class="pdf-preview-page"><canvas id="pdfPreviewCanvas"></canvas><div id="pdfPreviewRegions"></div></div></div><div class="pdf-preview-actions"><button type="button" class="secondary" id="pdfPreviewReset">初期位置に戻す</button><button type="button" class="primary" id="pdfPreviewConfirm">この位置で読み取り開始</button></div></div>
   <label for="importOcrText">OCR読み取り結果（必要に応じて修正可能）</label>
   <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
   <div class="import-grid">
