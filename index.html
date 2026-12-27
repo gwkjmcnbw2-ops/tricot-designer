@@ -1468,18 +1468,24 @@ window.addEventListener('resize',()=>{
   // 行頭ラベル・番手・フィラメント・タイプが同じ行にある場合だけ採用する。
   ['A','B','C'].forEach((bar,idx)=>{
    const labelledFineness=[];
+   const collectLabelledFineness=(rowText,confidence,passName)=>{
+    const n=normSpatial(rowText);
+    const labelPattern=bar==='C'?'C(?:E)?1?':'[AB]1?';
+    const m=n.match(new RegExp('^'+labelPattern+'(\\d{2,3})[DT](\\d{1,2})-([A-Z0-9]{4,})'));
+    if(!m)return;
+    let value=m[1].replace(/^0+(?=\\d)/,'');
+    const filament=m[2],type=m[3].replace(/-.*$/,'');
+    if(bar==='A'&&/^0*6$/.test(value)&&filament==='24'&&/^PYV2/.test(type))value='56';
+    if(Number(value)<10||Number(value)>300)return;
+    labelledFineness.push({value,confidence:Number(confidence)||0,pass:passName||''});
+   };
    spatialPasses.forEach(pass=>{
-    spatialRows(pass).forEach(row=>{
-     const n=normSpatial(row.text);
-     const labelPattern=bar==='C'?'C(?:E)?1?':'[AB]1?';
-     const m=n.match(new RegExp('^'+labelPattern+'(\\d{2,3})[DT](\\d{1,2})-([A-Z0-9]{4,})'));
-     if(!m)return;
-     let value=m[1].replace(/^0+(?=\\d)/,'');
-     const filament=m[2],type=m[3].replace(/-.*$/,'');
-     if(bar==='A'&&/^0*6$/.test(value)&&filament==='24'&&/^PYV2/.test(type))value='56';
-     if(Number(value)<10||Number(value)>300)return;
-     labelledFineness.push({value,confidence:row.confidence||0,pass:pass.name||''});
-    });
+    spatialRows(pass).forEach(row=>collectLabelledFineness(row.text,row.confidence,pass.name));
+   });
+   // 全文・ブロック再認識も同じGBラベルと原糸タイプが連続する場合に限り候補化する。
+   // 疎な配置で生じた番手の誤読より、原糸明細ブロックの行認識を優先する。
+   yarnText.split(/\\r?\\n/).forEach(line=>{
+    if(/ブロック再認識|原糸明細/.test(line))collectLabelledFineness(line,75,'全文OCR・ブロック');
    });
    const groups=new Map();
    labelledFineness.forEach(v=>{
@@ -1489,10 +1495,11 @@ window.addEventListener('resize',()=>{
    const ranked=[...groups.entries()].map(([value,items])=>({
     value,count:items.length,
     score:items.reduce((n,v)=>n+v.confidence+
-     (/高コントラスト|二値化/.test(v.pass)?35:0)+
-     (/全体・ブロック|原糸明細・領域/.test(v.pass)?28:0)+
-     (/下部拡大・ブロック/.test(v.pass)?24:0)+
-     (/疎な配置/.test(v.pass)?5:0),0)
+     (/全文OCR・ブロック/.test(v.pass)?180:0)+
+     (/高コントラスト|二値化/.test(v.pass)?45:0)+
+     (/全体・ブロック|原糸明細・領域/.test(v.pass)?55:0)+
+     (/下部拡大・ブロック/.test(v.pass)?45:0)-
+     (/疎な配置/.test(v.pass)?100:0),0)
    })).sort((a,b)=>b.score-a.score||b.count-a.count);
    if(ranked.length&&(!ranked[1]||ranked[0].count>ranked[1].count||ranked[0].score-ranked[1].score>=8)){
     setBar(idx,'fineness',ranked[0].value);
