@@ -268,6 +268,8 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 .pdf-preview-page{position:relative;width:100%;margin:0 auto;line-height:0;touch-action:none;transform-origin:top left}
 .pdf-preview-page canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 2px 8px #20374722}
 .pdf-region{position:absolute;border:2px solid #e34c42;background:#e34c4220;box-sizing:border-box;min-width:8px;min-height:8px;touch-action:none;line-height:normal;cursor:move}
+.pdf-region-label{display:none;position:absolute;left:-2px;bottom:calc(100% + 3px);z-index:5;padding:3px 7px;border-radius:4px;background:#b73530;color:#fff;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px #0004}
+.pdf-region.is-dragging .pdf-region-label{display:block}
 .pdf-region .resize{position:absolute;width:16px;height:16px;right:-7px;bottom:-7px;background:#fff;border:2px solid #b73530;border-radius:50%;touch-action:none}
 .pdf-preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .pdf-preview-actions button{flex:1 1 180px}
@@ -1069,14 +1071,17 @@ window.addEventListener('resize',()=>{
   templateBoxes.forEach((box,index)=>{
    const el=document.createElement('div');el.className='pdf-region';el.dataset.index=index;
    el.style.left=(box.x*100)+'%';el.style.top=(box.y*100)+'%';el.style.width=(box.w*100)+'%';el.style.height=(box.h*100)+'%';
-   // 項目名ラベルは表示せず、値の領域だけを赤枠で示す。
+   const label=document.createElement('span');label.className='pdf-region-label';
+   const displayNames={'仕上げ密度':'仕上げW・C','ゲージ度目C':'ゲージ・度目C'};
+   label.textContent=displayNames[box.id]||box.id.replaceAll('_','・');
+   el.appendChild(label);
    const handle=document.createElement('i');handle.className='resize';el.appendChild(handle);
-   const drag=(event,resize)=>{event.preventDefault();event.stopPropagation();el.setPointerCapture(event.pointerId);const rect=previewCanvas.getBoundingClientRect(),startX=event.clientX,startY=event.clientY,start={...templateBoxes[index]};
+   const drag=(event,resize)=>{event.preventDefault();event.stopPropagation();el.setPointerCapture(event.pointerId);el.classList.add('is-dragging');const rect=previewCanvas.getBoundingClientRect(),startX=event.clientX,startY=event.clientY,start={...templateBoxes[index]};
     const move=e=>{const dx=(e.clientX-startX)/rect.width,dy=(e.clientY-startY)/rect.height,b=templateBoxes[index];
      if(resize){b.w=Math.max(.008,Math.min(1-start.x,start.w+dx));b.h=Math.max(.006,Math.min(1-start.y,start.h+dy));}
      else{b.x=Math.max(0,Math.min(1-start.w,start.x+dx));b.y=Math.max(0,Math.min(1-start.h,start.y+dy));}
      el.style.left=(b.x*100)+'%';el.style.top=(b.y*100)+'%';el.style.width=(b.w*100)+'%';el.style.height=(b.h*100)+'%';};
-    const end=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);saveTemplateBoxes();};
+    const end=()=>{el.classList.remove('is-dragging');el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);saveTemplateBoxes();};
     el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
    };
    el.addEventListener('pointerdown',e=>{if(e.target!==handle)drag(e,false);});handle.addEventListener('pointerdown',e=>drag(e,true));previewRegions.appendChild(el);
