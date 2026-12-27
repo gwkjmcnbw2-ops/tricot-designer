@@ -1462,6 +1462,13 @@ window.addEventListener('resize',()=>{
    });
   });
   ['A','B','C'].forEach((bar,idx)=>{
+   // A/B/Cごとに切り出した番手列からのみ繊度を確定する。
+   const finenessCrop=(evidence?.passes||[]).find(p=>p.name==='原糸明細・'+bar+'行・番手');
+   const finenessMatch=String(finenessCrop?.text||'').match(/(?:^|[^0-9])(\d{2,3})\s*[DT](?:$|[^A-Z0-9])/i);
+   if(finenessMatch){
+    const value=String(Number(finenessMatch[1]));
+    if(Number(value)>=10&&Number(value)<=300)setBar(idx,'fineness',value);
+   }
    const bands=labelledYarnBands.filter(x=>x.bar===bar);
    const parsed=bands.map(b=>{
     const m=b.text.match(/(\d{2,3})[DT]-?(\d{1,2})-([A-Z0-9]{3,})/);
@@ -1691,10 +1698,12 @@ window.addEventListener('resize',()=>{
       const y1=Math.min(h,Math.ceil(area.y+Math.max(rowBottom+pad,nextTop-1/cs)));
       const lineHeight=Math.max(1,y1-y0);
       const columns=[
-       {name:'区分・番手',x0:0.025,x1:0.205},
-       {name:'原糸品種',x0:0.205,x1:0.485},
-       {name:'Dtex',x0:0.485,x1:0.625},
-       {name:'糸量・整経数',x0:0.625,x1:1}
+       {name:'区分',x0:0.025,x1:0.195},
+       // 番手は区分と原糸品種の間の独立列として切り出す。
+       {name:'番手',x0:0.195,x1:0.325},
+       {name:'原糸品種',x0:0.325,x1:0.515},
+       {name:'Dtex',x0:0.565,x1:0.655},
+       {name:'糸量・整経数',x0:0.655,x1:1}
       ];
       for(const col of columns){
        const x0=Math.max(0,Math.floor(w*col.x0)),x1=Math.min(w,Math.ceil(w*col.x1));
