@@ -1195,13 +1195,13 @@ window.addEventListener('resize',()=>{
   const fc=number(c['仕上げC']);if(fc)setVal('impC',fc);
   const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
   ['A','B','C'].forEach((bar,idx)=>{
-   // 原糸明細は「繊度 + T/D + フィラメント数 - 原糸品種」の順。
+   // 原糸明細は「繊度 + T1/T/D + フィラメント数 - 原糸品種」の順。T1は一つの識別記号として優先判定する。
    const combined=clean(c['原糸'+bar+'_フィラメント品種_全体']).toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'');
-   const yarnMatch=combined.match(/^(\d{1,3}(?:\.\d+)?)[TD](\d{1,3})-(.+)$/i);
+   const yarnMatch=combined.match(/^(\d{1,3}(?:\.\d+)?)(T1|T|D)(\d{1,3})-(.+)$/i);
    if(yarnMatch){
     setBar(idx,'fineness',yarnMatch[1]);
-    setBar(idx,'filament',yarnMatch[2]);
-    const variety=yarnMatch[3];
+    setBar(idx,'filament',yarnMatch[3]);
+    const variety=yarnMatch[4];
     if(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(variety))setBar(idx,'type',variety);
    }
   });
@@ -1255,10 +1255,10 @@ window.addEventListener('resize',()=>{
      const result=await worker.recognize(cc);
      const combined=String(result.data?.text||'').replace(/\\s+/g,'').replace(/[‐‑‒–—−]/g,'-').trim().toUpperCase();
      standardPdfCells['原糸'+letter+'_フィラメント品種_全体']=combined;
-     const yarnMatch=combined.match(/^(\d{1,3}(?:\.\d+)?)[TD](\d{1,3})-(.+)$/i);
+     const yarnMatch=combined.match(/^(\d{1,3}(?:\.\d+)?)(T1|T|D)(\d{1,3})-(.+)$/i);
      const finenessText=yarnMatch?yarnMatch[1]:'';
-     const filamentText=yarnMatch?yarnMatch[2]:'';
-     const varietyText=yarnMatch?yarnMatch[3]:'';
+     const filamentText=yarnMatch?yarnMatch[3]:'';
+     const varietyText=yarnMatch?yarnMatch[4]:'';
      standardPdfCells['原糸'+letter+'_繊度']=finenessText;
      standardPdfCells['原糸'+letter+'_フィラメント']=filamentText;
      standardPdfCells['原糸'+letter+'_品種']=varietyText;
