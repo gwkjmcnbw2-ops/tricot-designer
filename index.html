@@ -1332,7 +1332,7 @@ window.addEventListener('resize',()=>{
    const labels=[];
    words.forEach(w=>{
     const label=String(w.text||'').trim().toUpperCase().replace(/[^A-Z]/g,'');
-    if(!['A','B','C'].includes(label)||w.x0>pass.imageWidth&&false)return;
+    if(!['A','B','C'].includes(label))return;
     if(w.x0>pass.words.reduce((m,v)=>Math.max(m,v.x1),0)*0.22)return;
     if(!labels.some(v=>v.label===label&&Math.abs(v.cy-(w.y0+w.y1)/2)<8))labels.push({label,cy:(w.y0+w.y1)/2,x1:w.x1});
    });
