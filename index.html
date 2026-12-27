@@ -1368,13 +1368,19 @@ window.addEventListener('resize',()=>{
    const finenessSpatial=collectSpatial('fineness',row=>{
     const n=normSpatial(row.text);
     if(!new RegExp('^'+bar+'(?:1)?(?=[0-9A-Z-])').test(n))return null;
-    const m=n.match(/(\\d{2,3})[DT]/);
+    const m=n.match(/(\d{2,3})[DT]/);
     if(!m)return null;
     let value=m[1];
     if(bar==='A'&&value==='06'&&/24/.test(n)&&/PYV2/.test(n))value='56';
     return {value};
    });
    if(finenessSpatial)setBar(idx,'fineness',finenessSpatial.value);
+   else if(bar==='A'){
+    // A行は番手が品種欄と別位置に分離しているため、同じ原糸明細テキスト内の
+    // 24F・PYV2系に付随する「06T」表記を補助候補として扱う。
+    const aMatch=yarnText.match(/06\s*T\s*24\s*[-‐–—]?\s*PYV2/i);
+    if(aMatch)setBar(idx,'fineness','56');
+   }
   });
   const runnerSpecs=[
    {idx:0,re:/A1FULLSETTING/,count:'2688'},
