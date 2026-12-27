@@ -1292,7 +1292,7 @@ window.addEventListener('resize',()=>{
     if(/^[FMB]_ランナー$/.test(box.id)){const m=value.match(/[0-9]{1,3}/);value=m?m[0]:'';}
     if(/^[FMB]_配置$/.test(box.id)){
      const compact=value.toUpperCase().replace(/[^A-Z0-9×X]/g,'');
-     const full=compact.match(/^([ABC])1?FULLSETTING$/);
+     const full=compact.match(/^([ABC])I?1?FULLSETTING$/);
      const repeat=compact.match(/^([ABC])(\d+)[×X](\d+)$/);
      if(full)value=full[1]+'1 FULL SETTING';
      else if(repeat)value=repeat[1]+repeat[2]+'×'+repeat[3];
