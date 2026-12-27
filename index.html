@@ -1728,20 +1728,21 @@ window.addEventListener('resize',()=>{
    };
    // A4ページ内の固定位置（正規化座標）。PDFレンダリング解像度に依存しない。
    await readTemplateCell('仕上目付',[0.765,0.166,0.89,0.188]);
-   await readTemplateCell('製品密度W',[0.438,0.239,0.503,0.261]);
-   await readTemplateCell('製品密度C',[0.503,0.239,0.565,0.261]);
-   await readTemplateCell('ゲージ',[0.625,0.204,0.69,0.226]);
+   await readTemplateCell('製品密度W',[0.438,0.245,0.503,0.264]);
+   await readTemplateCell('製品密度C',[0.503,0.245,0.565,0.264]);
+   await readTemplateCell('ゲージ',[0.61,0.505,0.69,0.538]);
    const yarnRowY=[[0.294,0.314],[0.315,0.335],[0.336,0.356]];
    for(let i=0;i<3;i++)await readTemplateCell('原糸'+['A','B','C'][i],[0.205,yarnRowY[i][0],0.445,yarnRowY[i][1]]);
-   const conditionY=[[0.574,0.596],[0.596,0.618],[0.618,0.640]];
+   const conditionY=[[0.574,0.600],[0.596,0.622],[0.618,0.644]];
    for(let i=0;i<3;i++){
     const bar=['F','M','B'][i],yr=conditionY[i];
     await readTemplateCell('配置'+bar,[0.12,yr[0],0.40,yr[1]]);
-    await readTemplateCell('ランナー'+bar,[0.48,yr[0],0.55,yr[1]]);
+    await readTemplateCell('ランナー'+bar,[0.48,yr[0],0.565,yr[1]]);
     await readTemplateCell('組織'+bar,[0.60,yr[0],0.88,yr[1]]);
    }
    latestOcrEvidence={
     image:{width:w,height:h},
+    standardPdfCells,
     generatedAt:new Date().toISOString(),
     passes,
     // 同じ文字列が複数回出ても、各認識パスの証拠を混ぜずに保持する。
