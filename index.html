@@ -264,8 +264,8 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 
 /* PDF読み取り範囲の確認・修正 */
 .pdf-preview-stage{display:none;margin:12px 0;border:1px solid #dce5eb;border-radius:12px;padding:10px;background:#f7fafc}
-.pdf-preview-stage.active{display:block}.pdf-preview-scroll{overflow:auto;max-height:65vh;background:#e8edf1;border-radius:8px;padding:8px}
-.pdf-preview-page{position:relative;width:100%;margin:0 auto;line-height:0;touch-action:pan-y}
+.pdf-preview-stage.active{display:block}.pdf-preview-scroll{overflow:auto;max-height:65vh;background:#e8edf1;border-radius:8px;padding:8px;position:relative;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+.pdf-preview-page{position:relative;width:100%;margin:0 auto;line-height:0;touch-action:none;transform-origin:top left}
 .pdf-preview-page canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 2px 8px #20374722}
 .pdf-region{position:absolute;border:2px solid #e34c42;background:#e34c4220;box-sizing:border-box;min-width:8px;min-height:8px;touch-action:none;line-height:normal;cursor:move}
 .pdf-region span{position:absolute;left:-2px;top:-19px;background:#b73530;color:white;font-size:10px;line-height:16px;padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none}
@@ -367,7 +367,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
   <p class="import-note">標準様式のPDFを読み取り、内容を確認・修正してから反映します。読み取った時点では既存の設計データは変更されません。</p>
   <div class="actions"><input id="importFile" type="file" accept="application/pdf,.pdf"></div>
   <div id="importProgress" class="import-progress">標準様式のPDFを選択してください。</div>
-  <div id="pdfPreviewStage" class="pdf-preview-stage"><p class="import-note">赤枠が読み取り予定範囲です。枠の中央をドラッグして移動、右下の丸をドラッグして大きさを変更できます。まず位置を確認してください。</p><div class="pdf-preview-scroll"><div id="pdfPreviewPage" class="pdf-preview-page"><canvas id="pdfPreviewCanvas"></canvas><div id="pdfPreviewRegions"></div></div></div><div class="pdf-preview-actions"><button type="button" class="secondary" id="pdfPreviewReset">初期位置に戻す</button><button type="button" class="primary" id="pdfPreviewConfirm">この位置で読み取り開始</button></div></div>
+  <div id="pdfPreviewStage" class="pdf-preview-stage"><p class="import-note">赤枠の中央をドラッグして移動、右下の丸でサイズ変更できます。PDF上は1本指で移動、2本指でピンチ拡大・縮小できます。拡大中も赤枠を調整できます。</p><div class="pdf-preview-scroll"><div id="pdfPreviewPage" class="pdf-preview-page"><canvas id="pdfPreviewCanvas"></canvas><div id="pdfPreviewRegions"></div></div></div><div class="pdf-preview-actions"><button type="button" class="secondary" id="pdfPreviewReset">初期位置に戻す</button><button type="button" class="primary" id="pdfPreviewConfirm">この位置で読み取り開始</button></div></div>
   <label for="importOcrText">OCR読み取り結果（必要に応じて修正可能）</label>
   <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
   <div class="import-grid">
@@ -946,6 +946,69 @@ window.addEventListener('resize',()=>{
  const bars=$i('importBars');
  const previewStage=$i('pdfPreviewStage'),previewCanvas=$i('pdfPreviewCanvas'),previewRegions=$i('pdfPreviewRegions');
  let pendingPdfImage=null,templateBoxes=[];
+ let pdfZoom=1,pdfPointers=new Map(),pdfGesture=null;
+ function setPdfZoom(next,centerX,centerY){
+  const scroller=$i('pdfPreviewScroll'),page=$i('pdfPreviewPage');
+  const oldWidth=page.getBoundingClientRect().width||Math.max(1,scroller.clientWidth-16);
+  const oldHeight=page.getBoundingClientRect().height||1;
+  const cx=Number.isFinite(centerX)?centerX:scroller.clientWidth/2;
+  const cy=Number.isFinite(centerY)?centerY:scroller.clientHeight/2;
+  const contentX=(scroller.scrollLeft+cx)/oldWidth,contentY=(scroller.scrollTop+cy)/oldHeight;
+  pdfZoom=Math.max(1,Math.min(5,next));
+  const baseWidth=Math.max(1,scroller.clientWidth-16);
+  page.style.width=(baseWidth*pdfZoom)+'px';
+  requestAnimationFrame(()=>{
+   const newWidth=page.getBoundingClientRect().width,newHeight=page.getBoundingClientRect().height;
+   scroller.scrollLeft=Math.max(0,contentX*newWidth-cx);
+   scroller.scrollTop=Math.max(0,contentY*newHeight-cy);
+  });
+ }
+ function resetPdfZoom(){
+  pdfZoom=1;pdfPointers.clear();pdfGesture=null;
+  const page=$i('pdfPreviewPage'),scroller=$i('pdfPreviewScroll');
+  page.style.width='100%';scroller.scrollLeft=0;scroller.scrollTop=0;
+ }
+ (function attachPdfGestures(){
+  const scroller=$i('pdfPreviewScroll');
+  const point=e=>({x:e.clientX,y:e.clientY});
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  scroller.addEventListener('pointerdown',e=>{
+   if(e.target.closest('.pdf-region'))return;
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   pdfPointers.set(e.pointerId,point(e));
+   try{scroller.setPointerCapture(e.pointerId)}catch(_){}
+   if(pdfPointers.size===2){
+    const pts=[...pdfPointers.values()],rect=scroller.getBoundingClientRect();
+    pdfGesture={type:'pinch',distance:Math.max(1,distance(pts[0],pts[1])),zoom:pdfZoom,
+     centerX:(pts[0].x+pts[1].x)/2-rect.left-scroller.clientLeft,
+     centerY:(pts[0].y+pts[1].y)/2-rect.top-scroller.clientTop};
+   }else if(pdfPointers.size===1){
+    pdfGesture={type:'pan',x:e.clientX,y:e.clientY,left:scroller.scrollLeft,top:scroller.scrollTop};
+   }
+   e.preventDefault();
+  });
+  scroller.addEventListener('pointermove',e=>{
+   if(!pdfPointers.has(e.pointerId))return;
+   pdfPointers.set(e.pointerId,point(e));
+   if(pdfPointers.size>=2){
+    const pts=[...pdfPointers.values()].slice(0,2),rect=scroller.getBoundingClientRect();
+    if(!pdfGesture||pdfGesture.type!=='pinch')pdfGesture={type:'pinch',distance:distance(pts[0],pts[1]),zoom:pdfZoom,centerX:(pts[0].x+pts[1].x)/2-rect.left-scroller.clientLeft,centerY:(pts[0].y+pts[1].y)/2-rect.top-scroller.clientTop};
+    const centerX=(pts[0].x+pts[1].x)/2-rect.left-scroller.clientLeft;
+    const centerY=(pts[0].y+pts[1].y)/2-rect.top-scroller.clientTop;
+    setPdfZoom(pdfGesture.zoom*distance(pts[0],pts[1])/pdfGesture.distance,centerX,centerY);
+   }else if(pdfGesture?.type==='pan'){
+    scroller.scrollLeft=pdfGesture.left-(e.clientX-pdfGesture.x);
+    scroller.scrollTop=pdfGesture.top-(e.clientY-pdfGesture.y);
+   }
+   e.preventDefault();
+  });
+  const end=e=>{
+   pdfPointers.delete(e.pointerId);
+   if(pdfPointers.size===1){const [id,p]=[...pdfPointers.entries()][0];pdfGesture={type:'pan',x:p.x,y:p.y,left:scroller.scrollLeft,top:scroller.scrollTop};}
+   else if(!pdfPointers.size)pdfGesture=null;
+  };
+  scroller.addEventListener('pointerup',end);scroller.addEventListener('pointercancel',end);
+ })();
  const initialTemplateBoxes=[
   // 必要項目：品番、仕上目付、仕上げW/C、ゲージ
   {id:'品番',x:.34,y:.075,w:.22,h:.025},
@@ -1911,10 +1974,10 @@ window.addEventListener('resize',()=>{
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  fileInput.addEventListener('change',async()=>{
   const file=fileInput.files?.[0];if(!file)return;
-  try{pendingPdfImage=await fileToImage(file);templateBoxes=loadTemplateBoxes();drawPdfPreview(pendingPdfImage);progress.textContent='PDFを表示しました。保存済みの読み取り位置を赤枠で表示しています。必要なら調整してください。';$i('importOcrText').value='';}
+  try{pendingPdfImage=await fileToImage(file);resetPdfZoom();templateBoxes=loadTemplateBoxes();drawPdfPreview(pendingPdfImage);progress.textContent='PDFを表示しました。保存済みの読み取り位置を赤枠で表示しています。必要なら調整してください。';$i('importOcrText').value='';}
   catch(e){pendingPdfImage=null;previewStage.classList.remove('active');progress.textContent='PDFを表示できませんでした：'+(e?.message||e);$i('importOcrText').value='';}
  });
- $i('pdfPreviewReset').addEventListener('click',()=>{if(!pendingPdfImage)return;templateBoxes=initialTemplateBoxes.map(v=>({...v}));drawPdfPreview(pendingPdfImage);});
+ $i('pdfPreviewReset').addEventListener('click',()=>{if(!pendingPdfImage)return;templateBoxes=initialTemplateBoxes.map(v=>({...v}));resetPdfZoom();drawPdfPreview(pendingPdfImage);});
  $i('pdfPreviewConfirm').addEventListener('click',async()=>{
   if(!pendingPdfImage)return;
   $i('pdfPreviewConfirm').disabled=true;
