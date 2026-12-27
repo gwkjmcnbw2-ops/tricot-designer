@@ -1167,7 +1167,10 @@ window.addEventListener('resize',()=>{
   // 正規表現は通常のJS正規表現リテラルとして記述（\\dではなく\d）。
   const yarnSectionStart=t.search(/使用原[糸和]糸?明細|使用原糸明細/);
   const yarnSectionEnd=t.search(/総所要/);
-  const yarnText=yarnSectionStart>=0?t.slice(yarnSectionStart,yarnSectionEnd>yarnSectionStart?yarnSectionEnd:Math.min(t.length,yarnSectionStart+5000)):t;
+  // OCR結果には通常認識・ブロック再認識など複数の帳票本文が連結される。
+  // 最初の「総所要」で切ると、後続のブロック再認識にあるA行の56Tを捨ててしまう。
+  // 原糸行は後段でA/B/Cラベルを検証するため、最初の原糸明細から後ろの全文を保持する。
+  const yarnText=yarnSectionStart>=0?t.slice(yarnSectionStart):t;
   const yarnPattern=/(\d{2,3})\s*[DT]\s*(\d{1,2})\s*[-‐–—]\s*([A-Z0-9]{3,})/gi;
   const uniqueTokens=[];
   for(const m of yarnText.matchAll(yarnPattern)){
@@ -1442,10 +1445,11 @@ window.addEventListener('resize',()=>{
    // A行の同一行に24F・PYV2・56が揃った場合は、他GBの番手候補に左右されず56Tを確定する。
    let aRow56Evidence=false;
    if(bar==='A'){
-    const aLine=yarnText.split(/\\r?\\n/).find(line=>
-     /^\\s*A(?:\\]\\s*|\\s+)(?:1\\b\\s*)?/i.test(line)&&
-     /PYV2/i.test(line)&&/\\b24(?:F)?\\b/i.test(line)&&/\\b56\\b/.test(line)
-    );
+    const aLine=yarnText.split(/\\r?\\n/).find(line=>{
+     const normalized=normSpatial(line);
+     return /^A(?:1|\\])?/.test(normalized)&&
+      normalized.includes('PYV2')&&/24/.test(normalized)&&/56/.test(normalized);
+    });
     aRow56Evidence=!!aLine;
    }
    const groups=new Map();
