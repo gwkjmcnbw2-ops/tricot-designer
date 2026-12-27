@@ -1187,7 +1187,10 @@ window.addEventListener('resize',()=>{
   ['A','B','C'].forEach((bar,idx)=>{
    const variety=clean(c['原糸'+bar+'_品種']).toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'');
    if(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(variety))setBar(idx,'type',variety);
-   const dtex=finenessNumber(c['原糸'+bar+'_Dtex']);if(dtex)setBar(idx,'fineness',dtex);
+   // 原糸品種に「90T1」「75D」等があれば、T/D直前の数字を繊度として優先する。
+   const countBeforeUnit=variety.match(/(\d+(?:\.\d+)?)(?=[TD])/);
+   const dtex=countBeforeUnit?countBeforeUnit[1]:finenessNumber(c['原糸'+bar+'_Dtex']);
+   if(dtex)setBar(idx,'fineness',dtex);
   });
   ['F','M','B'].forEach((bar,idx)=>{
    const placement=clean(c[bar+'_配置']).toUpperCase().replace(/\s+/g,' ');
