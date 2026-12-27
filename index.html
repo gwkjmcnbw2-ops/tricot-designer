@@ -268,7 +268,6 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 .pdf-preview-page{position:relative;width:100%;margin:0 auto;line-height:0;touch-action:none;transform-origin:top left}
 .pdf-preview-page canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 2px 8px #20374722}
 .pdf-region{position:absolute;border:2px solid #e34c42;background:#e34c4220;box-sizing:border-box;min-width:8px;min-height:8px;touch-action:none;line-height:normal;cursor:move}
-.pdf-region span{position:absolute;left:-2px;top:-19px;background:#b73530;color:white;font-size:10px;line-height:16px;padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none}
 .pdf-region .resize{position:absolute;width:16px;height:16px;right:-7px;bottom:-7px;background:#fff;border:2px solid #b73530;border-radius:50%;touch-action:none}
 .pdf-preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .pdf-preview-actions button{flex:1 1 180px}
@@ -1053,7 +1052,7 @@ window.addEventListener('resize',()=>{
   templateBoxes.forEach((box,index)=>{
    const el=document.createElement('div');el.className='pdf-region';el.dataset.index=index;
    el.style.left=(box.x*100)+'%';el.style.top=(box.y*100)+'%';el.style.width=(box.w*100)+'%';el.style.height=(box.h*100)+'%';
-   const label=document.createElement('span');label.textContent=box.id;el.appendChild(label);
+   // 項目名ラベルは表示せず、値の領域だけを赤枠で示す。
    const handle=document.createElement('i');handle.className='resize';el.appendChild(handle);
    const drag=(event,resize)=>{event.preventDefault();event.stopPropagation();el.setPointerCapture(event.pointerId);const rect=previewCanvas.getBoundingClientRect(),startX=event.clientX,startY=event.clientY,start={...templateBoxes[index]};
     const move=e=>{const dx=(e.clientX-startX)/rect.width,dy=(e.clientY-startY)/rect.height,b=templateBoxes[index];
@@ -1177,6 +1176,8 @@ window.addEventListener('resize',()=>{
   [0,1,2,3].forEach(i=>['org','pattern','yarn','fineness','filament','type','runner'].forEach(k=>setBar(i,k,'')));
   // 品番欄は「品 番」のように文字が分離されるOCRにも対応。
   // TTOI77のように数字1が英字Iになる誤認識は、TTOの直後に限って補正する。
+  const cellCode=String(evidence?.standardPdfCells?.['品番']||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(/^[A-Z]{1,4}[A-Z0-9]{2,8}$/.test(cellCode))setVal('impCode',cellCode.replace(/^TTOI(?=\d)/,'TTO1'));
   const codeLine=lines.find(x=>/品\s*番/.test(x));
   let code='';
   if(codeLine){
@@ -1189,7 +1190,7 @@ window.addEventListener('resize',()=>{
    }
   }
   if(!code)code=first(/#\s*[:：]?\s*([A-Z]{1,4}\s*[A-Z0-9]{2,8})/i);
-  if(code){
+  if(code && !$i('impCode').value){
    code=code.replace(/\s/g,'').toUpperCase().replace(/^TTOI(?=\d)/,'TTO1').replace(/^TTO\|(?=\d)/,'TTO1');
    setVal('impCode',code);
   }
@@ -1897,6 +1898,7 @@ window.addEventListener('resize',()=>{
    };
    // A4ページ内の固定位置（正規化座標）。PDFレンダリング解像度に依存しない。
    const previewBox=id=>{const b=templateBoxes.find(v=>v.id===id);return b?[b.x,b.y,b.x+b.w,b.y+b.h]:null;};
+   await readTemplateCell('品番',previewBox('品番')||[0.34,0.075,0.56,0.10],'7');
    await readTemplateCell('仕上目付',previewBox('仕上目付')||[0.75,0.16,0.90,0.19],'8');
    await readTemplateCell('仕上げW',previewBox('仕上げW')||[0.40,0.24,0.485,0.267],'8');
    await readTemplateCell('仕上げC',previewBox('仕上げC')||[0.485,0.24,0.57,0.267],'8');
