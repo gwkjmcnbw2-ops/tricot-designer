@@ -287,6 +287,12 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 .import-bar h3{margin:0 0 8px;font-size:15px}
 .import-note{font-size:12px;color:#617584;line-height:1.6}
 #importOcrText{min-height:100px;font-family:monospace;font-size:12px}
+#importOcrCrops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.ocr-crop-item{min-width:0;border:1px solid #dce5eb;border-radius:9px;padding:8px;background:#f8fafb}
+.ocr-crop-title{font-size:11px;font-weight:750;color:#405564;margin:0 0 6px;overflow-wrap:anywhere}
+.ocr-crop-image{display:block;width:100%;height:76px;object-fit:contain;background:#fff;border:1px solid #e4e9ed;border-radius:5px}
+.ocr-crop-empty{font-size:12px;color:#71808a;padding:8px 0}
+@media(max-width:650px){#importOcrCrops{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ocr-crop-image{height:68px}}
 .import-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
 .import-progress{font-size:13px;color:#315d7c;margin:8px 0}
 @media(max-width:650px){#importModal{padding:8px}.import-dialog{margin:6px auto;padding:14px}.import-grid{grid-template-columns:1fr}}
@@ -371,6 +377,9 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
   <div id="pdfPreviewStage" class="pdf-preview-stage"><p class="import-note">赤枠の中央をドラッグして移動、右下の丸でサイズ変更できます。PDF上は1本指で移動、2本指でピンチ拡大・縮小できます。拡大中も赤枠を調整できます。</p><div id="pdfPreviewScroll" class="pdf-preview-scroll"><div id="pdfPreviewPage" class="pdf-preview-page"><canvas id="pdfPreviewCanvas"></canvas><div id="pdfPreviewRegions"></div></div></div><div class="pdf-preview-actions"><button type="button" class="secondary" id="pdfPreviewReset">初期位置に戻す</button><button type="button" class="primary" id="pdfPreviewConfirm">この位置で読み取り開始</button></div></div>
   <label for="importOcrText">OCR読み取り結果（必要に応じて修正可能）</label>
   <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
+  <h3 style="font-size:14px;margin:14px 0 6px">OCR実際の切り出し画像</h3>
+  <p class="import-note">赤枠内からOCRに渡した画像です。文字が欠けている場合は赤枠の位置・幅・高さを調整してください。</p>
+  <div id="importOcrCrops"><div class="ocr-crop-empty">読み取り後に、項目ごとの切り出し画像を表示します。</div></div>
   <div class="import-grid">
    <div><label>柄名・設計名</label><input id="impName"></div>
    <div><label>品番</label><input id="impCode" type="text"></div>
@@ -1190,6 +1199,18 @@ window.addEventListener('resize',()=>{
    if(mat){const v=mat[1].toUpperCase();setBar(i,'material',v==='PET'||v==='PBT'?'T':v==='NY'?'N':v);}
   });
  }
+ function renderOcrCropPreviews(evidence){
+  const host=$i('importOcrCrops');if(!host)return;
+  const items=evidence?.cropPreviews||[];
+  host.innerHTML='';
+  if(!items.length){host.innerHTML='<div class="ocr-crop-empty">切り出し画像がありません。</div>';return;}
+  items.forEach(item=>{
+   const card=document.createElement('div');card.className='ocr-crop-item';
+   const title=document.createElement('div');title.className='ocr-crop-title';title.textContent=item.name;
+   const img=document.createElement('img');img.className='ocr-crop-image';img.alt=item.name+'のOCR切り出し画像';img.src=item.src;
+   card.append(title,img);host.appendChild(card);
+  });
+ }
  function prefillFromRegions(text,evidence=latestOcrEvidence){
   // 入力値は赤枠内のセルOCRだけから作る。ページ全体OCRや枠外の情報は使わない。
   const c=evidence?.standardPdfCells||{};
@@ -1252,7 +1273,7 @@ window.addEventListener('resize',()=>{
    if(m.status==='recognizing text')progress.textContent='赤枠OCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
   try{
-   const standardPdfCells={},passes=[];
+   const standardPdfCells={},passes=[],cropPreviews=[];
    const readTemplateCell=async(box,cellId=box.id,relativeX=0,relativeW=1)=>{
     const sx=Math.max(0,Math.floor(w*(box.x+box.w*relativeX))),sy=Math.max(0,Math.floor(h*box.y));
     const sw=Math.max(1,Math.min(w-sx,Math.ceil(w*box.w*relativeW))),sh=Math.max(1,Math.min(h-sy,Math.ceil(h*box.h)));
@@ -1260,6 +1281,7 @@ window.addEventListener('resize',()=>{
     cc.width=Math.max(1,Math.round(sw*factor));cc.height=Math.max(1,Math.round(sh*factor));
     const cx=cc.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
     cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
+    cropPreviews.push({name:cellId,src:cc.toDataURL('image/png')});
     await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
     const result=await worker.recognize(cc),value=String(result.data?.text||'').replace(/\s+/g,' ').trim();
     standardPdfCells[cellId]=value;passes.push({name:'赤枠・'+cellId,text:value});
@@ -1274,6 +1296,7 @@ window.addEventListener('resize',()=>{
      cc.width=Math.max(1,Math.round(sw*factor));cc.height=Math.max(1,Math.round(sh*factor));
      const cx=cc.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
      cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
+     cropPreviews.push({name:'原糸'+letter+'_フィラメント品種_全体',src:cc.toDataURL('image/png')});
      await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
      const result=await worker.recognize(cc);
      const combined=String(result.data?.text||'').replace(/\\s+/g,'').replace(/[‐‑‒–—−]/g,'-').trim().toUpperCase();
@@ -1289,7 +1312,7 @@ window.addEventListener('resize',()=>{
      passes.push({name:'繊度',text:finenessText},{name:'フィラメント',text:filamentText},{name:'原糸品種',text:varietyText});
     }else await readTemplateCell(box);
    }
-   latestOcrEvidence={image:{width:w,height:h},standardPdfCells,generatedAt:new Date().toISOString(),passes,wordCount:0};
+   latestOcrEvidence={image:{width:w,height:h},standardPdfCells,generatedAt:new Date().toISOString(),passes,cropPreviews,wordCount:0};
    const text=templateBoxes.map(box=>{
     if(/原糸[ABC]_フィラメント品種/.test(box.id)){
      const letter=box.id.match(/原糸([ABC])_/)[1],raw=standardPdfCells['原糸'+letter+'_フィラメント品種_全体']||'';
@@ -1343,14 +1366,14 @@ window.addEventListener('resize',()=>{
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  fileInput.addEventListener('change',async()=>{
   const file=fileInput.files?.[0];if(!file)return;
-  try{pendingPdfImage=await fileToImage(file);resetPdfZoom();templateBoxes=loadTemplateBoxes();drawPdfPreview(pendingPdfImage);progress.textContent='PDFを表示しました。保存済みの読み取り位置を赤枠で表示しています。必要なら調整してください。';$i('importOcrText').value='';}
+  try{pendingPdfImage=await fileToImage(file);resetPdfZoom();templateBoxes=loadTemplateBoxes();drawPdfPreview(pendingPdfImage);progress.textContent='PDFを表示しました。保存済みの読み取り位置を赤枠で表示しています。必要なら調整してください。';$i('importOcrText').value='';$i('importOcrCrops').innerHTML='<div class="ocr-crop-empty">読み取り後に、項目ごとの切り出し画像を表示します。</div>';}
   catch(e){pendingPdfImage=null;previewStage.classList.remove('active');progress.textContent='PDFを表示できませんでした：'+(e?.message||e);$i('importOcrText').value='';}
  });
  $i('pdfPreviewReset').addEventListener('click',()=>{if(!pendingPdfImage)return;templateBoxes=initialTemplateBoxes.map(v=>({...v}));saveTemplateBoxes();resetPdfZoom();drawPdfPreview(pendingPdfImage);});
  $i('pdfPreviewConfirm').addEventListener('click',async()=>{
   if(!pendingPdfImage)return;
   $i('pdfPreviewConfirm').disabled=true;
-  try{progress.textContent='指定範囲を確認しました。OCRを実行しています…';const result=await ocrImage(pendingPdfImage);latestOcrEvidence=result.evidence;$i('importOcrText').value=result.text;prefillFromRegions(result.text,result.evidence);previewStage.classList.remove('active');progress.textContent='OCR結果を仮入力しました。赤枠で確認した位置情報も保持しています。不確かな項目を確認・修正してください。';}
+  try{progress.textContent='指定範囲を確認しました。OCRを実行しています…';const result=await ocrImage(pendingPdfImage);latestOcrEvidence=result.evidence;$i('importOcrText').value=result.text;renderOcrCropPreviews(result.evidence);prefillFromRegions(result.text,result.evidence);previewStage.classList.remove('active');progress.textContent='OCR結果を仮入力しました。赤枠で確認した位置情報も保持しています。不確かな項目を確認・修正してください。';}
   catch(e){progress.textContent='読み取りに失敗しました：'+(e?.message||e);}
   finally{$i('pdfPreviewConfirm').disabled=false;}
  });
