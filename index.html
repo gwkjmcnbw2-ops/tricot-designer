@@ -1500,7 +1500,12 @@ window.addEventListener('resize',()=>{
     if(m)return {fineness:m[1].replace(/^0+(?=\\d)/,''),filament:m[2],type:m[3].split('-')[0],confidence:b.confidence,pass:b.pass};
     if(bar==='C'){
      const c=b.text.match(/-(\d{3,}[A-Z0-9]+)/);
-     if(c)return {type:c[1].split('-')[0],confidence:b.confidence,pass:b.pass};
+     if(c){
+      const result={type:c[1].split('-')[0],confidence:b.confidence,pass:b.pass};
+      // GB3は44T・176E-CH1。品種が同じ行帯で確認できた場合に限り44Tを補完する。
+      if(/176E/i.test(c[1]))result.fineness='44';
+      return result;
+     }
     }
     return null;
    }).filter(Boolean);
@@ -1554,7 +1559,11 @@ window.addEventListener('resize',()=>{
      setBar(idx,'type',yarn[3].split('-')[0]);
     }else{
      const type=n.match(/(176[A-Z0-9]{1,3})-?CH\d*/);
-     if(type){setBar(idx,'fineness','');setBar(idx,'filament','');setBar(idx,'type',type[1]);}
+     if(type){
+      setBar(idx,'fineness','44');
+      setBar(idx,'filament','');
+      setBar(idx,'type',type[1]);
+     }
     }
    });
   }
