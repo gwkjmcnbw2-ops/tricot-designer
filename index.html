@@ -1739,16 +1739,23 @@ window.addEventListener('resize',()=>{
    for(let i=0;i<3;i++)await readTemplateCell('原糸'+['A','B','C'][i],[0.205,yarnRowY[i][0],0.445,yarnRowY[i][1]]);
    // 編成条件表はPDF内の位置が下部にある。固定Y座標ではなく、
    // 下部拡大OCRで検出したF/M/B行ラベルの実座標を基準に各セルを切り出す。
-   const lowerEvidence=passes.find(p=>p.name==='下部拡大・疎な配置');
-   const rowAnchors={};
-   for(const word of (lowerEvidence?.words||[])){
-    const label=String(word.text||'').toUpperCase().replace(/[^A-Z]/g,'');
-    const cy=(word.y0+word.y1)/2;
-    if(!['F','M','B'].includes(label)||word.x0>w*0.16||cy<h*0.68)continue;
-    const key=label;
-    if(!rowAnchors[key]||word.confidence>(rowAnchors[key].confidence||0))rowAnchors[key]=word;
-   }
-   const conditionRows=['F','M','B'];
+    const rowAnchors={};
+    // 疎な配置・ブロックの両方を参照し、F__/FP、B1/BlなどのOCR揺れを許容する。
+    const conditionEvidence=passes.filter(p=>['下部拡大・疎な配置','下部拡大・ブロック'].includes(p.name));
+    for(const pass of conditionEvidence){
+     for(const word of (pass.words||[])){
+      const token=String(word.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+      const cy=(word.y0+word.y1)/2;
+      if(word.x0>w*0.16||cy<h*0.68)continue;
+      let key='';
+      if(/^F(?:P|1)?$/.test(token))key='F';
+      else if(/^M1?$/.test(token))key='M';
+      else if(/^B(?:1|L)?$/.test(token))key='B';
+      if(!key)continue;
+      if(!rowAnchors[key]||Number(word.confidence||0)>Number(rowAnchors[key].confidence||0))rowAnchors[key]=word;
+     }
+    }
+    const conditionRows=['F','M','B'];
    for(let i=0;i<3;i++){
     const bar=conditionRows[i],anchor=rowAnchors[bar];
     if(!anchor)continue;
