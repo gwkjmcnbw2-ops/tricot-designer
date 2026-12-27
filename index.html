@@ -1800,11 +1800,11 @@ window.addEventListener('resize',()=>{
     standardPdfCells[name]=value;passes.push(makeEvidence('PDFセル・'+name,result,factor,sy,sx));return value;
    };
    // A4ページ内の固定位置（正規化座標）。PDFレンダリング解像度に依存しない。
-   await readTemplateCell('仕上目付',[0.75,0.16,0.90,0.19],'8');
-   await readTemplateCell('製品密度',[0.40,0.24,0.57,0.267],'8');
-   await readTemplateCell('ゲージ',[0.63,0.515,0.69,0.54],'8');
-   const yarnRowY=[[0.294,0.314],[0.315,0.335],[0.336,0.356]];
-   for(let i=0;i<3;i++)await readTemplateCell('原糸'+['A','B','C'][i],[0.205,yarnRowY[i][0],0.445,yarnRowY[i][1]]);
+   const previewBox=id=>{const b=templateBoxes.find(v=>v.id===id);return b?[b.x,b.y,b.x+b.w,b.y+b.h]:null;};
+   await readTemplateCell('仕上目付',previewBox('仕上目付')||[0.75,0.16,0.90,0.19],'8');
+   await readTemplateCell('製品密度',previewBox('製品密度')||[0.40,0.24,0.57,0.267],'8');
+   await readTemplateCell('ゲージ',previewBox('ゲージ')||[0.63,0.515,0.69,0.54],'8');
+   for(const label of ['A','B','C'])await readTemplateCell('原糸'+label,previewBox('原糸'+label)||[0.205,0.294+(['A','B','C'].indexOf(label)*0.021),0.445,0.314+(['A','B','C'].indexOf(label)*0.021)]);
    // 編成条件表はPDF内の位置が下部にある。固定Y座標ではなく、
    // 下部拡大OCRで検出したF/M/B行ラベルの実座標を基準に各セルを切り出す。
     const rowAnchors={};
@@ -1823,6 +1823,8 @@ window.addEventListener('resize',()=>{
       if(!rowAnchors[key]||Number(word.confidence||0)>Number(rowAnchors[key].confidence||0))rowAnchors[key]=word;
      }
     }
+    // プレビューでユーザーが調整したF/M/B行の縦位置をOCRアンカーとして優先する。
+    for(const bar of ['F','M','B']){const b=templateBoxes.find(v=>v.id===bar+'行');if(b)rowAnchors[bar]={y0:b.y*h,y1:(b.y+b.h)*h,confidence:100};}
     const conditionRows=['F','M','B'];
    for(let i=0;i<3;i++){
     const bar=conditionRows[i],anchor=rowAnchors[bar];
