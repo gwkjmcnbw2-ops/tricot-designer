@@ -1706,8 +1706,9 @@ window.addEventListener('resize',()=>{
     const cond=['F','M','B'][idx],placement=String(c['配置'+cond]||'').toUpperCase().replace(/\\s+/g,' ').trim();
     if(/FULL\\s*SETTING/.test(placement)){setBar(idx,'pattern','F.S.');setBar(idx,'yarn',idx===0?'A':idx===1?'B':'C');}
     else{const pm=placement.match(/([ABC])\\s*(\\d+)\\s*[×Xx]\\s*(\\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}}
-    const runner=String(c['ランナー'+cond]||'').match(/(?:^|\\D)(\\d{2,3})(?:\\D|$)/);
-    if(runner)setBar(idx,'runner',runner[1]);
+    const runnerText=String(c['ランナー'+cond]||'').replace(/[,，]/g,'').trim();
+    const runner=runnerText.match(/^(\d{1,3}(?:\.\d+)?)$/);
+    if(runner&&Number(runner[1])>0&&Number(runner[1])<=300)setBar(idx,'runner',runner[1]);
     const org=String(c['組織'+cond]||'').replace(/\\D/g,'');
     if(org.length>=4&&org.length%2===0)setBar(idx,'org',org.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
    });
