@@ -1073,15 +1073,26 @@ window.addEventListener('resize',()=>{
    }
    return '';
   };
-  // 仕上目付は右上の「仕上目付」欄に隣接する値を優先する。
-  // 下晒目付・製品目付（g/m）など別項目の値を拾わない。
+  // 仕上目付は「仕上目付」ラベル周辺の数値＋単位を優先して取得。
+  // この帳票はラベル群の後に値が並び、OCR単位が「8/san」等に崩れるため、
+  // ラベル直後だけでなく同じ欄の近傍行も確認する。
   let finish='';
-  const finishText=compact(t);
-  const finishAt=finishText.indexOf('仕上目付');
-  if(finishAt>=0){
-   const afterLabel=finishText.slice(finishAt+'仕上目付'.length,finishAt+'仕上目付'.length+32);
-   const m=afterLabel.match(/^([0-9]{2,3}(?:\.[0-9]+)?)/);
-   if(m)finish=m[1];
+  const finishLine=lines.findIndex(x=>compact(x).includes('仕上目付'));
+  if(finishLine>=0){
+   const area=[];
+   for(let j=finishLine;j<Math.min(lines.length,finishLine+12);j++){
+    const row=lines[j];
+    if(j>finishLine&&/公称|持掛目付|生機目付|下晒目付|製品目付|使用原糸明細/.test(compact(row)))break;
+    area.push(row);
+   }
+   const finishArea=area.join(' ');
+   const unitMatch=finishArea.match(/([0-9]{2,3}(?:\.[0-9]+)?)\s*(?:g|8)\s*[/／]?\s*(?:m(?:²|2)?|san|s[a-z]{1,5})/i);
+   if(unitMatch)finish=unitMatch[1];
+   if(!finish){
+    const compactFinish=compact(finishArea);
+    const fallback=compactFinish.match(/([0-9]{2,3}(?:\.[0-9]+)?)(?=(?:g|8)\/?(?:m2?|san))/i);
+    if(fallback)finish=fallback[1];
+   }
   }
   if(finish)setVal('impGsm',finish);
   const density=label=>{
