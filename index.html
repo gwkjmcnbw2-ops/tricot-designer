@@ -261,6 +261,18 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 /* 入力エラー表示：該当欄のみを強調 */
 input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;box-shadow:0 0 0 2px rgba(216,75,75,.14)!important}
 
+
+/* PDF読み取り範囲の確認・修正 */
+.pdf-preview-stage{display:none;margin:12px 0;border:1px solid #dce5eb;border-radius:12px;padding:10px;background:#f7fafc}
+.pdf-preview-stage.active{display:block}.pdf-preview-scroll{overflow:auto;max-height:65vh;background:#e8edf1;border-radius:8px;padding:8px}
+.pdf-preview-page{position:relative;width:100%;margin:0 auto;line-height:0;touch-action:pan-y}
+.pdf-preview-page canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 2px 8px #20374722}
+.pdf-region{position:absolute;border:2px solid #e34c42;background:#e34c4220;box-sizing:border-box;min-width:8px;min-height:8px;touch-action:none;line-height:normal;cursor:move}
+.pdf-region span{position:absolute;left:-2px;top:-19px;background:#b73530;color:white;font-size:10px;line-height:16px;padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.pdf-region .resize{position:absolute;width:16px;height:16px;right:-7px;bottom:-7px;background:#fff;border:2px solid #b73530;border-radius:50%;touch-action:none}
+.pdf-preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pdf-preview-actions button{flex:1 1 180px}
+
 /* 設計書読み込み */
 .import-open{margin-left:8px!important}
 #importModal{position:fixed;inset:0;z-index:20000;background:rgba(10,24,36,.62);display:none;overflow:auto;padding:18px;box-sizing:border-box}
@@ -355,6 +367,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
   <p class="import-note">標準様式のPDFを読み取り、内容を確認・修正してから反映します。読み取った時点では既存の設計データは変更されません。</p>
   <div class="actions"><input id="importFile" type="file" accept="application/pdf,.pdf"></div>
   <div id="importProgress" class="import-progress">標準様式のPDFを選択してください。</div>
+  <div id="pdfPreviewStage" class="pdf-preview-stage"><p class="import-note">赤枠が読み取り予定範囲です。枠の中央をドラッグして移動、右下の丸をドラッグして大きさを変更できます。まず位置を確認してください。</p><div class="pdf-preview-scroll"><div id="pdfPreviewPage" class="pdf-preview-page"><canvas id="pdfPreviewCanvas"></canvas><div id="pdfPreviewRegions"></div></div></div><div class="pdf-preview-actions"><button type="button" class="secondary" id="pdfPreviewReset">初期位置に戻す</button><button type="button" class="primary" id="pdfPreviewConfirm">この位置で読み取り開始</button></div></div>
   <label for="importOcrText">OCR読み取り結果（必要に応じて修正可能）</label>
   <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
   <div class="import-grid">
@@ -931,6 +944,34 @@ window.addEventListener('resize',()=>{
  const modal=$('importModal'),fileInput=$('importFile'),progress=$('importProgress');
  const $i=id=>document.getElementById(id);
  const bars=$i('importBars');
+ const previewStage=$i('pdfPreviewStage'),previewCanvas=$i('pdfPreviewCanvas'),previewRegions=$i('pdfPreviewRegions');
+ let pendingPdfImage=null,templateBoxes=[];
+ const initialTemplateBoxes=[
+  {id:'仕上目付',x:.75,y:.16,w:.15,h:.03},{id:'製品密度',x:.40,y:.24,w:.17,h:.027},{id:'ゲージ',x:.63,y:.515,w:.06,h:.025},
+  {id:'原糸A',x:.205,y:.294,w:.24,h:.020},{id:'原糸B',x:.205,y:.315,w:.24,h:.020},{id:'原糸C',x:.205,y:.336,w:.24,h:.020},
+  {id:'F行',x:.10,y:.574,w:.80,h:.026},{id:'M行',x:.10,y:.596,w:.80,h:.026},{id:'B行',x:.10,y:.618,w:.80,h:.026}
+ ];
+ function drawPdfPreview(source){
+  previewCanvas.width=source.width;previewCanvas.height=source.height;
+  previewCanvas.getContext('2d').drawImage(source,0,0);
+  previewRegions.innerHTML='';
+  templateBoxes.forEach((box,index)=>{
+   const el=document.createElement('div');el.className='pdf-region';el.dataset.index=index;
+   el.style.left=(box.x*100)+'%';el.style.top=(box.y*100)+'%';el.style.width=(box.w*100)+'%';el.style.height=(box.h*100)+'%';
+   const label=document.createElement('span');label.textContent=box.id;el.appendChild(label);
+   const handle=document.createElement('i');handle.className='resize';el.appendChild(handle);
+   const drag=(event,resize)=>{event.preventDefault();event.stopPropagation();el.setPointerCapture(event.pointerId);const rect=previewCanvas.getBoundingClientRect(),startX=event.clientX,startY=event.clientY,start={...templateBoxes[index]};
+    const move=e=>{const dx=(e.clientX-startX)/rect.width,dy=(e.clientY-startY)/rect.height,b=templateBoxes[index];
+     if(resize){b.w=Math.max(.008,Math.min(1-start.x,start.w+dx));b.h=Math.max(.006,Math.min(1-start.y,start.h+dy));}
+     else{b.x=Math.max(0,Math.min(1-start.w,start.x+dx));b.y=Math.max(0,Math.min(1-start.h,start.y+dy));}
+     el.style.left=(b.x*100)+'%';el.style.top=(b.y*100)+'%';el.style.width=(b.w*100)+'%';el.style.height=(b.h*100)+'%';};
+    const end=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);};
+    el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+   };
+   el.addEventListener('pointerdown',e=>{if(e.target!==handle)drag(e,false);});handle.addEventListener('pointerdown',e=>drag(e,true));previewRegions.appendChild(el);
+  });
+  previewStage.classList.add('active');
+ }
  let importName='';
  const esc=escapeHtml;
  function buildImportBars(){
@@ -1830,8 +1871,16 @@ window.addEventListener('resize',()=>{
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  fileInput.addEventListener('change',async()=>{
   const file=fileInput.files?.[0];if(!file)return;
-  try{const source=await fileToImage(file);const result=await ocrImage(source);latestOcrEvidence=result.evidence;$i('importOcrText').value=result.text;prefillFromRegions(result.text,result.evidence);progress.textContent='OCR結果を仮入力しました。文字の座標・認識信頼度も保持しています。不確かな項目を確認・修正してください。';}
-  catch(e){progress.textContent='読み取りに失敗しました：'+(e?.message||e);$i('importOcrText').value='';}
+  try{pendingPdfImage=await fileToImage(file);templateBoxes=initialTemplateBoxes.map(v=>({...v}));drawPdfPreview(pendingPdfImage);progress.textContent='PDFを表示しました。赤枠の位置を確認し、必要なら移動・サイズ調整してください。まだOCRは実行していません。';$i('importOcrText').value='';}
+  catch(e){pendingPdfImage=null;previewStage.classList.remove('active');progress.textContent='PDFを表示できませんでした：'+(e?.message||e);$i('importOcrText').value='';}
+ });
+ $i('pdfPreviewReset').addEventListener('click',()=>{if(!pendingPdfImage)return;templateBoxes=initialTemplateBoxes.map(v=>({...v}));drawPdfPreview(pendingPdfImage);});
+ $i('pdfPreviewConfirm').addEventListener('click',async()=>{
+  if(!pendingPdfImage)return;
+  $i('pdfPreviewConfirm').disabled=true;
+  try{progress.textContent='指定範囲を確認しました。OCRを実行しています…';const result=await ocrImage(pendingPdfImage);latestOcrEvidence=result.evidence;$i('importOcrText').value=result.text;prefillFromRegions(result.text,result.evidence);previewStage.classList.remove('active');progress.textContent='OCR結果を仮入力しました。赤枠で確認した位置情報も保持しています。不確かな項目を確認・修正してください。';}
+  catch(e){progress.textContent='読み取りに失敗しました：'+(e?.message||e);}
+  finally{$i('pdfPreviewConfirm').disabled=false;}
  });
  $i('importOcrText').addEventListener('change',e=>{latestOcrEvidence=null;prefillFromRegions(e.target.value);});
  $i('importApply').addEventListener('click',()=>{
