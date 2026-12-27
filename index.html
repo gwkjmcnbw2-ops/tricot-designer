@@ -947,9 +947,22 @@ window.addEventListener('resize',()=>{
  const previewStage=$i('pdfPreviewStage'),previewCanvas=$i('pdfPreviewCanvas'),previewRegions=$i('pdfPreviewRegions');
  let pendingPdfImage=null,templateBoxes=[];
  const initialTemplateBoxes=[
-  {id:'仕上目付',x:.75,y:.16,w:.15,h:.03},{id:'製品密度',x:.40,y:.24,w:.17,h:.027},{id:'ゲージ',x:.63,y:.515,w:.06,h:.025},
-  {id:'原糸A',x:.205,y:.294,w:.24,h:.020},{id:'原糸B',x:.205,y:.315,w:.24,h:.020},{id:'原糸C',x:.205,y:.336,w:.24,h:.020},
-  {id:'F行',x:.10,y:.574,w:.80,h:.026},{id:'M行',x:.10,y:.596,w:.80,h:.026},{id:'B行',x:.10,y:.618,w:.80,h:.026}
+  // 上段：設計書ヘッダー
+  {id:'品番',x:.34,y:.075,w:.22,h:.025},{id:'柄名',x:.34,y:.105,w:.48,h:.025},
+  {id:'混用率',x:.10,y:.205,w:.22,h:.027},{id:'幅',x:.34,y:.205,w:.13,h:.027},{id:'長さ',x:.49,y:.205,w:.13,h:.027},
+  // 上段：密度・目付・機械条件
+  {id:'仕上目付',x:.75,y:.16,w:.15,h:.03},{id:'持掛目付',x:.75,y:.19,w:.15,h:.025},
+  {id:'生機目付',x:.75,y:.215,w:.15,h:.025},{id:'下晒目付',x:.75,y:.24,w:.15,h:.025},
+  {id:'製品目付',x:.75,y:.265,w:.15,h:.025},{id:'製品密度',x:.40,y:.24,w:.17,h:.027},
+  {id:'ゲージ',x:.63,y:.515,w:.06,h:.025},
+  // 原糸明細：A/B/Cそれぞれの行を項目別に指定
+  {id:'原糸A_番手',x:.205,y:.294,w:.075,h:.020},{id:'原糸A_品種',x:.28,y:.294,w:.105,h:.020},{id:'原糸A_Dtex',x:.385,y:.294,w:.07,h:.020},{id:'原糸A_正味糸量',x:.455,y:.294,w:.09,h:.020},
+  {id:'原糸B_番手',x:.205,y:.315,w:.075,h:.020},{id:'原糸B_品種',x:.28,y:.315,w:.105,h:.020},{id:'原糸B_Dtex',x:.385,y:.315,w:.07,h:.020},{id:'原糸B_正味糸量',x:.455,y:.315,w:.09,h:.020},
+  {id:'原糸C_番手',x:.205,y:.336,w:.075,h:.020},{id:'原糸C_品種',x:.28,y:.336,w:.105,h:.020},{id:'原糸C_Dtex',x:.385,y:.336,w:.07,h:.020},{id:'原糸C_正味糸量',x:.455,y:.336,w:.09,h:.020},
+  // 編成条件：F/M/Bの各行を配置・糸本数・ランナー・組織に分割
+  {id:'F_配置',x:.125,y:.574,w:.276,h:.026},{id:'F_糸本数',x:.401,y:.574,w:.062,h:.026},{id:'F_ランナー',x:.463,y:.574,w:.095,h:.026},{id:'F_組織',x:.558,y:.574,w:.326,h:.026},
+  {id:'M_配置',x:.125,y:.596,w:.276,h:.026},{id:'M_糸本数',x:.401,y:.596,w:.062,h:.026},{id:'M_ランナー',x:.463,y:.596,w:.095,h:.026},{id:'M_組織',x:.558,y:.596,w:.326,h:.026},
+  {id:'B_配置',x:.125,y:.618,w:.276,h:.026},{id:'B_糸本数',x:.401,y:.618,w:.062,h:.026},{id:'B_ランナー',x:.463,y:.618,w:.095,h:.026},{id:'B_組織',x:.558,y:.618,w:.326,h:.026}
  ];
  function drawPdfPreview(source){
   previewCanvas.width=source.width;previewCanvas.height=source.height;
@@ -1804,7 +1817,11 @@ window.addEventListener('resize',()=>{
    await readTemplateCell('仕上目付',previewBox('仕上目付')||[0.75,0.16,0.90,0.19],'8');
    await readTemplateCell('製品密度',previewBox('製品密度')||[0.40,0.24,0.57,0.267],'8');
    await readTemplateCell('ゲージ',previewBox('ゲージ')||[0.63,0.515,0.69,0.54],'8');
-   for(const label of ['A','B','C'])await readTemplateCell('原糸'+label,previewBox('原糸'+label)||[0.205,0.294+(['A','B','C'].indexOf(label)*0.021),0.445,0.314+(['A','B','C'].indexOf(label)*0.021)]);
+   for(const label of ['A','B','C']){
+    const parts=[];
+    for(const field of ['番手','品種','Dtex','正味糸量'])parts.push(await readTemplateCell('原糸'+label+'_'+field,previewBox('原糸'+label+'_'+field)||[0.205,0.294+(['A','B','C'].indexOf(label)*0.021),0.445,0.314+(['A','B','C'].indexOf(label)*0.021)]));
+    standardPdfCells['原糸'+label]=parts.filter(Boolean).join(' ');
+   }
    // 編成条件表はPDF内の位置が下部にある。固定Y座標ではなく、
    // 下部拡大OCRで検出したF/M/B行ラベルの実座標を基準に各セルを切り出す。
     const rowAnchors={};
@@ -1828,13 +1845,13 @@ window.addEventListener('resize',()=>{
     const conditionRows=['F','M','B'];
    for(let i=0;i<3;i++){
     const bar=conditionRows[i],anchor=rowAnchors[bar];
-    if(!anchor)continue;
-    const cy=((anchor.y0+anchor.y1)/2)/h;
-    const half=Math.max(0.008,Math.min(0.014,(anchor.y1-anchor.y0)*1.15/h));
-    const y0=Math.max(0,cy-half),y1=Math.min(1,cy+half);
-    await readTemplateCell('配置'+bar,[0.125,y0,0.401,y1],'7');
-    await readTemplateCell('ランナー'+bar,[0.463,y0,0.558,y1],'7');
-    await readTemplateCell('組織'+bar,[0.558,y0,0.884,y1],'7');
+    const cy=anchor?((anchor.y0+anchor.y1)/2)/h:[.574,.596,.618][i]+.013;
+    const y0=Math.max(0,cy-.013),y1=Math.min(1,cy+.013);
+    for(const field of ['配置','糸本数','ランナー','組織']){
+     const key=bar+'_'+field,bx=previewBox(key);
+     const fallback={配置:[.125,y0,.401,y1],糸本数:[.401,y0,.463,y1],ランナー:[.463,y0,.558,y1],組織:[.558,y0,.884,y1]}[field];
+     await readTemplateCell(field+bar,bx||fallback,'7');
+    }
    }
    latestOcrEvidence={
     image:{width:w,height:h},
