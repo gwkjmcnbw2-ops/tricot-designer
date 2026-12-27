@@ -1472,6 +1472,48 @@ window.addEventListener('resize',()=>{
    }
    if(bar==='A'&&aRow56Evidence)setBar(idx,'fineness','56');
   });
+  // 原糸明細は番手とフィラメント・品種が上下2段に折り返される帳票がある。
+  // A/B/Cラベルを縦方向の起点にし、次のラベル直前までを同じGBの帯として再構成する。
+  // 通常のOCR行分割では分断される「56T」と「24-6F62-B01」等をここで結合する。
+  const labelledYarnBands=[];
+  spatialPasses.forEach(pass=>{
+   const words=pass.words.slice().filter(w=>Number.isFinite(w.x0)&&Number.isFinite(w.y0)&&Number.isFinite(w.y1));
+   const labels=words.filter(w=>w.x0<190&&/^[ABC]$/i.test(String(w.text||'').trim()))
+    .map(w=>({bar:String(w.text).trim().toUpperCase(),y0:w.y0,cy:(w.y0+w.y1)/2}))
+    .sort((a,b)=>a.cy-b.cy);
+   labels.forEach((label,li)=>{
+    const next=labels.slice(li+1).find(x=>x.bar!==label.bar);
+    const bottom=next?next.y0-1:label.y0+58;
+    const band=words.filter(w=>{
+     const cy=(w.y0+w.y1)/2;
+     return cy>=label.y0-5&&cy<bottom&&w.x0>=label.y0*0-1;
+    }).sort((a,b)=>a.x0-b.x0);
+    const raw=band.map(w=>w.text).join('');
+    const n=normSpatial(raw);
+    if(n.length>0)labelledYarnBands.push({bar:label.bar,text:n,confidence:band.reduce((v,w)=>v+(Number(w.confidence)||0),0)/Math.max(1,band.length),pass:pass.name||''});
+   });
+  });
+  ['A','B','C'].forEach((bar,idx)=>{
+   const bands=labelledYarnBands.filter(x=>x.bar===bar);
+   const parsed=bands.map(b=>{
+    const m=b.text.match(/(\\d{2,3})[DT]-?(\\d{1,2})-([A-Z0-9]{3,})/);
+    if(m)return {fineness:m[1].replace(/^0+(?=\\d)/,''),filament:m[2],type:m[3].split('-')[0],confidence:b.confidence,pass:b.pass};
+    if(bar==='C'){
+     const c=b.text.match(/-(\\d{3,}[A-Z0-9]+)/);
+     if(c)return {type:c[1].split('-')[0],confidence:b.confidence,pass:b.pass};
+    }
+    return null;
+   }).filter(Boolean);
+   const vote=key=>{
+    const counts=new Map();
+    parsed.forEach(p=>{if(p[key])counts.set(p[key],(counts.get(p[key])||0)+Math.max(1,p.confidence));});
+    return [...counts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+   };
+   const fineness=vote('fineness'),filament=vote('filament'),type=vote('type');
+   if(fineness)setBar(idx,'fineness',fineness);
+   if(filament)setBar(idx,'filament',filament);
+   if(type)setBar(idx,'type',type);
+  });
   const runnerSpecs=[
    {idx:0,re:/A1FULLSETTING/,count:'2688'},
    {idx:1,re:/B1X3/,count:'672'},
