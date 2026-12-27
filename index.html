@@ -1195,17 +1195,15 @@ window.addEventListener('resize',()=>{
   const fc=number(c['仕上げC']);if(fc)setVal('impC',fc);
   const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
   ['A','B','C'].forEach((bar,idx)=>{
-   // 1つの赤枠OCR文字列を最初のハイフンで分割：前=フィラメント、後=原糸品種。
+   // 原糸明細は「繊度 + T/D + フィラメント数 - 原糸品種」の順。
    const combined=clean(c['原糸'+bar+'_フィラメント品種_全体']).toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'');
-   const splitAt=combined.indexOf('-');
-   const filamentText=splitAt>=0?combined.slice(0,splitAt):'';
-   const filamentMatch=filamentText.match(/^(\d{1,3})$/);
-   if(filamentMatch)setBar(idx,'filament',filamentMatch[1]);
-   const variety=(splitAt>=0?combined.slice(splitAt+1):'').replace(/^[ -]+/,'');
-   if(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(variety))setBar(idx,'type',variety);
-   // 繊度は原糸品種中のTまたはDの直前にある数字から抽出する。
-   const countBeforeUnit=variety.match(/(\d+(?:\.\d+)?)(?=[TD])/);
-   if(countBeforeUnit)setBar(idx,'fineness',countBeforeUnit[1]);
+   const yarnMatch=combined.match(/^(\d{1,3}(?:\.\d+)?)[TD](\d{1,3})-(.+)$/i);
+   if(yarnMatch){
+    setBar(idx,'fineness',yarnMatch[1]);
+    setBar(idx,'filament',yarnMatch[2]);
+    const variety=yarnMatch[3];
+    if(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(variety))setBar(idx,'type',variety);
+   }
   });
   ['F','M','B'].forEach((bar,idx)=>{
    const placement=clean(c[bar+'_配置']).toUpperCase().replace(/\s+/g,' ');
@@ -1255,15 +1253,17 @@ window.addEventListener('resize',()=>{
      cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
      await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
      const result=await worker.recognize(cc);
-     const combined=String(result.data?.text||'').replace(/\\s+/g,'').replace(/[‐‑‒–—−]/g,'-').trim();
+     const combined=String(result.data?.text||'').replace(/\\s+/g,'').replace(/[‐‑‒–—−]/g,'-').trim().toUpperCase();
      standardPdfCells['原糸'+letter+'_フィラメント品種_全体']=combined;
-     const splitAt=combined.indexOf('-');
-     const leftText=splitAt>=0?combined.slice(0,splitAt):'';
-     const rightText=splitAt>=0?combined.slice(splitAt+1):'';
-     standardPdfCells['原糸'+letter+'_フィラメント']=leftText;
-     standardPdfCells['原糸'+letter+'_品種']=rightText;
+     const yarnMatch=combined.match(/^(\d{1,3}(?:\.\d+)?)[TD](\d{1,3})-(.+)$/i);
+     const finenessText=yarnMatch?yarnMatch[1]:'';
+     const filamentText=yarnMatch?yarnMatch[2]:'';
+     const varietyText=yarnMatch?yarnMatch[3]:'';
+     standardPdfCells['原糸'+letter+'_繊度']=finenessText;
+     standardPdfCells['原糸'+letter+'_フィラメント']=filamentText;
+     standardPdfCells['原糸'+letter+'_品種']=varietyText;
      passes.push({name:'赤枠・原糸'+letter+'_全体',text:combined});
-     passes.push({name:'ハイフン前・フィラメント',text:leftText},{name:'ハイフン後・原糸品種',text:rightText});
+     passes.push({name:'繊度',text:finenessText},{name:'フィラメント',text:filamentText},{name:'原糸品種',text:varietyText});
     }else await readTemplateCell(box);
    }
    latestOcrEvidence={image:{width:w,height:h},standardPdfCells,generatedAt:new Date().toISOString(),passes,wordCount:0};
