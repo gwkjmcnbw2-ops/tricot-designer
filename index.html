@@ -1510,23 +1510,27 @@ window.addEventListener('resize',()=>{
    });
   }
 
-  // 標準PDFのセル認識値を最終値とする。全文OCRの近傍値・糸本数からの補完は採用しない。
+  // 標準PDFの固定セルは認識できた項目だけ採用する。
+  // セルOCRが空欄・不成立の場合、先行する空間OCRの認識値を消さない。
   if(evidence?.standardPdfCells){
    const c=evidence.standardPdfCells;
    const number=v=>{const m=String(v||'').replace(/,/g,'').match(/\\d{1,3}(?:\\.\\d+)?/);return m?m[0]:'';};
+   const finish=number(c['仕上目付']);
+   if(finish)setVal('impGsm',finish);
    const density=String(c['製品密度']||'').match(/(\\d{1,3}(?:\\.\\d+)?)\\s*[×xX]\\s*(\\d{1,3}(?:\\.\\d+)?)/);
-   setVal('impGsm',number(c['仕上目付']));setVal('impW',density?density[1]:'');
-   setVal('impC',density?density[2]:'');setVal('impGauge',number(c['ゲージ']));setVal('impStitch','');
+   if(density){setVal('impW',density[1]);setVal('impC',density[2]);}
+   const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
    ['A','B','C'].forEach((bar,idx)=>{
     const raw=String(c['原糸'+bar]||'').toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\\s+/g,'');
     const m=raw.match(/(\\d{2,3})[DT]-?(\\d{1,2})-([A-Z0-9]+(?:-[A-Z0-9]+)*)/);
-    setBar(idx,'fineness',m?m[1]:'');setBar(idx,'filament',m?m[2]:'');setBar(idx,'type',m?m[3].split('-')[0]:'');
+    if(m){setBar(idx,'fineness',m[1]);setBar(idx,'filament',m[2]);setBar(idx,'type',m[3].split('-')[0]);}
     const cond=['F','M','B'][idx],placement=String(c['配置'+cond]||'').toUpperCase().replace(/\\s+/g,' ').trim();
     if(/FULL\\s*SETTING/.test(placement)){setBar(idx,'pattern','F.S.');setBar(idx,'yarn',idx===0?'A':idx===1?'B':'C');}
-    else{const pm=placement.match(/([ABC])\\s*(\\d+)\\s*[×Xx]\\s*(\\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}else{setBar(idx,'pattern','');setBar(idx,'yarn','');}}
-    const runner=String(c['ランナー'+cond]||'').match(/(?:^|\\D)(\\d{2,3})(?:\\D|$)/);setBar(idx,'runner',runner?runner[1]:'');
+    else{const pm=placement.match(/([ABC])\\s*(\\d+)\\s*[×Xx]\\s*(\\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}}
+    const runner=String(c['ランナー'+cond]||'').match(/(?:^|\\D)(\\d{2,3})(?:\\D|$)/);
+    if(runner)setBar(idx,'runner',runner[1]);
     const org=String(c['組織'+cond]||'').replace(/\\D/g,'');
-    setBar(idx,'org',org.length>=4&&org.length%2===0?org.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'):'');
+    if(org.length>=4&&org.length%2===0)setBar(idx,'org',org.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
    });
   }
 
