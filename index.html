@@ -1273,7 +1273,30 @@ window.addEventListener('resize',()=>{
    if(m.status==='recognizing text')progress.textContent='赤枠OCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
   try{
-   const standardPdfCells={},passes=[],cropPreviews=[];
+   const standardPdfCells={},passes=[],cropPreviews=[],selectedConfidence={};
+   const ocrWhitelist='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x';
+   const recognizeBest=async(canvas,name)=>{
+    const variants=[{label:'標準・PSM7',image:canvas,psm:'7'},{label:'標準・PSM6',image:canvas,psm:'6'}];
+    const binary=document.createElement('canvas');binary.width=canvas.width;binary.height=canvas.height;
+    const bx=binary.getContext('2d',{willReadFrequently:true});bx.drawImage(canvas,0,0);
+    const pixels=bx.getImageData(0,0,binary.width,binary.height),data=pixels.data;
+    for(let p=0;p<data.length;p+=4){const v=(data[p]+data[p+1]+data[p+2])/3;const q=v<165?0:255;data[p]=data[p+1]=data[p+2]=q;data[p+3]=255;}
+    bx.putImageData(pixels,0,0);
+    variants.push({label:'二値化・PSM7',image:binary,psm:'7'});
+    const candidates=[];
+    for(const variant of variants){
+     await worker.setParameters({tessedit_pageseg_mode:variant.psm,preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:ocrWhitelist});
+     const result=await worker.recognize(variant.image);
+     const value=String(result.data?.text||'').replace(/\s+/g,' ').trim();
+     const confidence=Number(result.data?.confidence)||0;
+     candidates.push({method:variant.label,text:value,confidence});
+    }
+    candidates.sort((x,y)=>y.confidence-x.confidence);
+    const best=candidates[0]||{text:'',confidence:0,method:'なし'};
+    passes.push({name,text:best.text,confidence:best.confidence,method:best.method,candidates});
+    selectedConfidence[name]=best.confidence;
+    return best;
+   };
    const readTemplateCell=async(box,cellId=box.id,relativeX=0,relativeW=1)=>{
     const sx=Math.max(0,Math.floor(w*(box.x+box.w*relativeX))),sy=Math.max(0,Math.floor(h*box.y));
     const sw=Math.max(1,Math.min(w-sx,Math.ceil(w*box.w*relativeW))),sh=Math.max(1,Math.min(h-sy,Math.ceil(h*box.h)));
@@ -1282,9 +1305,8 @@ window.addEventListener('resize',()=>{
     const cx=cc.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
     cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
     cropPreviews.push({name:cellId,src:cc.toDataURL('image/png')});
-    await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
-    const result=await worker.recognize(cc),value=String(result.data?.text||'').replace(/\s+/g,' ').trim();
-    standardPdfCells[cellId]=value;passes.push({name:'赤枠・'+cellId,text:value});
+    const best=await recognizeBest(cc,cellId);
+    standardPdfCells[cellId]=best.text;
    };
    for(const box of templateBoxes){
     if(/原糸[ABC]_フィラメント品種/.test(box.id)){
@@ -1297,9 +1319,8 @@ window.addEventListener('resize',()=>{
      const cx=cc.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
      cx.filter='grayscale(1) contrast(1.65) brightness(1.06)';cx.drawImage(image,sx,sy,sw,sh,0,0,cc.width,cc.height);cx.filter='none';
      cropPreviews.push({name:'原糸'+letter+'_フィラメント品種_全体',src:cc.toDataURL('image/png')});
-     await worker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'});
-     const result=await worker.recognize(cc);
-     const combined=String(result.data?.text||'').replace(/\\s+/g,'').replace(/[‐‑‒–—−]/g,'-').trim().toUpperCase();
+     const best=await recognizeBest(cc,'原糸'+letter+'_全体');
+     const combined=String(best.text||'').replace(/\s+/g,'').replace(/[‐‑‒–—−]/g,'-').trim().toUpperCase();
      standardPdfCells['原糸'+letter+'_フィラメント品種_全体']=combined;
      const yarnMatch=combined.match(/^(\d{1,3}(?:\.\d+)?)(T1|T|D)(\d{1,3})-(.+)$/i);
      const finenessText=yarnMatch?yarnMatch[1]:'';
@@ -1308,11 +1329,11 @@ window.addEventListener('resize',()=>{
      standardPdfCells['原糸'+letter+'_繊度']=finenessText;
      standardPdfCells['原糸'+letter+'_フィラメント']=filamentText;
      standardPdfCells['原糸'+letter+'_品種']=varietyText;
-     passes.push({name:'赤枠・原糸'+letter+'_全体',text:combined});
-     passes.push({name:'繊度',text:finenessText},{name:'フィラメント',text:filamentText},{name:'原糸品種',text:varietyText});
+     passes.push({name:'原糸'+letter+'_解析',text:combined,confidence:best.confidence,method:best.method});
+     passes.push({name:'原糸'+letter+'_分解',text:[finenessText,filamentText,varietyText].join(' / '),confidence:best.confidence});
     }else await readTemplateCell(box);
    }
-   latestOcrEvidence={image:{width:w,height:h},standardPdfCells,generatedAt:new Date().toISOString(),passes,cropPreviews,wordCount:0};
+   latestOcrEvidence={image:{width:w,height:h},standardPdfCells,generatedAt:new Date().toISOString(),passes,cropPreviews,selectedConfidence,wordCount:0};
    const text=templateBoxes.map(box=>{
     if(/原糸[ABC]_フィラメント品種/.test(box.id)){
      const letter=box.id.match(/原糸([ABC])_/)[1],raw=standardPdfCells['原糸'+letter+'_フィラメント品種_全体']||'';
@@ -1342,7 +1363,7 @@ window.addEventListener('resize',()=>{
      else if(repeat)value=repeat[1]+repeat[2]+'×'+repeat[3];
     }
     return box.id+'：'+value+(value?'':'\n'+box.id+'_OCR生データ：'+String(standardPdfCells[box.id]||''));
-   }).join('\n');
+   }).join('\n')+'\n\n'+Object.entries(selectedConfidence).map(([name,value])=>'OCR信頼度（'+name+'）：'+Math.round(value)+'%').join('\n');
    return {text,evidence:latestOcrEvidence};
   }finally{await worker.terminate();}
  }
