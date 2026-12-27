@@ -1404,9 +1404,12 @@ window.addEventListener('resize',()=>{
      (/全体・ブロック|原糸明細・領域/.test(v.pass)?55:0)+
      (/下部拡大・ブロック/.test(v.pass)?45:0)-
      (/疎な配置/.test(v.pass)?100:0),0)
+    ,sources:new Set(items.map(v=>v.pass)).size
    })).sort((a,b)=>b.score-a.score||b.count-a.count);
-   if(ranked.length&&(!ranked[1]||ranked[0].count>ranked[1].count||ranked[0].score-ranked[1].score>=8)){
+   if(ranked.length&&ranked[0].sources>=2&&(!ranked[1]||ranked[0].count>ranked[1].count||ranked[0].score-ranked[1].score>=8)){
     setBar(idx,'fineness',ranked[0].value);
+   }else{
+    setBar(idx,'fineness','');
    }
   });
   // 原糸明細は番手とフィラメント・品種が上下2段に折り返される帳票がある。
@@ -1497,7 +1500,6 @@ window.addEventListener('resize',()=>{
     const n=normSpatial(row.map(w=>String(w.text||'')).join('')).replace(/-+/g,'-');
     const yarn=n.match(/(\d{2,3})[DT]-?(\d{1,2})-([A-Z0-9]{3,})/);
     if(yarn){
-     setBar(idx,'fineness',yarn[1].replace(/^0+(?=\\d)/,''));
      setBar(idx,'filament',yarn[2]);
      setBar(idx,'type',yarn[3].split('-')[0]);
     }else{
@@ -1523,7 +1525,7 @@ window.addEventListener('resize',()=>{
    ['A','B','C'].forEach((bar,idx)=>{
     const raw=String(c['原糸'+bar]||'').toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\\s+/g,'');
     const m=raw.match(/(\\d{2,3})[DT]-?(\\d{1,2})-([A-Z0-9]+(?:-[A-Z0-9]+)*)/);
-    if(m){setBar(idx,'fineness',m[1]);setBar(idx,'filament',m[2]);setBar(idx,'type',m[3].split('-')[0]);}
+    if(m){setBar(idx,'filament',m[2]);setBar(idx,'type',m[3].split('-')[0]);}
     const cond=['F','M','B'][idx],placement=String(c['配置'+cond]||'').toUpperCase().replace(/\\s+/g,' ').trim();
     if(/FULL\\s*SETTING/.test(placement)){setBar(idx,'pattern','F.S.');setBar(idx,'yarn',idx===0?'A':idx===1?'B':'C');}
     else{const pm=placement.match(/([ABC])\\s*(\\d+)\\s*[×Xx]\\s*(\\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}}
