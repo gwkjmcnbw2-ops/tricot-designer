@@ -961,6 +961,28 @@ window.addEventListener('resize',()=>{
   {id:'M_配置',x:.125,y:.596,w:.276,h:.026},{id:'M_糸本数',x:.401,y:.596,w:.062,h:.026},{id:'M_ランナー',x:.463,y:.596,w:.095,h:.026},{id:'M_組織',x:.558,y:.596,w:.326,h:.026},
   {id:'B_配置',x:.125,y:.618,w:.276,h:.026},{id:'B_糸本数',x:.401,y:.618,w:.062,h:.026},{id:'B_ランナー',x:.463,y:.618,w:.095,h:.026},{id:'B_組織',x:.558,y:.618,w:.326,h:.026}
  ];
+ const TEMPLATE_BOXES_STORAGE_KEY='digitalSolutionPdfTemplateBoxes';
+ function loadTemplateBoxes(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(TEMPLATE_BOXES_STORAGE_KEY)||'null');
+   if(!Array.isArray(saved))return initialTemplateBoxes.map(v=>({...v}));
+   return initialTemplateBoxes.map(base=>{
+    const item=saved.find(v=>v.id===base.id);
+    if(!item)return {...base};
+    const values=['x','y','w','h'].map(k=>Number(item[k]));
+    if(!values.every(Number.isFinite))return {...base};
+    const [x,y,w,h]=values;
+    if(x<0||y<0||w<=0||h<=0||x+w>1.001||y+h>1.001)return {...base};
+    return {id:base.id,x,y,w,h};
+   });
+  }catch(e){return initialTemplateBoxes.map(v=>({...v}));}
+ }
+ function saveTemplateBoxes(){
+  try{
+   localStorage.setItem(TEMPLATE_BOXES_STORAGE_KEY,JSON.stringify(templateBoxes));
+   return true;
+  }catch(e){return false;}
+ }
  function drawPdfPreview(source){
   previewCanvas.width=source.width;previewCanvas.height=source.height;
   previewCanvas.getContext('2d').drawImage(source,0,0);
@@ -1889,7 +1911,7 @@ window.addEventListener('resize',()=>{
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  fileInput.addEventListener('change',async()=>{
   const file=fileInput.files?.[0];if(!file)return;
-  try{pendingPdfImage=await fileToImage(file);templateBoxes=initialTemplateBoxes.map(v=>({...v}));drawPdfPreview(pendingPdfImage);progress.textContent='PDFを表示しました。赤枠の位置を確認し、必要なら移動・サイズ調整してください。まだOCRは実行していません。';$i('importOcrText').value='';}
+  try{pendingPdfImage=await fileToImage(file);templateBoxes=loadTemplateBoxes();drawPdfPreview(pendingPdfImage);progress.textContent='PDFを表示しました。保存済みの読み取り位置を赤枠で表示しています。必要なら調整してください。';$i('importOcrText').value='';}
   catch(e){pendingPdfImage=null;previewStage.classList.remove('active');progress.textContent='PDFを表示できませんでした：'+(e?.message||e);$i('importOcrText').value='';}
  });
  $i('pdfPreviewReset').addEventListener('click',()=>{if(!pendingPdfImage)return;templateBoxes=initialTemplateBoxes.map(v=>({...v}));drawPdfPreview(pendingPdfImage);});
@@ -1923,6 +1945,7 @@ window.addEventListener('resize',()=>{
    next.startOffsets[i]=0;
   });
   state=next;
+  saveTemplateBoxes();
   $('gauge').value=String(state.gauge);$('stitchC').value=state.stitchC;
   $('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;
   renderInputs();$('finishGsm').value=state.finishGsm??'';draw();close();
