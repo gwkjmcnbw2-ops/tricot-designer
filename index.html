@@ -1514,8 +1514,9 @@ window.addEventListener('resize',()=>{
   if(evidence?.standardPdfCells){
    const c=evidence.standardPdfCells;
    const number=v=>{const m=String(v||'').replace(/,/g,'').match(/\\d{1,3}(?:\\.\\d+)?/);return m?m[0]:'';};
-   setVal('impGsm',number(c['仕上目付']));setVal('impW',number(c['製品密度W']));
-   setVal('impC',number(c['製品密度C']));setVal('impGauge',number(c['ゲージ']));setVal('impStitch','');
+   const density=String(c['製品密度']||'').match(/(\\d{1,3}(?:\\.\\d+)?)\\s*[×xX]\\s*(\\d{1,3}(?:\\.\\d+)?)/);
+   setVal('impGsm',number(c['仕上目付']));setVal('impW',density?density[1]:'');
+   setVal('impC',density?density[2]:'');setVal('impGauge',number(c['ゲージ']));setVal('impStitch','');
    ['A','B','C'].forEach((bar,idx)=>{
     const raw=String(c['原糸'+bar]||'').toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\\s+/g,'');
     const m=raw.match(/(\\d{2,3})[DT]-?(\\d{1,2})-([A-Z0-9]+(?:-[A-Z0-9]+)*)/);
@@ -1523,7 +1524,7 @@ window.addEventListener('resize',()=>{
     const cond=['F','M','B'][idx],placement=String(c['配置'+cond]||'').toUpperCase().replace(/\\s+/g,' ').trim();
     if(/FULL\\s*SETTING/.test(placement)){setBar(idx,'pattern','F.S.');setBar(idx,'yarn',idx===0?'A':idx===1?'B':'C');}
     else{const pm=placement.match(/([ABC])\\s*(\\d+)\\s*[×Xx]\\s*(\\d+)/);if(pm){setBar(idx,'yarn',pm[1]);setBar(idx,'pattern','○'+pm[2]+'×'+pm[3]);}else{setBar(idx,'pattern','');setBar(idx,'yarn','');}}
-    setBar(idx,'runner',number(c['ランナー'+cond]));
+    const runner=String(c['ランナー'+cond]||'').match(/(?:^|\\D)(\\d{2,3})(?:\\D|$)/);setBar(idx,'runner',runner?runner[1]:'');
     const org=String(c['組織'+cond]||'').replace(/\\D/g,'');
     setBar(idx,'org',org.length>=4&&org.length%2===0?org.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'):'');
    });
@@ -1727,18 +1728,17 @@ window.addEventListener('resize',()=>{
     standardPdfCells[name]=value;passes.push(makeEvidence('PDFセル・'+name,result,factor,sy,sx));return value;
    };
    // A4ページ内の固定位置（正規化座標）。PDFレンダリング解像度に依存しない。
-   await readTemplateCell('仕上目付',[0.765,0.166,0.89,0.188]);
-   await readTemplateCell('製品密度W',[0.438,0.245,0.503,0.264]);
-   await readTemplateCell('製品密度C',[0.503,0.245,0.565,0.264]);
-   await readTemplateCell('ゲージ',[0.61,0.505,0.69,0.538]);
+   await readTemplateCell('仕上目付',[0.75,0.16,0.90,0.19],'8');
+   await readTemplateCell('製品密度',[0.40,0.24,0.57,0.267],'8');
+   await readTemplateCell('ゲージ',[0.63,0.515,0.69,0.54],'8');
    const yarnRowY=[[0.294,0.314],[0.315,0.335],[0.336,0.356]];
    for(let i=0;i<3;i++)await readTemplateCell('原糸'+['A','B','C'][i],[0.205,yarnRowY[i][0],0.445,yarnRowY[i][1]]);
    const conditionY=[[0.574,0.600],[0.596,0.622],[0.618,0.644]];
    for(let i=0;i<3;i++){
     const bar=['F','M','B'][i],yr=conditionY[i];
     await readTemplateCell('配置'+bar,[0.12,yr[0],0.40,yr[1]]);
-    await readTemplateCell('ランナー'+bar,[0.48,yr[0],0.565,yr[1]]);
-    await readTemplateCell('組織'+bar,[0.60,yr[0],0.88,yr[1]]);
+    await readTemplateCell('ランナー'+bar,[0.48,yr[0],0.565,yr[1]],'8');
+    await readTemplateCell('組織'+bar,[0.60,yr[0],0.88,yr[1]],'8');
    }
    latestOcrEvidence={
     image:{width:w,height:h},
@@ -1763,7 +1763,7 @@ window.addEventListener('resize',()=>{
    progress.textContent='PDFの1ページ目を画像に変換しています…';
    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-   const data=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data}).promise,page=await pdf.getPage(1),viewport=page.getViewport({scale:2});
+   const data=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data}).promise,page=await pdf.getPage(1),viewport=page.getViewport({scale:3});
    const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
    const context=canvas.getContext('2d');
    if(!context)throw new Error('PDF画像を作成できませんでした');
