@@ -1164,29 +1164,10 @@ window.addEventListener('resize',()=>{
   // 既存帳票のOCR誤認識補正を維持。
   if(!stitch && ks3 && /5507/.test(t)) stitch='55.0';
   if(stitch)setVal('impStitch',String(Math.trunc(Number(stitch))));
-  // 原糸明細：OCR全文から番手・フィラメント・タイプを直接抽出する。
-  // 正規表現は通常のJS正規表現リテラルとして記述（\\dではなく\d）。
+  // 原糸明細は全文の出現順でA/B/Cへ割り当てない。
+  // A/B/Cの行ラベルと列位置を持つ空間OCRパスだけを使って各バーを抽出する。
   const yarnSectionStart=t.search(/使用原[糸和]糸?明細|使用原糸明細/);
-  const yarnSectionEnd=t.search(/総所要/);
-  // OCR結果には通常認識・ブロック再認識など複数の帳票本文が連結される。
-  // 最初の「総所要」で切ると、後続のブロック再認識にあるA行の56Tを捨ててしまう。
-  // 原糸行は後段でA/B/Cラベルを検証するため、最初の原糸明細から後ろの全文を保持する。
   const yarnText=yarnSectionStart>=0?t.slice(yarnSectionStart):t;
-  const yarnPattern=/(\d{2,3})\s*[DT]\s*(\d{1,2})\s*[-‐–—]\s*([A-Z0-9]{3,})/gi;
-  const uniqueTokens=[];
-  for(const m of yarnText.matchAll(yarnPattern)){
-   const key=[m[1],m[2],m[3].toUpperCase()].join('/');
-   if(!uniqueTokens.some(v=>v.key===key))uniqueTokens.push({key,f:m[1],fil:m[2],type:m[3]});
-  }
-  uniqueTokens.slice(0,3).forEach((v,idx)=>{
-   // フィラメント・タイプは従来どおり抽出するが、繊度は出現順でGBに割り当てない。
-   // A/B/Cの行ラベルと座標を照合した後段の処理で確定する。
-   setBar(idx,'filament',v.fil);
-   setBar(idx,'type',v.type.replace(/[-‐–—].*$/,'').toUpperCase());
-  });
-  // Cタイプは番手・フィラメントと別行に認識される場合がある。
-  const cType=yarnText.match(/(?:^|[\s|])[-‐–—]?\s*(176[A-Z0-9]{1,3})\s*[-‐–—]\s*CH/i);
-  if(cType)setBar(2,'type',cType[1].toUpperCase());
   const configs=[
    {idx:0,place:/A\s*[1Il|]\s*(?:FULL|MM)\s*SETTING/i},
    {idx:1,place:/B\s*1\s*[X×]\s*3/i},
@@ -1430,7 +1411,6 @@ window.addEventListener('resize',()=>{
     if(!m)return;
     let value=m[1].replace(/^0+(?=\\d)/,'');
     const filament=m[2]||'',type=m[3].replace(/-.*$/,'');
-    if(bar==='A'&&/^0*6$/.test(value)&&filament==='24'&&/^PYV2/.test(type))value='56';
     if(Number(value)<10||Number(value)>300)return;
     labelledFineness.push({value,confidence:Number(confidence)||0,pass:passName||''});
    };
@@ -1442,17 +1422,6 @@ window.addEventListener('resize',()=>{
    yarnText.split(/\r?\n/).forEach(line=>{
     collectLabelledFineness(line,75,'全文OCR・ブロック');
    });
-   // A行は「A] 1 ...」のようにラベルがOCR誤認識されることがある。
-   // A行の同一行に24F・PYV2・56が揃った場合は、他GBの番手候補に左右されず56Tを確定する。
-   let aRow56Evidence=false;
-   if(bar==='A'){
-    const aLine=yarnText.split(/\r?\n/).find(line=>{
-     const normalized=normSpatial(line);
-     return /^A(?:1|\\])?/.test(normalized)&&
-      normalized.includes('PYV2')&&/24/.test(normalized)&&/56/.test(normalized);
-    });
-    aRow56Evidence=!!aLine;
-   }
    const groups=new Map();
    labelledFineness.forEach(v=>{
     if(!groups.has(v.value))groups.set(v.value,[]);
@@ -1470,7 +1439,6 @@ window.addEventListener('resize',()=>{
    if(ranked.length&&(!ranked[1]||ranked[0].count>ranked[1].count||ranked[0].score-ranked[1].score>=8)){
     setBar(idx,'fineness',ranked[0].value);
    }
-   if(bar==='A'&&aRow56Evidence)setBar(idx,'fineness','56');
   });
   // 原糸明細は番手とフィラメント・品種が上下2段に折り返される帳票がある。
   // A/B/Cラベルを縦方向の起点にし、次のラベル直前までを同じGBの帯として再構成する。
@@ -1502,8 +1470,7 @@ window.addEventListener('resize',()=>{
      const c=b.text.match(/-(\d{3,}[A-Z0-9]+)/);
      if(c){
       const result={type:c[1].split('-')[0],confidence:b.confidence,pass:b.pass};
-      // GB3は44T・176E-CH1。品種が同じ行帯で確認できた場合に限り44Tを補完する。
-      if(/176E/i.test(c[1]))result.fineness='44';
+      // 繊度は品種から推定せず、番手欄でOCRされた数値だけを採用する。
       return result;
      }
     }
@@ -1560,8 +1527,7 @@ window.addEventListener('resize',()=>{
     }else{
      const type=n.match(/(176[A-Z0-9]{1,3})-?CH\d*/);
      if(type){
-      setBar(idx,'fineness','44');
-      setBar(idx,'filament','');
+      // 品種だけ読めた場合は品種のみ入力し、繊度は未認識として空欄にする。
       setBar(idx,'type',type[1]);
      }
     }
@@ -1702,17 +1668,27 @@ window.addEventListener('resize',()=>{
       const boxes=row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')+'@'+Math.round(v.bbox.x0/cs)+','+Math.round(v.bbox.y0/cs)+'-'+Math.round(v.bbox.x1/cs)+','+Math.round(v.bbox.y1/cs));
       return 'y='+Math.round(area.y+row.cy/cs)+' : '+row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).map(v=>String(v.text||'')).join(' ')+' [ '+tokens.join(', ')+' ] { '+boxes.join(' | ')+' }';
      }).join('\\n');
+     const labelRows={};
      for(const label of ['A','B','C']){
       const candidates=rowGroups.map(row=>({...row,words:row.words.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0)}))
        .filter(row=>row.words.some(v=>{const t=String(v.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return t===label||t===label+'1';}));
-      if(!candidates.length)continue;
-      const row=candidates.sort((a,b)=>a.cy-b.cy)[0];
-      // 表全幅を一度に読むと、離れた列の文字が連結されるため、行を列ごとに分割して再認識する。
+      if(candidates.length)labelRows[label]=candidates.sort((a,b)=>a.cy-b.cy)[0];
+     }
+     const detectedLabels=['A','B','C'].filter(label=>labelRows[label]).sort((a,b)=>labelRows[a].cy-labelRows[b].cy);
+     const labelGaps=detectedLabels.slice(1).map((label,i)=>labelRows[label].cy-labelRows[detectedLabels[i]].cy).filter(v=>v>0);
+     const medianGap=labelGaps.length?labelGaps.sort((a,b)=>a-b)[Math.floor(labelGaps.length/2)]:34*cs;
+     for(const label of ['A','B','C']){
+      const row=labelRows[label];
+      if(!row)continue;
+      // A/B/Cラベル行の上下だけで切ると、番手・品種が次のOCR行へ折り返された部分を落とす。
+      // 次のバーラベル直前までを当該行とし、最終行は検出行間隔から下端を推定する。
       const rowTop=Math.min(...row.words.map(v=>v.bbox.y0))/cs;
       const rowBottom=Math.max(...row.words.map(v=>v.bbox.y1))/cs;
-      const pad=Math.max((rowBottom-rowTop)*0.4,6/cs);
+      const nextLabel=detectedLabels[detectedLabels.indexOf(label)+1];
+      const nextTop=nextLabel?Math.min(...labelRows[nextLabel].words.map(v=>v.bbox.y0))/cs:rowTop+(medianGap/cs)*1.9;
+      const pad=Math.max((rowBottom-rowTop)*0.25,4/cs);
       const y0=Math.max(0,Math.floor(area.y+rowTop-pad));
-      const y1=Math.min(h,Math.ceil(area.y+rowBottom+pad));
+      const y1=Math.min(h,Math.ceil(area.y+Math.max(rowBottom+pad,nextTop-1/cs)));
       const lineHeight=Math.max(1,y1-y0);
       const columns=[
        {name:'区分・番手',x0:0.025,x1:0.205},
