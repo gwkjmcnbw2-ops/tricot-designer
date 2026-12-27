@@ -1014,7 +1014,8 @@ window.addEventListener('resize',()=>{
   {id:'品番',x:.34,y:.075,w:.22,h:.025},
   {id:'仕上目付',x:.75,y:.16,w:.15,h:.03},
   {id:'仕上げ密度',x:.40,y:.24,w:.17,h:.027},
-  {id:'ゲージ',x:.63,y:.515,w:.06,h:.025},
+  {id:'ゲージ度目C',x:.63,y:.515,w:.16,h:.025},
+
   // 原糸明細：1つの赤枠内を左=フィラメント、右=原糸品種として読み分ける
   {id:'原糸A_フィラメント品種',x:.28,y:.294,w:.175,h:.020},
   {id:'原糸B_フィラメント品種',x:.28,y:.315,w:.175,h:.020},
@@ -1031,6 +1032,11 @@ window.addEventListener('resize',()=>{
    if(!Array.isArray(saved))return initialTemplateBoxes.map(v=>({...v}));
    return initialTemplateBoxes.map(base=>{
     let item=saved.find(v=>v.id===base.id);
+    // 旧版のゲージ枠は位置を引き継ぎ、幅はゲージ×度目Cを含む新しい初期幅に拡張する。
+    if(!item&&base.id==='ゲージ度目C'){
+     const old=saved.find(v=>v.id==='ゲージ');
+     if(old)item={x:Number(old.x),y:Number(old.y),w:base.w,h:base.h};
+    }
     // 旧版の左右別枠を結合し、調整済み座標を引き継ぐ。
     if(!item&&/原糸[ABC]_フィラメント品種/.test(base.id)){
      const letter=base.id.match(/原糸([ABC])_/)[1],left=saved.find(v=>v.id==='原糸'+letter+'_品種'),right=saved.find(v=>v.id==='原糸'+letter+'_Dtex');
@@ -1199,7 +1205,13 @@ window.addEventListener('resize',()=>{
   const densityRaw=clean(c['仕上げ密度']).replace(/[＊*]/g,'×');
   const densityMatch=densityRaw.match(/(\d{1,3}(?:\.\d+)?)\s*[×xX]\s*(\d{1,3}(?:\.\d+)?)/);
   if(densityMatch){setVal('impW',densityMatch[1]);setVal('impC',densityMatch[2]);}
-  const gauge=number(c['ゲージ']);if(gauge)setVal('impGauge',gauge);
+  // 1つの赤枠内の「ゲージ×度目C」を分割。Xより前がゲージ、後ろが度目C。
+  const gaugeStitchRaw=clean(c['ゲージ度目C']).replace(/[＊*]/g,'×');
+  const gaugeStitchMatch=gaugeStitchRaw.match(/(\d{1,3}(?:\.\d+)?)\s*G?\s*[×xX]\s*(\d{1,3}(?:\.\d+)?)/i);
+  if(gaugeStitchMatch){
+   setVal('impGauge',String(Math.trunc(Number(gaugeStitchMatch[1]))));
+   setVal('impStitch',String(Math.trunc(Number(gaugeStitchMatch[2]))));
+  }
   ['A','B','C'].forEach((bar,idx)=>{
    // 原糸明細は「繊度 + T1/T/D + フィラメント数 - 原糸品種」の順。T1は一つの識別記号として優先判定する。
    const combined=clean(c['原糸'+bar+'_フィラメント品種_全体']).toUpperCase().replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'');
@@ -1287,6 +1299,10 @@ window.addEventListener('resize',()=>{
     if(box.id==='仕上げ密度'){
      const pair=value.replace(/[＊*]/g,'×').match(/(\d{1,3}(?:\.\d+)?)\s*[×xX]\s*(\d{1,3}(?:\.\d+)?)/);
      return '仕上げW：'+(pair?pair[1]:'')+'\n仕上げC：'+(pair?pair[2]:'')+'\n仕上げ密度_OCR生データ：'+value;
+    }
+    if(box.id==='ゲージ度目C'){
+     const pair=value.replace(/[＊*]/g,'×').match(/(\d{1,3}(?:\.\d+)?)\s*G?\s*[×xX]\s*(\d{1,3}(?:\.\d+)?)/i);
+     return 'ゲージ：'+(pair?String(Math.trunc(Number(pair[1]))):'')+'\n度目C：'+(pair?String(Math.trunc(Number(pair[2]))):'')+'\nゲージ度目C_OCR生データ：'+value;
     }
     if(/^[FMB]_組織$/.test(box.id))value=value.replace(/[^0-9]/g,'');
     if(/^[FMB]_ランナー$/.test(box.id)){const m=value.match(/[0-9]{1,3}/);value=m?m[0]:'';}
