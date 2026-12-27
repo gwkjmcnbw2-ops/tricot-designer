@@ -1737,12 +1737,14 @@ window.addEventListener('resize',()=>{
    await readTemplateCell('ゲージ',[0.63,0.515,0.69,0.54],'8');
    const yarnRowY=[[0.294,0.314],[0.315,0.335],[0.336,0.356]];
    for(let i=0;i<3;i++)await readTemplateCell('原糸'+['A','B','C'][i],[0.205,yarnRowY[i][0],0.445,yarnRowY[i][1]]);
-   const conditionY=[[0.574,0.600],[0.596,0.622],[0.618,0.644]];
+   // 編成条件表の列境界に合わせて切り出す。
+   // 旧座標はランナー・組織欄の左端を切っていたため、先頭数字が欠落していた。
+   const conditionY=[[0.574,0.596],[0.596,0.617],[0.617,0.639]];
    for(let i=0;i<3;i++){
     const bar=['F','M','B'][i],yr=conditionY[i];
-    await readTemplateCell('配置'+bar,[0.12,yr[0],0.40,yr[1]]);
-    await readTemplateCell('ランナー'+bar,[0.48,yr[0],0.565,yr[1]],'8');
-    await readTemplateCell('組織'+bar,[0.60,yr[0],0.88,yr[1]],'8');
+    await readTemplateCell('配置'+bar,[0.125,yr[0],0.401,yr[1]],'7');
+    await readTemplateCell('ランナー'+bar,[0.463,yr[0],0.558,yr[1]],'7');
+    await readTemplateCell('組織'+bar,[0.558,yr[0],0.884,yr[1]],'7');
    }
    latestOcrEvidence={
     image:{width:w,height:h},
