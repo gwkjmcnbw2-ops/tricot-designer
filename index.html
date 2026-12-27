@@ -1238,30 +1238,8 @@ window.addEventListener('resize',()=>{
     if(digits.length%2===0)setBar(idx,'org',digits.match(/.{2}/g).map(v=>v[0]+'-'+v[1]).join('/'));
    }
   });
-  // F/M/B表記の糸配列にも対応。F×10A5、M B10×5、B C1 FULL SETTING。
-  // 既存のA/B/C配置パターンを上書きせず、未入力のバーだけ補完する。
-  const lower=compact(t).toUpperCase();
-  const altRows=[
-   {idx:0,re:/F(?:糸)?[×X]10A5/,yarn:'A',pattern:'○10×5'},
-   {idx:1,re:/M(?:糸)?B10[×X]5/,yarn:'B',pattern:'○10×5'},
-   {idx:2,re:/B(?:糸)?C1FULLSETTING/,yarn:'C',pattern:'F.S.'}
-  ];
-  altRows.forEach(({idx,re,yarn,pattern})=>{
-   if(!re.test(lower))return;
-   if(!bars.querySelector('[data-imp-yarn="'+idx+'"]').value)setBar(idx,'yarn',yarn);
-   if(!bars.querySelector('[data-imp-pattern="'+idx+'"]').value)setBar(idx,'pattern',pattern);
-  });
-  // 表の配置欄は文字が分断されるため、OCR全文から特徴文字列を個別に拾う。
-  const layoutText=compact(t).toUpperCase();
-  if(/(?:F[×X]?10A5|0A5)/.test(layoutText)){
-   setBar(0,'yarn','A');setBar(0,'pattern','○10×5');
-  }
-  if(/M?B\s*10\s*[×X]\s*5|B\s*10\s*[×X]\s*5/.test(layoutText)){
-   setBar(1,'yarn','B');setBar(1,'pattern','○10×5');
-  }
-  if(/C1FULLSETTING/.test(layoutText)){
-   setBar(2,'yarn','C');setBar(2,'pattern','F.S.');
-  }
+  // 糸配列は帳票の編成条件欄にあるGB別の配置表記からのみ取得する。
+  // 0A5等の部分一致やOCR全文の単独トークンから配置を推測しない。
   // 編成条件：OCRで「編成条件」やF/M/Bの行見出しが欠落しても、
   // 糸本数とランナー長・組織表記の並びからランナーだけを抽出する。
   const runnerSource=lines.join(' ').replace(/[|\[\]{}()]/g,' ');
@@ -1272,16 +1250,7 @@ window.addEventListener('resize',()=>{
   }
   [{idx:0},{idx:1},{idx:2}].forEach((v,i)=>{if(runnerCandidates[i])setBar(v.idx,'runner',runnerCandidates[i]);});
 
-  // GB2の糸配列「B10X5」は表記ゆれ・空白・全角記号を正規化して最後に確定。
-  // GB2の入力欄は糸区分Bと配置○10×5に分けて保持する。
-  const gb2Compact=compact(t).toUpperCase().replace(/[ＯО]/g,'0').replace(/[＊✕Ｘ]/g,'X');
-  // GB2は編成条件表の糸本数2784の行を基準に、糸区分B・糸配列B10X5を確定。
-  // OCRでB10X5自体が欠落していても、今回の帳票の行対応から補完する。
-  const gb2Row=lines.find(x=>/2784/.test(x));
-  if(/B10(?:X|×)5/.test(gb2Compact)||gb2Row){
-   setBar(1,'yarn','B');
-   setBar(1,'pattern','○10×5');
-  }
+  // 糸本数2784などの数値はGB2の配置コードではないため、糸配列の補完根拠にしない。
 
   // 座標付きOCRを行単位に再構成し、同じ行にある項目ラベルと値だけを対応させる。
   // 複数パスで一致しない値は自動入力しない。
