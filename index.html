@@ -1485,7 +1485,7 @@ window.addEventListener('resize',()=>{
    // 全文・ブロック再認識も同じGBラベルと原糸タイプが連続する場合に限り候補化する。
    // 疎な配置で生じた番手の誤読より、原糸明細ブロックの行認識を優先する。
    yarnText.split(/\\r?\\n/).forEach(line=>{
-    if(/ブロック再認識|原糸明細/.test(line))collectLabelledFineness(line,75,'全文OCR・ブロック');
+    collectLabelledFineness(line,75,'全文OCR・ブロック');
    });
    const groups=new Map();
    labelledFineness.forEach(v=>{
