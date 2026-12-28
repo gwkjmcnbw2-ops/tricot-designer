@@ -377,6 +377,13 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
   <div id="pdfPreviewStage" class="pdf-preview-stage"><p class="import-note">赤枠の中央をドラッグして移動、右下の丸でサイズ変更できます。PDF上は1本指で移動、2本指でピンチ拡大・縮小できます。拡大中も赤枠を調整できます。</p><div id="pdfPreviewScroll" class="pdf-preview-scroll"><div id="pdfPreviewPage" class="pdf-preview-page"><canvas id="pdfPreviewCanvas"></canvas><div id="pdfPreviewRegions"></div></div></div><div class="pdf-preview-actions"><button type="button" class="secondary" id="pdfPreviewReset">初期位置に戻す</button><button type="button" class="primary" id="pdfPreviewConfirm">この位置で読み取り開始</button></div></div>
   <label for="importOcrText">OCR読み取り結果（必要に応じて修正可能）</label>
   <textarea id="importOcrText" rows="5" placeholder="読み取った文字がここに表示されます"></textarea>
+  <div class="pdf-preview-actions">
+   <button type="button" class="secondary" id="copyAiOcrData">AI解析用データをコピー</button>
+  </div>
+  <p class="import-note">コピーしたデータをChatGPTに渡して整理し、返されたJSONを下欄に貼り付けてください。外部APIへの送信は行いません。</p>
+  <label for="importAiJson">AI整理結果（JSON）</label>
+  <textarea id="importAiJson" rows="7" placeholder='{"code":"","gsm":"","gauge":"","stitchC":"","w":"","c":"","bars":[{"structure":"","placement":"","yarn":"A","fineness":"","filament":"","type":"","runner":""}]}'></textarea>
+  <div class="pdf-preview-actions"><button type="button" class="secondary" id="applyAiJson">AI整理結果を仮入力</button></div>
   <h3 style="font-size:14px;margin:14px 0 6px">OCR実際の切り出し画像</h3>
   <p class="import-note">赤枠内からOCRに渡した画像です。文字が欠けている場合は赤枠の位置・幅・高さを調整してください。</p>
   <div id="importOcrCrops"><div class="ocr-crop-empty">読み取り後に、項目ごとの切り出し画像を表示します。</div></div>
@@ -1462,6 +1469,39 @@ window.addEventListener('resize',()=>{
   try{progress.textContent='指定範囲を確認しました。OCRを実行しています…';const result=await ocrImage(pendingPdfImage);latestOcrEvidence=result.evidence;$i('importOcrText').value=result.text;renderOcrCropPreviews(result.evidence);prefillFromRegions(result.text,result.evidence);previewStage.classList.remove('active');progress.textContent='OCR結果を仮入力しました。赤枠で確認した位置情報も保持しています。不確かな項目を確認・修正してください。';}
   catch(e){progress.textContent='読み取りに失敗しました：'+(e?.message||e);}
   finally{$i('pdfPreviewConfirm').disabled=false;}
+ });
+ $i('copyAiOcrData').addEventListener('click',async()=>{
+  const evidence=latestOcrEvidence;
+  if(!evidence){progress.textContent='先にPDFのOCRを実行してください。';return;}
+  const payload={
+   task:'東レの標準トリコット設計書を読み取り、以下の項目をJSONで整理してください。読めない値は推測せず空文字にする。数字・英数字を慎重に区別し、原糸は繊度・識別記号(T/T1/D)・フィラメント・品種に分解する。配置は原文を保つ。ランナーも推測しない。',
+   requiredSchema:{code:'',gsm:'',gauge:'',stitchC:'',w:'',c:'',bars:[{structure:'',placement:'',yarn:'A/B/C',fineness:'',identifier:'T/T1/D',filament:'',type:'',runner:''}]},
+   ocrText:$i('importOcrText').value,
+   candidates:evidence.passes||[],
+   recognizedCells:evidence.standardPdfCells||{}
+  };
+  const text=JSON.stringify(payload,null,2);
+  try{await navigator.clipboard.writeText(text);progress.textContent='AI解析用データをコピーしました。ChatGPTに貼り付けて解析できます。';}
+  catch(e){$i('importAiJson').value=text;progress.textContent='自動コピーできないため、AI解析用データをJSON欄に表示しました。長押ししてコピーしてください。';}
+ });
+ $i('applyAiJson').addEventListener('click',()=>{
+  try{
+   const data=JSON.parse($i('importAiJson').value||'{}');
+   const put=(id,v)=>{if(v!==undefined&&v!==null)setVal(id,String(v));};
+   put('impCode',data.code);put('impGsm',data.gsm);put('impGauge',data.gauge);put('impStitch',data.stitchC);put('impW',data.w);put('impC',data.c);
+   const barsData=Array.isArray(data.bars)?data.bars:[];
+   barsData.slice(0,4).forEach((bar,i)=>{
+    if(!bar||typeof bar!=='object')return;
+    setBar(i,'org',bar.structure??'');
+    setBar(i,'pattern',bar.placement??'');
+    setBar(i,'yarn',bar.yarn??'');
+    setBar(i,'fineness',bar.fineness??'');
+    setBar(i,'filament',bar.filament??'');
+    setBar(i,'type',bar.type??'');
+    setBar(i,'runner',bar.runner??'');
+   });
+   progress.textContent='AI整理結果を仮入力しました。内容を確認・修正してから「内容を確定してアプリに反映」を押してください。';
+  }catch(e){progress.textContent='JSON形式を確認してください。AIの回答をJSON部分だけ貼り付けてください。';}
  });
  $i('importApply').addEventListener('click',()=>{
   const n=String($i('impName').value||'').trim();
