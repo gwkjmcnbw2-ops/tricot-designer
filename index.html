@@ -1369,9 +1369,11 @@ window.addEventListener('resize',()=>{
      const yarnCandidates=passes.find(p=>p.name==='原糸'+letter+'_全体')?.candidates||[];
      const parsed=yarnCandidates.map(v=>{
       const raw=normalizeCandidate(v.text).replace(/[‐‑‒–—−]/g,'-');
-      const m=raw.match(/^(\\d{1,3}(?:\\.\\d+)?)(T1|T|D)(\\d{1,3})-(.+)$/);
-      if(!m)return null;
-      return {fineness:m[1]+m[2],filament:m[3],variety:m[4]};
+      const m=raw.match(/^(\d{1,3}(?:\.\d+)?)(T1|T|D)(\d{1,3})-(.+)$/);
+      if(m)return {fineness:m[1]+m[2],filament:m[3],variety:m[4]};
+      // 先頭の繊度・識別記号だけ誤認した候補でも、ハイフン以降の数字と品種を救済する。
+      const tail=raw.match(/(\d{1,3})-(.+)$/);
+      return tail?{fineness:'',filament:tail[1],variety:tail[2]}:null;
      }).filter(Boolean);
      const agreed=key=>{
       const counts=new Map();parsed.forEach(v=>counts.set(v[key],(counts.get(v[key])||0)+1));
