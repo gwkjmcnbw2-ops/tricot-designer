@@ -1269,32 +1269,68 @@ window.addEventListener('resize',()=>{
   progress.textContent='赤枠で指定した範囲だけを読み取っています…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
   const w=image.width,h=image.height;
-  const worker=await Tesseract.createWorker('eng+jpn',1,{logger:m=>{
+  const worker=await Tesseract.createWorker('eng',1,{logger:m=>{
    if(m.status==='recognizing text')progress.textContent='赤枠OCR中… '+Math.round((m.progress||0)*100)+'%';
   }});
   try{
    const standardPdfCells={},passes=[],cropPreviews=[],selectedConfidence={};
-   const ocrWhitelist='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x';
+   const getProfile=name=>{
+    if(name==='仕上目付'||/_ランナー$/.test(name))return {kind:'number',whitelist:'0123456789.'};
+    if(/_組織$/.test(name))return {kind:'org',whitelist:'0123456789'};
+    if(name==='仕上げ密度'||name==='ゲージ度目C')return {kind:'pair',whitelist:'0123456789.Xx×'};
+    if(/^原糸[ABC]_全体$/.test(name))return {kind:'yarn',whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-'};
+    if(/^[FMB]_配置$/.test(name))return {kind:'placement',whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×xX'};
+    if(name==='品番')return {kind:'code',whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'};
+    return {kind:'text',whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'};
+   };
+   const normalizeCandidate=value=>String(value||'').replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'').trim().toUpperCase();
+   const isValidCandidate=(value,kind)=>{
+    if(!value)return false;
+    if(kind==='number')return /^\d{1,3}(?:\.\d+)?$/.test(value);
+    if(kind==='org')return /^\d{4,12}$/.test(value)&&value.length%2===0;
+    if(kind==='pair')return /^\d{1,3}(?:\.\d+)?[X×]\d{1,3}(?:\.\d+)?$/.test(value);
+    if(kind==='yarn')return /^\d{1,3}(?:\.\d+)?(?:T1|T|D)\d{1,3}-.+$/.test(value);
+    if(kind==='placement')return /^[ABC]\d+[X×]\d+$/.test(value)||/^[ABC]I?1?FULLSETTING$/.test(value);
+    if(kind==='code')return /^[A-Z]{1,4}\d{2,8}$/.test(value);
+    return true;
+   };
    const recognizeBest=async(canvas,name)=>{
-    const variants=[{label:'標準・PSM7',image:canvas,psm:'7'},{label:'標準・PSM6',image:canvas,psm:'6'}];
-    const binary=document.createElement('canvas');binary.width=canvas.width;binary.height=canvas.height;
-    const bx=binary.getContext('2d',{willReadFrequently:true});bx.drawImage(canvas,0,0);
-    const pixels=bx.getImageData(0,0,binary.width,binary.height),data=pixels.data;
-    for(let p=0;p<data.length;p+=4){const v=(data[p]+data[p+1]+data[p+2])/3;const q=v<165?0:255;data[p]=data[p+1]=data[p+2]=q;data[p+3]=255;}
-    bx.putImageData(pixels,0,0);
-    variants.push({label:'二値化・PSM7',image:binary,psm:'7'});
+    const profile=getProfile(name);
+    const variants=[{label:'標準・PSM7',image:canvas,psm:'7'},{label:'生行・PSM13',image:canvas,psm:'13'}];
+    for(const threshold of [145,180]){
+     const binary=document.createElement('canvas');binary.width=canvas.width;binary.height=canvas.height;
+     const bx=binary.getContext('2d',{willReadFrequently:true});bx.drawImage(canvas,0,0);
+     const pixels=bx.getImageData(0,0,binary.width,binary.height),data=pixels.data;
+     for(let p=0;p<data.length;p+=4){const v=(data[p]+data[p+1]+data[p+2])/3;const q=v<threshold?0:255;data[p]=data[p+1]=data[p+2]=q;data[p+3]=255;}
+     bx.putImageData(pixels,0,0);
+     variants.push({label:'二値化'+threshold+'・PSM7',image:binary,psm:'7'});
+    }
     const candidates=[];
     for(const variant of variants){
-     await worker.setParameters({tessedit_pageseg_mode:variant.psm,preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:ocrWhitelist});
+     await worker.setParameters({tessedit_pageseg_mode:variant.psm,preserve_interword_spaces:'1',user_defined_dpi:'600',tessedit_char_whitelist:profile.whitelist});
      const result=await worker.recognize(variant.image);
      const value=String(result.data?.text||'').replace(/\s+/g,' ').trim();
-     const confidence=Number(result.data?.confidence)||0;
-     candidates.push({method:variant.label,text:value,confidence});
+     candidates.push({method:variant.label,text:value,normalized:normalizeCandidate(value),confidence:Number(result.data?.confidence)||0});
     }
-    candidates.sort((x,y)=>y.confidence-x.confidence);
-    const best=candidates[0]||{text:'',confidence:0,method:'なし'};
-    passes.push({name,text:best.text,confidence:best.confidence,method:best.method,candidates});
-    selectedConfidence[name]=best.confidence;
+    const nonempty=candidates.filter(v=>v.normalized);
+    const counts=new Map();
+    nonempty.forEach(v=>counts.set(v.normalized,(counts.get(v.normalized)||0)+1));
+    const consensus=[...counts.entries()].filter(([,count])=>count>=2);
+    let selected='',method='不一致・未確定',decision='不一致・未確定';
+    if(consensus.length===1){
+     selected=nonempty.find(v=>v.normalized===consensus[0][0])?.text||'';
+     method='複数条件で一致';decision='複数条件一致';
+    }else if(consensus.length===0){
+     const valid=[...new Set(nonempty.filter(v=>isValidCandidate(v.normalized,profile.kind)).map(v=>v.normalized))];
+     if(valid.length===1){
+      selected=nonempty.find(v=>v.normalized===valid[0])?.text||'';
+      method='項目形式に一致';decision='形式一致';
+     }else if(valid.length>1){decision='有効候補が複数・未確定';}
+     else{decision='形式に合う候補なし';}
+    }else{decision='一致候補が複数・未確定';}
+    const best={text:selected,confidence:0,method,decision};
+    passes.push({name,text:selected,method,decision,candidates});
+    selectedConfidence[name]=0;
     return best;
    };
    const readTemplateCell=async(box,cellId=box.id,relativeX=0,relativeW=1)=>{
@@ -1363,7 +1399,7 @@ window.addEventListener('resize',()=>{
      else if(repeat)value=repeat[1]+repeat[2]+'×'+repeat[3];
     }
     return box.id+'：'+value+(value?'':'\n'+box.id+'_OCR生データ：'+String(standardPdfCells[box.id]||''));
-   }).join('\n')+'\n\n'+Object.entries(selectedConfidence).map(([name,value])=>'OCR信頼度（'+name+'）：'+Math.round(value)+'%').join('\n');
+   }).join('\n')+'\n\n'+passes.filter(p=>p.candidates?.length).map(p=>'OCR候補（'+p.name+' / '+p.decision+'）：'+p.candidates.map(v=>v.method+'='+(v.text||'（空）')).join(' | ')).join('\n');
    return {text,evidence:latestOcrEvidence};
   }finally{await worker.terminate();}
  }
