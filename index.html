@@ -1303,8 +1303,8 @@ window.addEventListener('resize',()=>{
    };
    const recognizeBest=async(canvas,name)=>{
     const profile=getProfile(name);
-    const variants=[{label:'標準・PSM7',image:canvas,psm:'7'},{label:'生行・PSM13',image:canvas,psm:'13'}];
-    for(const threshold of [145,180]){
+    const variants=[{label:'標準・PSM7',image:canvas,psm:'7'},{label:'標準・PSM8',image:canvas,psm:'8'},{label:'生行・PSM13',image:canvas,psm:'13'}];
+    for(const threshold of [125,145,165,180]){
      const binary=document.createElement('canvas');binary.width=canvas.width;binary.height=canvas.height;
      const bx=binary.getContext('2d',{willReadFrequently:true});bx.drawImage(canvas,0,0);
      const pixels=bx.getImageData(0,0,binary.width,binary.height),data=pixels.data;
@@ -1324,7 +1324,15 @@ window.addEventListener('resize',()=>{
     nonempty.forEach(v=>counts.set(v.normalized,(counts.get(v.normalized)||0)+1));
     const consensus=[...counts.entries()].filter(([,count])=>count>=2);
     let selected='',method='不一致・未確定',decision='不一致・未確定';
-    if(consensus.length===1){
+    if(profile.kind==='pair'){
+     const standard=candidates.find(v=>v.method==='標準・PSM7');
+     if(standard&&isValidCandidate(standard.normalized,'pair')){
+      selected=standard.text;method='標準・PSM7を優先';decision=consensus.length===1&&consensus[0][0]===standard.normalized?'標準と複数条件一致':'標準優先・他条件と不一致';
+     }else if(consensus.length===1){
+      selected=nonempty.find(v=>v.normalized===consensus[0][0])?.text||'';
+      method='複数条件で一致';decision='標準候補なし・複数条件一致';
+     }
+    }else if(consensus.length===1){
      selected=nonempty.find(v=>v.normalized===consensus[0][0])?.text||'';
      method='複数条件で一致';decision='複数条件一致';
     }else if(consensus.length===0){
