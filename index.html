@@ -1510,7 +1510,7 @@ window.addEventListener('resize',()=>{
  $i('importApply').addEventListener('click',()=>{
   const n=String($i('impName').value||'').trim();
   const orgs=[0,1,2,3].map(i=>String(bars.querySelector('[data-imp-org="'+i+'"]').value||'').trim());
-  const patterns=[0,1,2,3].map(i=>{const v=String(bars.querySelector('[data-imp-pattern="'+i+'"]').value||'').trim().toUpperCase();if(v==='F.S.'||v==='FS'||v==='FULL SETTING')return '○FS';const m=v.match(/(?:○)?\s*(\d+)\s*(?:×|X)\s*(\d+)/);return m?'○'+m[1]+'×'+m[2]:'';});
+  const patterns=[0,1,2,3].map(i=>{const v=String(bars.querySelector('[data-imp-pattern="'+i+'"]').value||'').trim().toUpperCase();const compact=v.replace(/\s+/g,'');if(/^(?:[ABC]1)?(?:F\.S\.|FS|FULLSETTING)$/.test(compact))return '○FS';const m=compact.match(/(?:○)?(\d+)(?:×|X)(\d+)/);return m?'○'+m[1]+'×'+m[2]:'';});
   const bad=orgs.findIndex((v,i)=>v&&!/^\d+-\d+(?:\/\d+-\d+)*$/.test(v));
   if(bad>=0){alert('GB'+(bad+1)+'の組織表記を確認してください。例：1-0/1-2');return;}
   const next=structuredClone(state);
