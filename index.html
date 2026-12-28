@@ -1492,7 +1492,11 @@ window.addEventListener('resize',()=>{
    const barsData=Array.isArray(data.bars)?data.bars:[];
    barsData.slice(0,4).forEach((bar,i)=>{
     if(!bar||typeof bar!=='object')return;
-    setBar(i,'org',bar.structure??'');
+    const rawOrg=String(bar.structure??'').trim();
+    const formattedOrg=/^\d+$/.test(rawOrg)&&rawOrg.length%2===0
+     ? rawOrg.match(/\d{2}/g).map(pair=>pair[0]+'-'+pair[1]).join('/')
+     : rawOrg;
+    setBar(i,'org',formattedOrg);
     setBar(i,'pattern',bar.placement??'');
     setBar(i,'yarn',bar.yarn??'');
     setBar(i,'fineness',bar.fineness??'');
