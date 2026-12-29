@@ -320,6 +320,11 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
   -webkit-tap-highlight-color:transparent;
  }
  .mobile-quick-nav a:active{background:#eaf1f6;color:var(--navy)}
+ .mobile-quick-nav a.is-current{
+  background:rgba(105,166,211,.18);
+  color:#173f5c;
+  box-shadow:inset 0 0 0 1px rgba(91,151,197,.13);
+ }
  main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
  #panel-input,#panel-display,#panel-diagram,#panel-details,#panel-save{scroll-margin-top:12px;scroll-margin-bottom:86px}
 }
@@ -1746,6 +1751,43 @@ window.addEventListener('resize',()=>{
 })();
 
 $('printBtn').addEventListener('click',()=>window.print());
+
+// Mobile quick navigation scroll tracking: highlight the section crossing the upper-middle of the viewport.
+(()=>{
+ const nav=document.querySelector('.mobile-quick-nav');
+ if(!nav)return;
+ const links=[...nav.querySelectorAll('a[href^="#"]')];
+ const panels=links.map(link=>({link,panel:document.querySelector(link.getAttribute('href'))})).filter(item=>item.panel);
+ let navUpdatePending=false;
+ const updateCurrentNav=()=>{
+  navUpdatePending=false;
+  if(window.innerWidth>760)return;
+  const marker=window.innerHeight*.40;
+  let current=null,nearestDistance=Infinity;
+  for(const item of panels){
+   const rect=item.panel.getBoundingClientRect();
+   if(rect.top<=marker&&rect.bottom>marker){current=item;break;}
+   const distance=marker<rect.top?rect.top-marker:marker-rect.bottom;
+   if(distance<nearestDistance){nearestDistance=distance;current=item;}
+  }
+  for(const item of panels){
+   const active=item===current;
+   item.link.classList.toggle('is-current',active);
+   if(active)item.link.setAttribute('aria-current','location');
+   else item.link.removeAttribute('aria-current');
+  }
+ };
+ const scheduleNavUpdate=()=>{
+  if(navUpdatePending)return;
+  navUpdatePending=true;
+  window.requestAnimationFrame(updateCurrentNav);
+ };
+ window.addEventListener('scroll',scheduleNavUpdate,{passive:true});
+ window.addEventListener('resize',scheduleNavUpdate,{passive:true});
+ nav.addEventListener('click',()=>window.setTimeout(scheduleNavUpdate,80));
+ scheduleNavUpdate();
+})();
+
 renderInputs();$('finishGsm').value=state.finishGsm??'';updateViewButtons();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}
 </script>
