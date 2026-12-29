@@ -149,6 +149,8 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
  header .header-inner{align-items:flex-start;flex-direction:column;gap:11px}
  .layout-switch{align-self:flex-end}
  .layout-switch span{display:none}
+ /* iOS Safari: 16px未満の入力文字によるフォーカス時の自動ズームを防止 */
+ input,select,textarea{font-size:16px!important}
 }
 @media(min-width:761px){
  main.layout-desktop{padding-left:clamp(18px,2vw,36px);padding-right:clamp(18px,2vw,36px)}
@@ -433,7 +435,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="graphArea">グラフ表示範囲</label><select id="graphArea"><option value="inch">1インチ²</option><option value="10cm2">10cm²</option></select></div>
 </div>
-<p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。W・Cは1インチあたりの本数です。10cm²は約31.6mm角の範囲を表示します。</p>
+<p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。スマホでは③の図を2本指でピンチして倍率を変更できます。W・Cは1インチあたりの本数です。10cm²は約31.6mm角の範囲を表示します。</p>
 <div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
 <div class="status" id="status" role="status"></div>
 </section>
@@ -848,16 +850,53 @@ $('needleLoopMode').addEventListener('change',e=>{state.needleLoopMode=e.target.
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 const diagramWrap=$('diagramWrap');
 let diagramDrag=null;
-diagramWrap.addEventListener('pointerdown',e=>{
- if(e.button!==0||Number($('zoomPercent').value)<=100)return;
- const rect=diagramWrap.getBoundingClientRect();
- const vb=$('diagram').viewBox.baseVal;
- diagramDrag={id:e.pointerId,x:e.clientX,y:e.clientY,scaleX:vb.width/rect.width,scaleY:vb.height/rect.height};
- diagramWrap.setPointerCapture(e.pointerId);
+const diagramPointers=new Map();
+let diagramPinch=null;
+const diagramPointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const beginDiagramPan=(id,point)=>{
+ if(Number($('zoomPercent').value)<=100)return;
+ const rect=diagramWrap.getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
+ diagramDrag={id,x:point.x,y:point.y,scaleX:vb.width/rect.width,scaleY:vb.height/rect.height};
  diagramWrap.classList.add('is-panning');
+};
+diagramWrap.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ const point={x:e.clientX,y:e.clientY};
+ diagramPointers.set(e.pointerId,point);
+ try{diagramWrap.setPointerCapture(e.pointerId)}catch(_){}
+ if(diagramPointers.size>=2){
+  diagramDrag=null;
+  const pts=[...diagramPointers.values()].slice(0,2),rect=diagramWrap.getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
+  const centerX=(pts[0].x+pts[1].x)/2,centerY=(pts[0].y+pts[1].y)/2;
+  const relX=Math.max(0,Math.min(1,(centerX-rect.left)/rect.width));
+  const relY=Math.max(0,Math.min(1,(centerY-rect.top)/rect.height));
+  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,
+   anchorX:vb.x+relX*vb.width,anchorY:vb.y+relY*vb.height,relX,relY};
+  diagramWrap.classList.remove('is-panning');
+ }else{
+  diagramPinch=null;
+  beginDiagramPan(e.pointerId,point);
+ }
  e.preventDefault();
 });
 diagramWrap.addEventListener('pointermove',e=>{
+ if(!diagramPointers.has(e.pointerId))return;
+ diagramPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(diagramPointers.size>=2){
+  const pts=[...diagramPointers.values()].slice(0,2);
+  if(!diagramPinch)return;
+  const nextZoom=Math.max(100,Math.min(1200,diagramPinch.zoom*diagramPointDistance(pts[0],pts[1])/diagramPinch.distance));
+  const zoomInput=$('zoomPercent');
+  zoomInput.value=String(Math.round(nextZoom/10)*10);
+  $('zoomValue').textContent=zoomInput.value;
+  const actualZoom=Number(zoomInput.value)/100;
+  const vb=$('diagram').viewBox.baseVal,newW=360/actualZoom,newH=vb.height*(Number($('zoomPercent').value)/100)/(actualZoom);
+  diagramPanX=diagramPinch.anchorX-diagramPinch.relX*newW-(360-newW)/2;
+  diagramPanY=diagramPinch.anchorY-diagramPinch.relY*newH-(vb.height-newH)/2;
+  draw();
+  e.preventDefault();
+  return;
+ }
  if(!diagramDrag||diagramDrag.id!==e.pointerId)return;
  diagramPanX-=(e.clientX-diagramDrag.x)*diagramDrag.scaleX;
  diagramPanY-=(e.clientY-diagramDrag.y)*diagramDrag.scaleY;
@@ -866,8 +905,14 @@ diagramWrap.addEventListener('pointermove',e=>{
  e.preventDefault();
 });
 const endDiagramPan=e=>{
- if(!diagramDrag||diagramDrag.id!==e.pointerId)return;
- diagramDrag=null;diagramWrap.classList.remove('is-panning');
+ if(!diagramPointers.has(e.pointerId))return;
+ diagramPointers.delete(e.pointerId);
+ diagramPinch=null;
+ diagramDrag=null;
+ if(diagramPointers.size===1){
+  const [id,point]=[...diagramPointers.entries()][0];
+  beginDiagramPan(id,point);
+ }else if(diagramPointers.size===0)diagramWrap.classList.remove('is-panning');
 };
 diagramWrap.addEventListener('pointerup',endDiagramPan);
 diagramWrap.addEventListener('pointercancel',endDiagramPan);
