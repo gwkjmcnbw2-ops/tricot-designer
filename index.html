@@ -425,8 +425,17 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 
 /* Unified sizing for editable fields across the app; range/color/toggle controls retain their own dimensions. */
 input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea{box-sizing:border-box;min-height:36px;padding-top:6px;padding-bottom:6px}
+
+/* ④の4項目はスマホでも横一列に固定 */
+#panel-details .design-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:-3px 0 11px;align-items:stretch;flex-wrap:nowrap;width:100%}
+#panel-details .design-meta-item{min-width:0;min-height:48px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 3px;border:1px solid #dce4ea;border-radius:8px;background:#f5f8fa;text-align:center;white-space:nowrap;overflow:hidden}
+#panel-details .design-meta-item span{font-size:10px;line-height:1.15;color:#52616d;font-weight:650;white-space:nowrap}
+#panel-details .design-meta-item strong{display:block;max-width:100%;font-size:13px;line-height:1.2;color:#172b3a;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panel-details .design-meta-total strong{font-size:12px}
+@media(max-width:380px){#panel-details .design-meta{gap:3px}#panel-details .design-meta-item{padding:5px 1px}#panel-details .design-meta-item span{font-size:8.5px}#panel-details .design-meta-item strong{font-size:10px}#panel-details .design-meta-total strong{font-size:9px}}
 </style>
-\n<style>\n/* ④ Design details: four matching metrics in one row */\n#panel-details .design-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:-3px 0 11px;align-items:stretch}\n#panel-details .design-meta-item{min-width:0;min-height:48px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 3px;border:1px solid #dce4ea;border-radius:8px;background:#f5f8fa;text-align:center;white-space:nowrap}\n#panel-details .design-meta-item span{font-size:10px;line-height:1.15;color:#52616d;font-weight:650}\n#panel-details .design-meta-item strong{display:block;max-width:100%;font-size:13px;line-height:1.2;color:#172b3a;font-weight:800;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}\n#panel-details .design-meta-total strong{font-size:12px}\n@media(max-width:380px){#panel-details .design-meta{gap:4px}#panel-details .design-meta-item{padding:5px 1px}#panel-details .design-meta-item span{font-size:9px}#panel-details .design-meta-item strong{font-size:11px}#panel-details .design-meta-total strong{font-size:10px}}\n</style>\n</head>
+
+</head>
 <body>
 <header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷</button><button type="button" id="importOpenBtn" class="secondary import-open">設計書読み込み</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
 <nav class="mobile-quick-nav" aria-label="画面内ショートカット"><a href="#panel-input">入力</a><a href="#panel-display">表示</a><a href="#panel-diagram">糸道</a><a href="#panel-details">詳細</a><a href="#panel-save">保存</a></nav>
@@ -473,6 +482,7 @@ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="
 <h2>⑤ 目付計算</h2>
 <p class="hint">理論目付は、各バーの繊度・ランナー長（1本あたり／480コース）・配置率・WPI・CPIから算出します。ランナー長はmm/ラックで入力してください。</p>
 <div id="theoryGsm"><p class="hint">組織・繊度・ランナー長を入力すると表示します。</p></div>
+<div class="gsm-total" id="theoryGsmTotal"><span>理論目付 合計</span><strong>—</strong></div>
 
  <div class="property-grid" style="margin-top:12px"><div><label for="finishGsm">仕上目付（g/㎡）</label><input id="finishGsm" type="number" min="0" step="0.1" placeholder="設計書から読み込み／手入力"></div></div>
 <div class="property-toggle-row">
@@ -634,7 +644,9 @@ function updateGsm(){
   if(Number.isFinite(gsm)){total+=gsm;rows.push(`<div class="gsm-row"><span>GB${i+1}</span><strong>${gsm.toFixed(1)} g/m²</strong></div>`);}
  }
  $('theoryGsm').innerHTML=rows.join('')||'<p class="hint">組織・繊度・ランナー長を入力すると、バーごとの理論目付を表示します。</p>';
- $('totalGsm').textContent=rows.length?total.toFixed(1)+' g/m²':'—';
+ const totalText=rows.length?total.toFixed(1)+' g/m²':'—';
+ $('totalGsm').textContent=totalText;
+ $('theoryGsmTotal').querySelector('strong').textContent=totalText;
 }
 function draw(){
  const wDensity=+state.wDensity,cDensity=+state.cDensity,zoom=Math.max(100,Math.min(1200,Number($('zoomPercent')?.value)||100))/100;
