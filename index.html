@@ -1298,6 +1298,15 @@ window.addEventListener('resize',()=>{
     return {kind:'text',whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'};
    };
    const normalizeCandidate=value=>String(value||'').replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,'').trim().toUpperCase();
+   const canonicalCandidate=(value,kind)=>{
+    const v=normalizeCandidate(value);
+    if(kind==='placement'){
+     const m=v.match(/^([ABC])[I1L]?FULLSETTING$/);
+     if(m)return m[1]+'1FULLSETTING';
+     if(/^ICL?FULLSETTING$/.test(v))return 'C1FULLSETTING';
+    }
+    return v;
+   };
    const isValidCandidate=(value,kind)=>{
     if(!value)return false;
     if(kind==='number')return /^\d{1,3}(?:\.\d+)?$/.test(value);
@@ -1328,8 +1337,13 @@ window.addEventListener('resize',()=>{
     }
     const nonempty=candidates.filter(v=>v.normalized);
     const counts=new Map();
-    nonempty.forEach(v=>counts.set(v.normalized,(counts.get(v.normalized)||0)+1));
-    const consensus=[...counts.entries()].filter(([,count])=>count>=2);
+    nonempty.forEach(v=>{
+     const key=canonicalCandidate(v.normalized,profile.kind);
+     const current=counts.get(key)||{count:0,confidence:0};
+     current.count++;current.confidence+=v.confidence||0;counts.set(key,current);
+    });
+    const ranked=[...counts.entries()].sort((a,b)=>b[1].count-a[1].count||b[1].confidence-a[1].confidence);
+    const consensus=ranked.filter(([,v])=>v.count>=2);
     let selected='',method='不一致・未確定',decision='不一致・未確定';
     if(profile.kind==='pair'){
      const standard=candidates.find(v=>v.method==='標準・PSM7');
@@ -1340,8 +1354,14 @@ window.addEventListener('resize',()=>{
       method='複数条件で一致';decision='標準候補なし・複数条件一致';
      }
     }else if(consensus.length===1){
-     selected=nonempty.find(v=>v.normalized===consensus[0][0])?.text||'';
+     selected=consensus[0][0]==='C1FULLSETTING'||/^[ABC]1FULLSETTING$/.test(consensus[0][0])
+      ?consensus[0][0]
+      :(nonempty.find(v=>canonicalCandidate(v.normalized,profile.kind)===consensus[0][0])?.text||'');
      method='複数条件で一致';decision='複数条件一致';
+    }else if(ranked.length>1&&ranked[0][1].count>=4&&ranked[0][1].count>ranked[1][1].count){
+     const key=ranked[0][0];
+     selected=profile.kind==='placement'?key:(nonempty.find(v=>canonicalCandidate(v.normalized,profile.kind)===key)?.text||'');
+     method='最多候補を採用';decision='多数派一致 '+ranked[0][1].count+'/'+nonempty.length;
     }else if(consensus.length===0){
      const valid=[...new Set(nonempty.filter(v=>isValidCandidate(v.normalized,profile.kind)).map(v=>v.normalized))];
      if(valid.length===1&&profile.kind!=='yarn'){
