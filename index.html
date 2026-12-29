@@ -323,6 +323,28 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 }
 @media print{.mobile-quick-nav{display:none!important}}
 
+
+/* Mobile input density refinement: CSS only; preserve all controls and behavior */
+@media(max-width:760px){
+ #panel-input .barrow{padding:10px 8px;margin-bottom:8px;gap:7px}
+ #panel-input .barfields{gap:4px}
+ #panel-input .barfields label{margin:5px 0 2px;font-size:11px}
+ #panel-input .thread-input-grid{gap:5px}
+ #panel-input .thread-input-grid label{margin-top:4px;font-size:11px}
+ #panel-input .thread-input-grid input,
+ #panel-input .thread-input-grid select{min-height:37px;padding:7px 8px;font-size:15px}
+ #panel-input .barfields>input[data-org]{min-height:39px;padding:8px 9px}
+ #panel-input .start-position{gap:5px}
+ #panel-input .start-position input,
+ #panel-input .placement input{min-height:36px;padding:6px 5px}
+ #panel-input .placement{gap:4px}
+ #panel-input .fs-btn{min-height:36px;padding:6px 8px!important}
+ #panel-input .color-field{gap:10px;padding:2px 1px}
+ #panel-input .color-choice{width:28px;height:28px;min-width:28px}
+ #panel-input .opacity-control{gap:8px}
+ #panel-input .hint{margin:9px 0 2px}
+}
+
 </style>
 </head>
 <body>
