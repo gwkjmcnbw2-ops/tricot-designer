@@ -861,7 +861,7 @@ function draw(){
   const runner=state.runnerLengths?.[i]?state.runnerLengths[i]+' mm/ラック':'—';
   const colorName=COLORS.indexOf(colorFor(i))===0?'青':COLORS.indexOf(colorFor(i))===1?'赤':COLORS.indexOf(colorFor(i))===2?'緑':'紫';
   const cell=(label,value)=>`<div class="summary-cell"><small>${label}</small><strong>${escapeHtml(value)}</strong></div>`;
-  return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-primary">${cell('組織',org)}</div><div class="summary-grid">${cell('繊度',fin)}${cell('フィラメント',filament)}${cell('原糸品種',typeLabel)}${cell('配置',pattern)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
+  return `<div class="summary-item"><div class="summary-head"><i class="summary-swatch" style="background:${colorFor(i)}"></i>GB${i+1}</div><div class="summary-primary">${cell('組織',org)}</div><div class="summary-grid">${cell('繊度',fin)}${cell('フィラメント',filament)}${cell('タイプ',typeLabel)}${cell('配置',pattern)}${cell('ランナー長',runner)}${cell('糸色',colorName)}</div></div>`;
  }).join('')||'<p class="hint">表示対象のバーに入力内容が表示されます。</p>';
  updateDesignMeta();
  updateGsm();
