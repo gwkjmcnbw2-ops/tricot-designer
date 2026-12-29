@@ -51,7 +51,7 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 :root{--navy:#173b57;--bg:#f1f5f8;--line:#dce5eb;--muted:#687985;--card-shadow:0 3px 14px rgba(23,59,87,.055)}
 body{background:radial-gradient(ellipse at 50% 0%,rgba(116,169,199,.24) 0%,rgba(116,169,199,0) 48%),linear-gradient(120deg,#102f47 0%,#173e59 34%,#205675 68%,#12344e 100%);line-height:1.45}
 header{padding:20px 18px 18px;background:linear-gradient(120deg,#12334d,#205675);box-shadow:0 3px 12px rgba(14,43,63,.16)}
-header h1{display:inline-block;font-size:21px;letter-spacing:.015em;font-weight:750;transform:scaleX(1.14);transform-origin:left center}
+header h1{display:inline-block;font-size:21px;letter-spacing:.015em;font-weight:750;transform:scale(1.14,1.06);transform-origin:left center}
 header p{font-size:12px;letter-spacing:.02em;opacity:.84}
 main{max-width:820px;padding:18px 14px calc(36px + env(safe-area-inset-bottom))}
 .card{border:1px solid #e0e7ec;border-radius:16px;padding:17px;margin-bottom:15px;box-shadow:var(--card-shadow)}
@@ -253,7 +253,8 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
  .panel-drag-hint{display:none!important}
 }
 
-.machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
+.machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
+.bar-count-control{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.bar-count-control label{margin:0;font-size:13px;font-weight:700;color:#435766}.bar-count-control select{min-height:40px;padding:7px 9px;font-weight:700}
 @media print{.machine-settings{padding:1mm;margin-bottom:1mm;gap:1mm}.machine-settings label{font-size:6pt!important;margin:0 0 .5mm!important}.machine-settings select,.machine-settings input{height:5mm!important;min-height:5mm!important;font-size:6pt!important;padding:0 .8mm!important}}
 
 #saveToast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,14px);z-index:10000;padding:12px 20px;border-radius:12px;background:rgba(23,59,87,.96);color:#fff;font-size:14px;font-weight:700;letter-spacing:.02em;box-shadow:0 6px 22px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;white-space:nowrap}
@@ -426,6 +427,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <section class="card" id="panel-input">
 <h2>① 組織・配置設定</h2>
 <div class="machine-settings"><div><label for="gauge">ゲージ（G）</label><select id="gauge"><option value="24">24G</option><option value="28" selected>28G</option><option value="32">32G</option><option value="36">36G</option><option value="40">40G</option></select></div><div><label for="stitchC">度目 C</label><input id="stitchC" type="number" min="0" max="300" step="0.1" value="" placeholder="度目Cを入力"></div></div>
+<div class="bar-count-control"><label for="barCount">編成バー</label><select id="barCount"><option value="1">1バー</option><option value="2">2バー</option><option value="3">3バー</option><option value="4" selected>4バー</option></select></div>
 <div id="barInputs"></div>
 <p class="hint">組織は 1-0/1-2 の形式。開始位置は右端を0として指定します。配置指定は○に配置本数、×に空ける本数を入力。F.S.ボタンで全幅配置（開始位置は無効）。</p>
 </section>
@@ -527,7 +529,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </main>
 <script>
 const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
-const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
+const DEFAULT={gauge:28,stitchC:'',barCount:4,orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
 let state=structuredClone(DEFAULT);
 let diagramPanX=0,diagramPanY=0;
 const $=id=>document.getElementById(id);
@@ -547,7 +549,8 @@ function renderInputs(){
  state.physicalProperties={...DEFAULT.physicalProperties,...(state.physicalProperties||{})};
  state.opacities=Array.from({length:4},(_,i)=>Math.max(0,Math.min(100,Number(state.opacities?.[i]??100))));
  state.colors=(state.colors||[...COLORS]).map((color,i)=>COLORS.includes(color)?color:COLORS[i]);
- $('barInputs').innerHTML=state.orgs.map((v,i)=>{
+ state.barCount=Math.max(1,Math.min(4,Math.round(Number(state.barCount)||4)));
+  $('barInputs').innerHTML=state.orgs.slice(0,state.barCount).map((v,i)=>{
  const p=getPatternFields(state.patterns[i]);
  return '<div class="barrow"><div class="gb gb'+(i+1)+'" style="color:'+(state.colors?.[i]||COLORS[i])+'">GB'+(i+1)+'</div><div class="barfields">'+
  '<input type="text" class="required-input" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
@@ -611,7 +614,7 @@ function updateGsm(){
  const wpi=Number(state.wDensity),cpi=Number(state.cDensity);
  const rackArea=0.0254*(480/cpi*0.0254);
  let total=0,rows=[];
- for(let i=0;i<4;i++){
+ for(let i=0;i<Math.max(1,Math.min(4,Number(state.barCount)||4));i++){
   const d=Number(state.fineness[i]),lr=Number(state.runnerLengths?.[i]),ratio=runnerRatio(state.patterns[i]);
   if(!state.orgs[i]?.trim()||!ratio||!Number.isFinite(d)||d<=0||!Number.isFinite(lr)||lr<=0||!Number.isFinite(wpi)||wpi<=0||!Number.isFinite(cpi)||cpi<=0)continue;
   const massPerRack=d/10000*(lr/1000)*(wpi*ratio);
@@ -626,8 +629,8 @@ function draw(){
  const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
  const areaSideIn=state.graphArea==='10cm2'?Math.sqrt(10)/2.54:1;
  const needleCount=Math.max(2,Math.round(safeW*areaSideIn)+1),max=needleCount-1,courses=Math.max(2,Math.round(safeC*areaSideIn)+1);
- const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
- const active=[0,1,2,3];
+ const active=Array.from({length:Math.max(1,Math.min(4,Number(state.barCount)||4))},(_,i)=>i);
+ const selected=(state.view==='all'?active:(Array.isArray(state.view)?state.view.map(Number).filter(i=>active.includes(i)):[+state.view].filter(i=>active.includes(i))));
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
  let err='';
  const invalidBars=new Set();
@@ -644,7 +647,7 @@ function draw(){
  if(!err&&(!Number.isFinite(cDensity)||cDensity<1||cDensity>300))err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
  const setInputError=(el,invalid)=>{if(!el)return;el.classList.toggle('input-error',!!invalid);if(invalid)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid');};
- for(let i=0;i<4;i++){
+ for(let i=0;i<active.length;i++){
   const orgBad=parsed[i]===null||(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max));
   const start=Number(state.startOffsets?.[i]??0),startBad=!Number.isFinite(start)||start<0||start>max;
   const patternBad=state.patterns[i]!==''&&state.patterns[i]!=null&&!pats[i];
@@ -725,7 +728,7 @@ function draw(){
   })():pathFor(insertionPts,'FDY',visualW);
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
-  const focusOpacity=selected.length===4||selected.includes(i)?1:.16;
+  const focusOpacity=selected.length===active.length||selected.includes(i)?1:.16;
   let out='<g opacity="'+(opacity*focusOpacity)+'">';
   // 下側の濃い影と細い反射光は使わず、糸本体の濃淡だけで表現する。
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.24)+'" stroke-opacity=".92" stroke-width="'+(visualW*1.12)+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -747,7 +750,7 @@ function draw(){
    const org=parsed[i],pat=pats[i];
    if(pat.hidden||!org||!org.length||org.every(([a,b])=>a===b))continue;
    const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
-   const focusOpacity=selected.length===4||selected.includes(i)?1:.16;
+   const focusOpacity=selected.length===active.length||selected.includes(i)?1:.16;
    for(const off of pat.offsets){
     const pointAt=c=>{
      const pair=org[(c-1)%org.length],a=pair[0]+off,b=pair[1]+off;
@@ -838,18 +841,22 @@ function updateDesignMeta(){
  $('designDensity').textContent=`仕上げ密度：${state.wDensity||38}W/${state.cDensity||70}C`;
 }
 function updateViewButtons(){
- const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number):[+state.view]);
+ const count=Math.max(1,Math.min(4,Number(state.barCount)||4));
+ const selected=state.view==='all'?Array.from({length:count},(_,i)=>i):(Array.isArray(state.view)?state.view.map(Number).filter(i=>i<count):[+state.view].filter(i=>i<count));
  document.querySelectorAll('[data-view]').forEach(b=>{
-  const v=b.dataset.view,active=v==='all'?selected.length===4:[0,1,2,3].every(i=>selected.includes(i))&&v==='all';
-  b.classList.toggle('active',v==='all'?selected.length===4:selected.includes(+v));
+  const v=b.dataset.view,isAll=v==='all';
+  b.disabled=!isAll&&Number(v)>=count;
+  b.classList.toggle('active',isAll?selected.length===count:selected.includes(+v));
  });
 }
 function setView(v){
+ const count=Math.max(1,Math.min(4,Number(state.barCount)||4));
  if(v==='all'){state.view='all';}
  else{
-  const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?[...state.view]:[+state.view]);
-  const i=+v, next=selected.includes(i)?selected.filter(n=>n!==i):[...selected,i].sort((a,b)=>a-b);
-  state.view=next.length===4?'all':next;
+  const selected=state.view==='all'?Array.from({length:count},(_,i)=>i):(Array.isArray(state.view)?[...state.view].filter(i=>i<count):[+state.view].filter(i=>i<count));
+  const i=+v;if(i>=count)return;
+  const next=selected.includes(i)?selected.filter(n=>n!==i):[...selected,i].sort((a,b)=>a-b);
+  state.view=next.length===count?'all':next;
  }
  updateViewButtons();draw();
 }
@@ -928,11 +935,12 @@ diagramWrap.addEventListener('pointercancel',endDiagramPan);
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
 $('gauge').addEventListener('change',e=>{state.gauge=+e.target.value;updateDesignMeta();});
+$('barCount').addEventListener('change',e=>{state.barCount=Math.max(1,Math.min(4,Number(e.target.value)||4));if(state.view!=='all')state.view=state.view.filter(i=>i<state.barCount);if(Array.isArray(state.view)&&!state.view.length)state.view='all';renderInputs();updateViewButtons();draw();});
 $('stitchC').addEventListener('input',e=>{state.stitchC=e.target.value;updateDesignMeta();});
 $('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('needleLoopMode').value='normal';diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();renderPhysicalProperties();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('needleLoopMode').value='normal';diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('barCount').value=state.barCount||4;$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();renderPhysicalProperties();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
@@ -956,7 +964,7 @@ async function refreshSaved(){const saved=await getSaved();$('savedList').innerH
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('savedList').addEventListener('change',updateOverwriteButton);
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);activeSavedName=name;await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('保存完了');else $('status').textContent=`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],barCount:Math.max(1,Math.min(4,Number(saved[name].barCount)||4)),startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('barCount').value=state.barCount;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
 $('overwriteBtn').addEventListener('click',async()=>{const name=activeSavedName;if(!name||$('savedList').value!==name)return;const saved=await getSaved();if(!saved[name]){activeSavedName=null;updateOverwriteButton();$('status').textContent='上書き対象のデータが見つかりません。';return;}saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('上書き保存完了');else $('status').textContent=`「${name}」を上書き保存しました（予備保存）。JSONバックアップも保存してください。`;});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);if(activeSavedName===name)activeSavedName=null;await refreshSaved();updateOverwriteButton();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
@@ -1730,7 +1738,7 @@ window.addEventListener('resize',()=>{
   const bad=orgs.findIndex((v,i)=>v&&!/^\d+-\d+(?:\/\d+-\d+)*$/.test(v));
   if(bad>=0){alert('GB'+(bad+1)+'の組織表記を確認してください。例：1-0/1-2');return;}
   const next=structuredClone(state);
-  next.orgs=orgs;next.patterns=patterns;
+  next.orgs=orgs;next.patterns=patterns;next.barCount=Math.max(1,orgs.filter(v=>v.trim()).length);
   next.gauge=Number($i('impGauge').value)||state.gauge;
   next.wDensity=Number($i('impW').value)||state.wDensity;
   next.cDensity=Number($i('impC').value)||state.cDensity;
@@ -1746,7 +1754,7 @@ window.addEventListener('resize',()=>{
   });
   state=next;
   saveTemplateBoxes();
-  $('gauge').value=String(state.gauge);$('stitchC').value=state.stitchC;
+  $('gauge').value=String(state.gauge);$('stitchC').value=state.stitchC;$('barCount').value=state.barCount;
   $('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;
   renderInputs();$('finishGsm').value=state.finishGsm??'';draw();close();
   const status=$('status');if(status)status.textContent=(n?n+'：':'')+'設計書から読み込んだ内容を反映しました。保存する場合は通常の保存操作を行ってください。';
