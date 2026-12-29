@@ -418,6 +418,9 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
  #panel-save .hint{margin:7px 0;line-height:1.45;font-size:11px}
 }
 
+
+/* Unified sizing for editable fields across the app; range/color/toggle controls retain their own dimensions. */
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea{box-sizing:border-box;min-height:42px}
 </style>
 </head>
 <body>
@@ -427,7 +430,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <section class="card" id="panel-input">
 <h2>① 組織・配置設定</h2>
 <div class="machine-settings"><div><label for="gauge">ゲージ（G）</label><select id="gauge"><option value="24">24G</option><option value="28" selected>28G</option><option value="32">32G</option><option value="36">36G</option><option value="40">40G</option></select></div><div><label for="stitchC">度目 C</label><input id="stitchC" type="number" min="0" max="300" step="0.1" value="" placeholder="度目Cを入力"></div></div>
-<div class="bar-count-control"><label>編成バー</label><div class="bar-count-options" role="group" aria-label="編成バー数"><button type="button" data-bar-count="1" aria-pressed="false">1</button><button type="button" data-bar-count="2" aria-pressed="false">2</button><button type="button" data-bar-count="3" aria-pressed="false">3</button><button type="button" data-bar-count="4" aria-pressed="true">4</button></div><select id="barCount" tabindex="-1" aria-hidden="true" class="bar-count-native"><option value="1">1バー</option><option value="2">2バー</option><option value="3">3バー</option><option value="4" selected>4バー</option></select></div>
+<div class="bar-count-control"><label>編成バー</label><div class="bar-count-options" role="group" aria-label="編成バー数"><button type="button" data-bar-count="1" aria-pressed="false">1</button><button type="button" data-bar-count="2" class="active" aria-pressed="true">2</button><button type="button" data-bar-count="3" aria-pressed="false">3</button><button type="button" data-bar-count="4" aria-pressed="false">4</button></div><select id="barCount" tabindex="-1" aria-hidden="true" class="bar-count-native"><option value="1">1バー</option><option value="2" selected>2バー</option><option value="3">3バー</option><option value="4">4バー</option></select></div>
 <div id="barInputs"></div>
 <p class="hint">組織は 1-0/1-2 の形式。開始位置は右端を0として指定します。配置指定は○に配置本数、×に空ける本数を入力。F.S.ボタンで全幅配置（開始位置は無効）。</p>
 </section>
@@ -529,7 +532,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </main>
 <script>
 const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
-const DEFAULT={gauge:28,stitchC:'',barCount:4,orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
+const DEFAULT={gauge:28,stitchC:'',barCount:2,orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
 let state=structuredClone(DEFAULT);
 let diagramPanX=0,diagramPanY=0;
 const $=id=>document.getElementById(id);
