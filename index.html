@@ -297,19 +297,46 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 .import-progress{font-size:13px;color:#315d7c;margin:8px 0}
 @media(max-width:650px){#importModal{padding:8px}.import-dialog{margin:6px auto;padding:14px}.import-grid{grid-template-columns:1fr}}
 @media print{#importModal{display:none!important}}
+
+/* Mobile quick navigation: navigation-only enhancement; existing controls and logic remain intact */
+.mobile-quick-nav{display:none}
+@media(max-width:760px){
+ .mobile-quick-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:15000;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.97);
+  border-top:1px solid #dce5eb;
+  box-shadow:0 -4px 18px rgba(20,48,68,.09);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ }
+ .mobile-quick-nav a{
+  display:flex;align-items:center;justify-content:center;
+  min-width:0;min-height:42px;padding:0 2px;
+  border-radius:9px;color:#526572;text-decoration:none;
+  font-size:12px;font-weight:700;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+ }
+ .mobile-quick-nav a:active{background:#eaf1f6;color:var(--navy)}
+ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ #panel-input,#panel-display,#panel-diagram,#panel-details,#panel-save{scroll-margin-top:12px;scroll-margin-bottom:86px}
+}
+@media print{.mobile-quick-nav{display:none!important}}
+
 </style>
 </head>
 <body>
 <header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷</button><button type="button" id="importOpenBtn" class="secondary import-open">設計書読み込み</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
+<nav class="mobile-quick-nav" aria-label="画面内ショートカット"><a href="#panel-input">入力</a><a href="#panel-display">表示</a><a href="#panel-diagram">糸道</a><a href="#panel-details">詳細</a><a href="#panel-save">保存</a></nav>
 <main id="main">
-<section class="card">
+<section class="card" id="panel-input">
 <h2>① 組織・配置設定</h2>
 <div class="machine-settings"><div><label for="gauge">ゲージ（G）</label><select id="gauge"><option value="24">24G</option><option value="28" selected>28G</option><option value="32">32G</option><option value="36">36G</option><option value="40">40G</option></select></div><div><label for="stitchC">度目 C</label><input id="stitchC" type="number" min="0" max="300" step="0.1" value="" placeholder="度目Cを入力"></div></div>
 <div id="barInputs"></div>
 <p class="hint">組織は 1-0/1-2 の形式。開始位置は右端を0として指定します。配置指定は○に配置本数、×に空ける本数を入力。F.S.ボタンで全幅配置（開始位置は無効）。</p>
 </section>
 <div class="desktop-right">
-<section class="card">
+<section class="card" id="panel-display">
 <h2>② 表示設定</h2>
 <label>表示するバー（複数選択可）</label>
 <div class="segment" id="viewChoices">
@@ -326,13 +353,13 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
 <div class="status" id="status" role="status"></div>
 </section>
-<section class="card">
+<section class="card" id="panel-diagram">
 <h2>③ 糸道描画</h2>
 <div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision"></svg></div>
 <div class="legend" id="legend"></div>
 <p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。表示範囲はWPI・CPIと②のグラフ表示範囲から自動設定されます。</p>
 </section>
-<section class="card">
+<section class="card" id="panel-details">
 <h2>④ 設計詳細</h2>
 <div class="design-meta"><div class="design-machine"><span>ゲージ <strong id="designGauge">28G</strong></span><span>度目 C <strong id="designStitchC">—</strong></span></div><div class="design-density" id="designDensity">W/C：38 / 70（WPI / CPI）</div></div>
 <div class="guidebars" id="guidebars"></div>
@@ -356,7 +383,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </div>
 </section>
 </div>
-<section class="card">
+<section class="card" id="panel-save">
 <h2>⑥ 組織データの保存・呼び出し</h2>
 <label for="saveName">保存名</label><input id="saveName" type="text" placeholder="例：試作A・4バー">
 <div class="actions"><button class="primary" id="saveBtn">現在の設定を保存</button></div>
