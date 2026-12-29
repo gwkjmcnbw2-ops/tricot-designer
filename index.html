@@ -49,9 +49,9 @@ footer{text-align:center;font-size:11px;color:#71808a;padding:8px}
 
 /* Layout refinement: visual-only; inputs, labels, IDs and application logic remain unchanged */
 :root{--navy:#173b57;--bg:#f1f5f8;--line:#dce5eb;--muted:#687985;--card-shadow:0 3px 14px rgba(23,59,87,.055)}
-body{background:linear-gradient(180deg,#eaf1f6 0,#f4f7f9 220px);line-height:1.45}
+body{background:radial-gradient(ellipse at 50% 0%,rgba(116,169,199,.24) 0%,rgba(116,169,199,0) 48%),linear-gradient(120deg,#102f47 0%,#173e59 34%,#205675 68%,#12344e 100%);line-height:1.45}
 header{padding:20px 18px 18px;background:linear-gradient(120deg,#12334d,#205675);box-shadow:0 3px 12px rgba(14,43,63,.16)}
-header h1{font-size:21px;letter-spacing:.015em;font-weight:750}
+header h1{display:inline-block;font-size:21px;letter-spacing:.015em;font-weight:750;transform:scale(1.14,1.06);transform-origin:left center}
 header p{font-size:12px;letter-spacing:.02em;opacity:.84}
 main{max-width:820px;padding:18px 14px calc(36px + env(safe-area-inset-bottom))}
 .card{border:1px solid #e0e7ec;border-radius:16px;padding:17px;margin-bottom:15px;box-shadow:var(--card-shadow)}
@@ -67,6 +67,10 @@ input:focus,select:focus{outline:3px solid rgba(75,157,213,.17);border-color:#4b
 .barfields{gap:6px}
 .barfields>input[data-org]{font-weight:650;background:#fff}
 .subsection-title{font-size:15px;margin:18px 0 10px;padding-top:14px;border-top:1px solid #e5ebef}.property-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.property-grid>div{min-width:0}.property-grid input{width:100%;min-width:0}
+.property-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}
+.property-toggle-row .subsection-title{margin:0;padding:0;border:0}
+.property-toggle-row button{min-height:34px;padding:6px 14px;font-size:12px}
+#physicalPropertiesGrid[hidden]{display:none!important}
 .thread-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}.thread-input-grid>div{min-width:0}.thread-input-grid label{margin-top:7px}.thread-input-grid input,.thread-input-grid select{width:100%;min-width:0}
 .barfields label{margin-top:7px}
 .start-position{grid-template-columns:auto 76px minmax(0,1fr);gap:7px}
@@ -149,6 +153,8 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
  header .header-inner{align-items:flex-start;flex-direction:column;gap:11px}
  .layout-switch{align-self:flex-end}
  .layout-switch span{display:none}
+ /* iOS Safari: 16px未満の入力文字によるフォーカス時の自動ズームを防止 */
+ input,select,textarea{font-size:16px!important}
 }
 @media(min-width:761px){
  main.layout-desktop{padding-left:clamp(18px,2vw,36px);padding-right:clamp(18px,2vw,36px)}
@@ -161,7 +167,7 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 
 
 /* A4 landscape print: sections ①–⑤ only */
-.print-button{border:1px solid rgba(255,255,255,.55);background:#fff;color:var(--navy);border-radius:8px;padding:7px 13px;font-size:12px;min-height:34px;font-weight:750;white-space:nowrap}
+header .layout-switch button.print-button{border:1px solid #b92f35!important;background:#d94349!important;color:#fff!important;border-radius:8px;padding:7px 13px;font-size:12px;min-height:34px;font-weight:750;white-space:nowrap;box-shadow:0 2px 5px rgba(145,24,30,.18)}
 @media print{
  @page{size:A4 landscape;margin:6mm}
  html,body{width:100%;height:auto!important;background:#fff!important;color:#17232d!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -251,7 +257,8 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
  .panel-drag-hint{display:none!important}
 }
 
-.machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
+.machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
+.bar-count-control{position:relative;display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:5px 8px;background:#f8fafb;border:1px solid #e8eef2;border-radius:9px}.bar-count-control label{flex:0 0 auto;display:block;margin:0;font-size:12px;font-weight:700;color:#435766;white-space:nowrap}.bar-count-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex:1;min-width:0}.bar-count-options button{min-height:30px;padding:2px 4px;border:1px solid #cbd6df;border-radius:7px;background:#fff;color:#34495a;font-size:13px;font-weight:700;line-height:1.1;box-shadow:0 1px 2px rgba(20,45,65,.05)}.bar-count-options button.active{background:#173b57;border-color:#173b57;color:#fff;box-shadow:0 1px 3px rgba(23,59,87,.16)}.bar-count-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
 @media print{.machine-settings{padding:1mm;margin-bottom:1mm;gap:1mm}.machine-settings label{font-size:6pt!important;margin:0 0 .5mm!important}.machine-settings select,.machine-settings input{height:5mm!important;min-height:5mm!important;font-size:6pt!important;padding:0 .8mm!important}}
 
 #saveToast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,14px);z-index:10000;padding:12px 20px;border-radius:12px;background:rgba(23,59,87,.96);color:#fff;font-size:14px;font-weight:700;letter-spacing:.02em;box-shadow:0 6px 22px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;white-space:nowrap}
@@ -297,19 +304,142 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 .import-progress{font-size:13px;color:#315d7c;margin:8px 0}
 @media(max-width:650px){#importModal{padding:8px}.import-dialog{margin:6px auto;padding:14px}.import-grid{grid-template-columns:1fr}}
 @media print{#importModal{display:none!important}}
+
+/* Mobile quick navigation: navigation-only enhancement; existing controls and logic remain intact */
+.mobile-quick-nav{display:none}
+@media(max-width:760px){
+ .mobile-quick-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:15000;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom));
+  background:linear-gradient(120deg,#12334d,#205675);
+  border-top:1px solid rgba(255,255,255,.16);
+  box-shadow:0 -4px 18px rgba(8,25,38,.22);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ }
+ .mobile-quick-nav a{
+  display:flex;align-items:center;justify-content:center;
+  min-width:0;min-height:42px;padding:0 2px;
+  border-radius:9px;color:rgba(255,255,255,.84);text-decoration:none;
+  font-size:12px;font-weight:700;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+ }
+ .mobile-quick-nav a:active{background:rgba(255,255,255,.12);color:#fff}
+ .mobile-quick-nav a.is-current{
+  background:radial-gradient(ellipse 120% 72% at center,
+   rgba(132,190,231,.43) 0%,
+   rgba(132,190,231,.27) 60%,
+   rgba(132,190,231,0) 100%);
+  color:#fff;
+  box-shadow:none;
+ }
+ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ #panel-input,#panel-display,#panel-diagram,#panel-details,#panel-save{scroll-margin-top:12px;scroll-margin-bottom:86px}
+}
+@media print{.mobile-quick-nav{display:none!important}}
+
+
+/* Mobile input density refinement: CSS only; preserve all controls and behavior */
+@media(max-width:760px){
+ #panel-input .barrow{padding:10px 8px;margin-bottom:8px;gap:7px}
+ #panel-input .barfields{gap:4px}
+ #panel-input .barfields label{margin:5px 0 2px;font-size:11px}
+ #panel-input .thread-input-grid{gap:5px}
+ #panel-input .thread-input-grid label{margin-top:4px;font-size:11px}
+ #panel-input .thread-input-grid input,
+ #panel-input .thread-input-grid select{min-height:37px;padding:7px 8px;font-size:15px}
+ #panel-input .barfields>input[data-org]{min-height:39px;padding:8px 9px}
+ #panel-input .start-position{gap:5px}
+ #panel-input .start-position input,
+ #panel-input .placement input{min-height:36px;padding:6px 5px}
+ #panel-input .placement{gap:4px}
+ #panel-input .fs-btn{min-height:36px;padding:6px 8px!important}
+ #panel-input .color-field{gap:10px;padding:2px 1px}
+ #panel-input .color-choice{width:28px;height:28px;min-width:28px}
+ #panel-input .opacity-control{gap:8px}
+ #panel-input .hint{margin:9px 0 2px}
+}
+
+
+/* Mobile display-settings refinement: retain every setting and action */
+@media(max-width:760px){
+ #panel-display h2{margin-bottom:10px}
+ #panel-display>label{margin:7px 0 5px}
+ #panel-display .segment{gap:5px}
+ #panel-display .segment button{min-height:36px;padding:7px 9px;font-size:12px}
+ #panel-display .grid{gap:7px}
+ #panel-display .grid label{margin:6px 0 4px;font-size:11px}
+ #panel-display .grid input[type=number],
+ #panel-display .grid select{min-height:37px;padding:7px 8px;font-size:15px}
+ #panel-display .grid input[type=range]{min-height:30px}
+ #panel-display .hint{margin:8px 0;line-height:1.45}
+ #panel-display .actions{gap:7px;margin-top:9px}
+ #panel-display .actions button{min-height:38px;padding:8px 10px}
+}
+
+
+/* Mobile diagram and design-summary refinement: visual spacing only */
+@media(max-width:760px){
+ #panel-diagram h2,#panel-details h2{margin-bottom:10px}
+ #panel-diagram #diagramWrap{border-radius:10px}
+ #panel-diagram .legend{gap:8px 12px;margin:8px 1px 0}
+ #panel-diagram .legend span{font-size:11px}
+ #panel-diagram .dot{width:9px;height:9px}
+ #panel-diagram .hint{margin:8px 0 1px;line-height:1.45}
+ #panel-details .design-meta{gap:6px;margin:0 0 8px}
+ #panel-details .design-machine{gap:5px}
+ #panel-details .design-machine span{padding:5px 7px;font-size:11px}
+ #panel-details .design-machine strong{font-size:13px}
+ #panel-details .design-density{padding:5px 7px;font-size:11px}
+ #panel-details .summary-list{gap:7px;margin-top:8px}
+ #panel-details .summary-item{padding:8px 9px;border-radius:9px}
+ #panel-details .summary-head{font-size:12px;margin-bottom:6px}
+ #panel-details .summary-primary{gap:6px;margin-bottom:4px}
+ #panel-details .summary-grid{gap:6px 8px}
+ #panel-details .summary-cell small{font-size:9px}
+ #panel-details .summary-cell strong{font-size:11px;line-height:1.3}
+}
+
+
+/* Mobile GSM, properties and save-panel refinement: presentation only */
+@media(max-width:760px){
+ .desktop-right>section.card:last-of-type h2{margin-bottom:10px}
+ .desktop-right>section.card:last-of-type>.hint{margin:7px 0;line-height:1.45}
+ .desktop-right>section.card:last-of-type .property-grid{gap:7px}
+ .desktop-right>section.card:last-of-type .property-grid label{margin:6px 0 4px;font-size:11px}
+ .desktop-right>section.card:last-of-type .property-grid input{min-height:37px;padding:7px 8px;font-size:15px}
+ .desktop-right>section.card:last-of-type .gsm-row{padding:7px 2px;font-size:12px}
+ .desktop-right>section.card:last-of-type .gsm-total{padding:8px 2px 2px;margin-top:5px;font-size:13px}
+ .desktop-right>section.card:last-of-type .gsm-total strong{font-size:20px}
+ .desktop-right>section.card:last-of-type .subsection-title{margin:13px 0 7px;padding-top:10px;font-size:14px}
+ #panel-save h2{margin-bottom:10px}
+ #panel-save>label{margin:7px 0 4px}
+ #panel-save>input[type=text],#panel-save .saved-row select{min-height:39px;padding:8px 9px;font-size:15px}
+ #panel-save .actions{gap:6px;margin-top:9px}
+ #panel-save .actions button{flex:1 1 calc(50% - 6px);min-width:0;min-height:38px;padding:8px 9px;font-size:12px;white-space:normal}
+ #panel-save .saved-row{gap:6px;align-items:stretch}
+ #panel-save .saved-row button{min-height:39px;padding:8px 10px;font-size:12px}
+ #panel-save .hint{margin:7px 0;line-height:1.45;font-size:11px}
+}
+
+
+/* Unified sizing for editable fields across the app; range/color/toggle controls retain their own dimensions. */
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea{box-sizing:border-box;min-height:36px;padding-top:6px;padding-bottom:6px}
 </style>
 </head>
 <body>
 <header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷</button><button type="button" id="importOpenBtn" class="secondary import-open">設計書読み込み</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
+<nav class="mobile-quick-nav" aria-label="画面内ショートカット"><a href="#panel-input">入力</a><a href="#panel-display">表示</a><a href="#panel-diagram">糸道</a><a href="#panel-details">詳細</a><a href="#panel-save">保存</a></nav>
 <main id="main">
-<section class="card">
+<section class="card" id="panel-input">
 <h2>① 組織・配置設定</h2>
 <div class="machine-settings"><div><label for="gauge">ゲージ（G）</label><select id="gauge"><option value="24">24G</option><option value="28" selected>28G</option><option value="32">32G</option><option value="36">36G</option><option value="40">40G</option></select></div><div><label for="stitchC">度目 C</label><input id="stitchC" type="number" min="0" max="300" step="0.1" value="" placeholder="度目Cを入力"></div></div>
+<div class="bar-count-control"><label>編成バー</label><div class="bar-count-options" role="group" aria-label="編成バー数"><button type="button" data-bar-count="1" aria-pressed="false">1</button><button type="button" data-bar-count="2" class="active" aria-pressed="true">2</button><button type="button" data-bar-count="3" aria-pressed="false">3</button><button type="button" data-bar-count="4" aria-pressed="false">4</button></div><select id="barCount" tabindex="-1" aria-hidden="true" class="bar-count-native"><option value="1">1バー</option><option value="2" selected>2バー</option><option value="3">3バー</option><option value="4">4バー</option></select></div>
 <div id="barInputs"></div>
 <p class="hint">組織は 1-0/1-2 の形式。開始位置は右端を0として指定します。配置指定は○に配置本数、×に空ける本数を入力。F.S.ボタンで全幅配置（開始位置は無効）。</p>
 </section>
 <div class="desktop-right">
-<section class="card">
+<section class="card" id="panel-display">
 <h2>② 表示設定</h2>
 <label>表示するバー（複数選択可）</label>
 <div class="segment" id="viewChoices">
@@ -322,17 +452,17 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="graphArea">グラフ表示範囲</label><select id="graphArea"><option value="inch">1インチ²</option><option value="10cm2">10cm²</option></select></div>
 </div>
-<p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。W・Cは1インチあたりの本数です。10cm²は約31.6mm角の範囲を表示します。</p>
+<p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。スマホでは③の図を2本指でピンチして倍率を変更できます。W・Cは1インチあたりの本数です。10cm²は約31.6mm角の範囲を表示します。</p>
 <div class="actions"><button class="primary" id="drawBtn">描画を更新</button><button class="secondary" id="resetBtn">初期状態に戻す</button></div>
 <div class="status" id="status" role="status"></div>
 </section>
-<section class="card">
+<section class="card" id="panel-diagram">
 <h2>③ 糸道描画</h2>
 <div id="diagramWrap"><svg id="diagram" viewBox="0 0 360 330" role="img" aria-label="トリコット糸道図" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision"></svg></div>
 <div class="legend" id="legend"></div>
 <p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。表示範囲はWPI・CPIと②のグラフ表示範囲から自動設定されます。</p>
 </section>
-<section class="card">
+<section class="card" id="panel-details">
 <h2>④ 設計詳細</h2>
 <div class="design-meta"><div class="design-machine"><span>ゲージ <strong id="designGauge">28G</strong></span><span>度目 C <strong id="designStitchC">—</strong></span></div><div class="design-density" id="designDensity">W/C：38 / 70（WPI / CPI）</div></div>
 <div class="guidebars" id="guidebars"></div>
@@ -345,8 +475,11 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div id="theoryGsm"><p class="hint">組織・繊度・ランナー長を入力すると表示します。</p></div>
 <div class="gsm-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div>
  <div class="property-grid" style="margin-top:12px"><div><label for="finishGsm">仕上目付（g/㎡）</label><input id="finishGsm" type="number" min="0" step="0.1" placeholder="設計書から読み込み／手入力"></div></div>
+<div class="property-toggle-row">
 <h3 class="subsection-title">物性データ</h3>
-<div class="property-grid">
+<button class="secondary" id="propertiesToggle" type="button" aria-expanded="false" aria-controls="physicalPropertiesGrid">表示 OFF</button>
+</div>
+<div class="property-grid" id="physicalPropertiesGrid" hidden>
 <div><label for="propBurst">破裂強度（kPa）</label><input id="propBurst" type="number" min="0" step="0.1" placeholder="入力"></div>
 <div><label for="propTearWarp">引き裂き強度 タテ（N）</label><input id="propTearWarp" type="number" min="0" step="0.1" placeholder="入力"></div>
 <div><label for="propTearWeft">引き裂き強度 ヨコ（N）</label><input id="propTearWeft" type="number" min="0" step="0.1" placeholder="入力"></div>
@@ -356,7 +489,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </div>
 </section>
 </div>
-<section class="card">
+<section class="card" id="panel-save">
 <h2>⑥ 組織データの保存・呼び出し</h2>
 <label for="saveName">保存名</label><input id="saveName" type="text" placeholder="例：試作A・4バー">
 <div class="actions"><button class="primary" id="saveBtn">現在の設定を保存</button></div>
@@ -406,7 +539,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </main>
 <script>
 const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
-const DEFAULT={gauge:28,stitchC:'',orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
+const DEFAULT={gauge:28,stitchC:'',barCount:2,orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
 let state=structuredClone(DEFAULT);
 let diagramPanX=0,diagramPanY=0;
 const $=id=>document.getElementById(id);
@@ -426,7 +559,9 @@ function renderInputs(){
  state.physicalProperties={...DEFAULT.physicalProperties,...(state.physicalProperties||{})};
  state.opacities=Array.from({length:4},(_,i)=>Math.max(0,Math.min(100,Number(state.opacities?.[i]??100))));
  state.colors=(state.colors||[...COLORS]).map((color,i)=>COLORS.includes(color)?color:COLORS[i]);
- $('barInputs').innerHTML=state.orgs.map((v,i)=>{
+ state.barCount=Math.max(1,Math.min(4,Math.round(Number(state.barCount)||4)));
+ document.querySelectorAll('[data-bar-count]').forEach(button=>{const active=Number(button.dataset.barCount)===state.barCount;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
+  $('barInputs').innerHTML=state.orgs.slice(0,state.barCount).map((v,i)=>{
  const p=getPatternFields(state.patterns[i]);
  return '<div class="barrow"><div class="gb gb'+(i+1)+'" style="color:'+(state.colors?.[i]||COLORS[i])+'">GB'+(i+1)+'</div><div class="barfields">'+
  '<input type="text" class="required-input" data-org="'+i+'" value="'+escapeHtml(v)+'" placeholder="組織例：1-0/1-2">'+
@@ -437,7 +572,7 @@ function renderInputs(){
  '<div class="thread-input-grid"><div><label>素材</label><select data-material="'+i+'">'+['T','N','PU','C','W','TA'].map(m=>'<option value="'+m+'" '+((state.materials?.[i]||'T')===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div>'+
  '<div><label>糸繊度（dtex）</label><input type="number" data-fineness="'+i+'" min="1" max="2000" step="0.1" value="'+escapeHtml(state.fineness[i])+'" placeholder="例：75"></div>'+
  '<div><label>フィラメント（本）</label><input type="number" data-filament="'+i+'" min="1" max="1000" step="1" value="'+escapeHtml(state.filaments?.[i]??'')+'" placeholder="例：24"></div>'+
- '<div><label>原糸品種</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="例：36-6DAHL-CHA"></div></div><label>ランナー長</div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
+ '<div><label>タイプ</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="原糸タイプを入力"></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label>線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
  }).join('');
  document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
  document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
@@ -453,6 +588,7 @@ function renderInputs(){
 }
 
 function renderPhysicalProperties(){const p=state.physicalProperties||{};[['propBurst','burst'],['propTearWarp','tearWarp'],['propTearWeft','tearWeft'],['propPilling','pilling'],['propSnag','snag'],['propAir','airPermeability']].forEach(([id,key])=>{const el=$(id);if(el)el.value=p[key]??'';});}
+$('propertiesToggle').addEventListener('click',()=>{const grid=$('physicalPropertiesGrid'),button=$('propertiesToggle'),show=grid.hidden;grid.hidden=!show;button.textContent=show?'表示 ON':'表示 OFF';button.setAttribute('aria-expanded',String(show));});
 Object.entries(physicalPropertyFields).forEach(([id,key])=>$(id)?.addEventListener('input',e=>{state.physicalProperties=state.physicalProperties||{...DEFAULT.physicalProperties};state.physicalProperties[key]=e.target.value;}));
  $('finishGsm').addEventListener('input',e=>{state.finishGsm=e.target.value;});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -490,7 +626,7 @@ function updateGsm(){
  const wpi=Number(state.wDensity),cpi=Number(state.cDensity);
  const rackArea=0.0254*(480/cpi*0.0254);
  let total=0,rows=[];
- for(let i=0;i<4;i++){
+ for(let i=0;i<Math.max(1,Math.min(4,Number(state.barCount)||4));i++){
   const d=Number(state.fineness[i]),lr=Number(state.runnerLengths?.[i]),ratio=runnerRatio(state.patterns[i]);
   if(!state.orgs[i]?.trim()||!ratio||!Number.isFinite(d)||d<=0||!Number.isFinite(lr)||lr<=0||!Number.isFinite(wpi)||wpi<=0||!Number.isFinite(cpi)||cpi<=0)continue;
   const massPerRack=d/10000*(lr/1000)*(wpi*ratio);
@@ -505,8 +641,8 @@ function draw(){
  const safeW=Number.isFinite(wDensity)&&wDensity>0?wDensity:38,safeC=Number.isFinite(cDensity)&&cDensity>0?cDensity:70;
  const areaSideIn=state.graphArea==='10cm2'?Math.sqrt(10)/2.54:1;
  const needleCount=Math.max(2,Math.round(safeW*areaSideIn)+1),max=needleCount-1,courses=Math.max(2,Math.round(safeC*areaSideIn)+1);
- const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number).filter(i=>i>=0&&i<4):[+state.view]);
- const active=[0,1,2,3];
+ const active=Array.from({length:Math.max(1,Math.min(4,Number(state.barCount)||4))},(_,i)=>i);
+ const selected=(state.view==='all'?active:(Array.isArray(state.view)?state.view.map(Number).filter(i=>active.includes(i)):[+state.view].filter(i=>active.includes(i))));
  const parsed=state.orgs.map(parseOrg),pats=state.patterns.map((s,i)=>parsePattern(s,max,Math.max(0,Math.floor(Number(state.startOffsets?.[i])||0))));
  let err='';
  const invalidBars=new Set();
@@ -523,7 +659,7 @@ function draw(){
  if(!err&&(!Number.isFinite(cDensity)||cDensity<1||cDensity>300))err='コース密度Cは1〜300 CPIで指定してください。';
  $('status').textContent=err;
  const setInputError=(el,invalid)=>{if(!el)return;el.classList.toggle('input-error',!!invalid);if(invalid)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid');};
- for(let i=0;i<4;i++){
+ for(let i=0;i<active.length;i++){
   const orgBad=parsed[i]===null||(parsed[i]&&parsed[i].some(p=>p[0]>max||p[1]>max));
   const start=Number(state.startOffsets?.[i]??0),startBad=!Number.isFinite(start)||start<0||start>max;
   const patternBad=state.patterns[i]!==''&&state.patterns[i]!=null&&!pats[i];
@@ -604,7 +740,7 @@ function draw(){
   })():pathFor(insertionPts,'FDY',visualW);
   if(!bundlePath)return '';
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
-  const focusOpacity=selected.length===4||selected.includes(i)?1:.16;
+  const focusOpacity=selected.length===active.length||selected.includes(i)?1:.16;
   let out='<g opacity="'+(opacity*focusOpacity)+'">';
   // 下側の濃い影と細い反射光は使わず、糸本体の濃淡だけで表現する。
   out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.24)+'" stroke-opacity=".92" stroke-width="'+(visualW*1.12)+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -626,7 +762,7 @@ function draw(){
    const org=parsed[i],pat=pats[i];
    if(pat.hidden||!org||!org.length||org.every(([a,b])=>a===b))continue;
    const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
-   const focusOpacity=selected.length===4||selected.includes(i)?1:.16;
+   const focusOpacity=selected.length===active.length||selected.includes(i)?1:.16;
    for(const off of pat.offsets){
     const pointAt=c=>{
      const pair=org[(c-1)%org.length],a=pair[0]+off,b=pair[1]+off;
@@ -717,18 +853,22 @@ function updateDesignMeta(){
  $('designDensity').textContent=`仕上げ密度：${state.wDensity||38}W/${state.cDensity||70}C`;
 }
 function updateViewButtons(){
- const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?state.view.map(Number):[+state.view]);
+ const count=Math.max(1,Math.min(4,Number(state.barCount)||4));
+ const selected=state.view==='all'?Array.from({length:count},(_,i)=>i):(Array.isArray(state.view)?state.view.map(Number).filter(i=>i<count):[+state.view].filter(i=>i<count));
  document.querySelectorAll('[data-view]').forEach(b=>{
-  const v=b.dataset.view,active=v==='all'?selected.length===4:[0,1,2,3].every(i=>selected.includes(i))&&v==='all';
-  b.classList.toggle('active',v==='all'?selected.length===4:selected.includes(+v));
+  const v=b.dataset.view,isAll=v==='all';
+  b.disabled=!isAll&&Number(v)>=count;
+  b.classList.toggle('active',isAll?selected.length===count:selected.includes(+v));
  });
 }
 function setView(v){
+ const count=Math.max(1,Math.min(4,Number(state.barCount)||4));
  if(v==='all'){state.view='all';}
  else{
-  const selected=state.view==='all'?[0,1,2,3]:(Array.isArray(state.view)?[...state.view]:[+state.view]);
-  const i=+v, next=selected.includes(i)?selected.filter(n=>n!==i):[...selected,i].sort((a,b)=>a-b);
-  state.view=next.length===4?'all':next;
+  const selected=state.view==='all'?Array.from({length:count},(_,i)=>i):(Array.isArray(state.view)?[...state.view].filter(i=>i<count):[+state.view].filter(i=>i<count));
+  const i=+v;if(i>=count)return;
+  const next=selected.includes(i)?selected.filter(n=>n!==i):[...selected,i].sort((a,b)=>a-b);
+  state.view=next.length===count?'all':next;
  }
  updateViewButtons();draw();
 }
@@ -737,16 +877,53 @@ $('needleLoopMode').addEventListener('change',e=>{state.needleLoopMode=e.target.
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 const diagramWrap=$('diagramWrap');
 let diagramDrag=null;
-diagramWrap.addEventListener('pointerdown',e=>{
- if(e.button!==0||Number($('zoomPercent').value)<=100)return;
- const rect=diagramWrap.getBoundingClientRect();
- const vb=$('diagram').viewBox.baseVal;
- diagramDrag={id:e.pointerId,x:e.clientX,y:e.clientY,scaleX:vb.width/rect.width,scaleY:vb.height/rect.height};
- diagramWrap.setPointerCapture(e.pointerId);
+const diagramPointers=new Map();
+let diagramPinch=null;
+const diagramPointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const beginDiagramPan=(id,point)=>{
+ if(Number($('zoomPercent').value)<=100)return;
+ const rect=diagramWrap.getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
+ diagramDrag={id,x:point.x,y:point.y,scaleX:vb.width/rect.width,scaleY:vb.height/rect.height};
  diagramWrap.classList.add('is-panning');
+};
+diagramWrap.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ const point={x:e.clientX,y:e.clientY};
+ diagramPointers.set(e.pointerId,point);
+ try{diagramWrap.setPointerCapture(e.pointerId)}catch(_){}
+ if(diagramPointers.size>=2){
+  diagramDrag=null;
+  const pts=[...diagramPointers.values()].slice(0,2),rect=diagramWrap.getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
+  const centerX=(pts[0].x+pts[1].x)/2,centerY=(pts[0].y+pts[1].y)/2;
+  const relX=Math.max(0,Math.min(1,(centerX-rect.left)/rect.width));
+  const relY=Math.max(0,Math.min(1,(centerY-rect.top)/rect.height));
+  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,
+   anchorX:vb.x+relX*vb.width,anchorY:vb.y+relY*vb.height,relX,relY};
+  diagramWrap.classList.remove('is-panning');
+ }else{
+  diagramPinch=null;
+  beginDiagramPan(e.pointerId,point);
+ }
  e.preventDefault();
 });
 diagramWrap.addEventListener('pointermove',e=>{
+ if(!diagramPointers.has(e.pointerId))return;
+ diagramPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(diagramPointers.size>=2){
+  const pts=[...diagramPointers.values()].slice(0,2);
+  if(!diagramPinch)return;
+  const nextZoom=Math.max(100,Math.min(1200,diagramPinch.zoom*diagramPointDistance(pts[0],pts[1])/diagramPinch.distance));
+  const zoomInput=$('zoomPercent'),previousZoom=Number(zoomInput.value)||100;
+  zoomInput.value=String(Math.round(nextZoom/10)*10);
+  $('zoomValue').textContent=zoomInput.value;
+  const actualZoom=Number(zoomInput.value)/100;
+  const vb=$('diagram').viewBox.baseVal,baseH=vb.height*(previousZoom/100),newW=360/actualZoom,newH=baseH/actualZoom;
+  diagramPanX=diagramPinch.anchorX-diagramPinch.relX*newW-(360-newW)/2;
+  diagramPanY=diagramPinch.anchorY-diagramPinch.relY*newH-(baseH-newH)/2;
+  draw();
+  e.preventDefault();
+  return;
+ }
  if(!diagramDrag||diagramDrag.id!==e.pointerId)return;
  diagramPanX-=(e.clientX-diagramDrag.x)*diagramDrag.scaleX;
  diagramPanY-=(e.clientY-diagramDrag.y)*diagramDrag.scaleY;
@@ -755,8 +932,14 @@ diagramWrap.addEventListener('pointermove',e=>{
  e.preventDefault();
 });
 const endDiagramPan=e=>{
- if(!diagramDrag||diagramDrag.id!==e.pointerId)return;
- diagramDrag=null;diagramWrap.classList.remove('is-panning');
+ if(!diagramPointers.has(e.pointerId))return;
+ diagramPointers.delete(e.pointerId);
+ diagramPinch=null;
+ diagramDrag=null;
+ if(diagramPointers.size===1){
+  const [id,point]=[...diagramPointers.entries()][0];
+  beginDiagramPan(id,point);
+ }else if(diagramPointers.size===0)diagramWrap.classList.remove('is-panning');
 };
 diagramWrap.addEventListener('pointerup',endDiagramPan);
 diagramWrap.addEventListener('pointercancel',endDiagramPan);
@@ -764,11 +947,13 @@ diagramWrap.addEventListener('pointercancel',endDiagramPan);
 $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()});
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
 $('gauge').addEventListener('change',e=>{state.gauge=+e.target.value;updateDesignMeta();});
+$('barCount').addEventListener('change',e=>{state.barCount=Math.max(1,Math.min(4,Number(e.target.value)||4));if(state.view!=='all')state.view=state.view.filter(i=>i<state.barCount);if(Array.isArray(state.view)&&!state.view.length)state.view='all';renderInputs();updateViewButtons();draw();});
+document.querySelectorAll('[data-bar-count]').forEach(button=>button.addEventListener('click',()=>{$('barCount').value=button.dataset.barCount;$('barCount').dispatchEvent(new Event('change'));}));
 $('stitchC').addEventListener('input',e=>{state.stitchC=e.target.value;updateDesignMeta();});
 $('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('needleLoopMode').value='normal';diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();renderPhysicalProperties();draw();});
+$('resetBtn').addEventListener('click',()=>{state=structuredClone(DEFAULT);$('needleLoopMode').value='normal';diagramPanX=0;diagramPanY=0;$('zoomPercent').value=100;$('zoomValue').textContent='100';$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('gauge').value=state.gauge||28;$('stitchC').value=state.stitchC??'';$('barCount').value=state.barCount||4;$('graphArea').value=state.graphArea||'inch';setView('all');renderInputs();renderPhysicalProperties();draw();});
 const DB_NAME='TricotDesignerDB',DB_STORE='saved';
 function openSavedDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readDB(){const db=await openSavedDB();return new Promise((resolve,reject)=>{const req=db.transaction(DB_STORE,'readonly').objectStore(DB_STORE).get('all');req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
@@ -792,7 +977,7 @@ async function refreshSaved(){const saved=await getSaved();$('savedList').innerH
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('savedList').addEventListener('change',updateOverwriteButton);
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);activeSavedName=name;await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('保存完了');else $('status').textContent=`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],barCount:Math.max(1,Math.min(4,Number(saved[name].barCount)||Math.max(1,(saved[name].orgs||[]).reduce((last,v,i)=>String(v||'').trim()?i+1:last,0)))),startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('barCount').value=state.barCount;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
 $('overwriteBtn').addEventListener('click',async()=>{const name=activeSavedName;if(!name||$('savedList').value!==name)return;const saved=await getSaved();if(!saved[name]){activeSavedName=null;updateOverwriteButton();$('status').textContent='上書き対象のデータが見つかりません。';return;}saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('上書き保存完了');else $('status').textContent=`「${name}」を上書き保存しました（予備保存）。JSONバックアップも保存してください。`;});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);if(activeSavedName===name)activeSavedName=null;await refreshSaved();updateOverwriteButton();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
@@ -1566,7 +1751,7 @@ window.addEventListener('resize',()=>{
   const bad=orgs.findIndex((v,i)=>v&&!/^\d+-\d+(?:\/\d+-\d+)*$/.test(v));
   if(bad>=0){alert('GB'+(bad+1)+'の組織表記を確認してください。例：1-0/1-2');return;}
   const next=structuredClone(state);
-  next.orgs=orgs;next.patterns=patterns;
+  next.orgs=orgs;next.patterns=patterns;next.barCount=Math.max(1,orgs.reduce((last,v,i)=>v.trim()?i+1:last,0));
   next.gauge=Number($i('impGauge').value)||state.gauge;
   next.wDensity=Number($i('impW').value)||state.wDensity;
   next.cDensity=Number($i('impC').value)||state.cDensity;
@@ -1582,7 +1767,7 @@ window.addEventListener('resize',()=>{
   });
   state=next;
   saveTemplateBoxes();
-  $('gauge').value=String(state.gauge);$('stitchC').value=state.stitchC;
+  $('gauge').value=String(state.gauge);$('stitchC').value=state.stitchC;$('barCount').value=state.barCount;
   $('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;
   renderInputs();$('finishGsm').value=state.finishGsm??'';draw();close();
   const status=$('status');if(status)status.textContent=(n?n+'：':'')+'設計書から読み込んだ内容を反映しました。保存する場合は通常の保存操作を行ってください。';
@@ -1590,6 +1775,43 @@ window.addEventListener('resize',()=>{
 })();
 
 $('printBtn').addEventListener('click',()=>window.print());
+
+// Mobile quick navigation scroll tracking: highlight the section crossing the upper-middle of the viewport.
+(()=>{
+ const nav=document.querySelector('.mobile-quick-nav');
+ if(!nav)return;
+ const links=[...nav.querySelectorAll('a[href^="#"]')];
+ const panels=links.map(link=>({link,panel:document.querySelector(link.getAttribute('href'))})).filter(item=>item.panel);
+ let navUpdatePending=false;
+ const updateCurrentNav=()=>{
+  navUpdatePending=false;
+  if(window.innerWidth>760)return;
+  const marker=window.innerHeight*.40;
+  let current=null,nearestDistance=Infinity;
+  for(const item of panels){
+   const rect=item.panel.getBoundingClientRect();
+   if(rect.top<=marker&&rect.bottom>marker){current=item;break;}
+   const distance=marker<rect.top?rect.top-marker:marker-rect.bottom;
+   if(distance<nearestDistance){nearestDistance=distance;current=item;}
+  }
+  for(const item of panels){
+   const active=item===current;
+   item.link.classList.toggle('is-current',active);
+   if(active)item.link.setAttribute('aria-current','location');
+   else item.link.removeAttribute('aria-current');
+  }
+ };
+ const scheduleNavUpdate=()=>{
+  if(navUpdatePending)return;
+  navUpdatePending=true;
+  window.requestAnimationFrame(updateCurrentNav);
+ };
+ window.addEventListener('scroll',scheduleNavUpdate,{passive:true});
+ window.addEventListener('resize',scheduleNavUpdate,{passive:true});
+ nav.addEventListener('click',()=>window.setTimeout(scheduleNavUpdate,80));
+ scheduleNavUpdate();
+})();
+
 renderInputs();$('finishGsm').value=state.finishGsm??'';updateViewButtons();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}
 </script>
