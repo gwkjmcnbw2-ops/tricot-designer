@@ -67,6 +67,10 @@ input:focus,select:focus{outline:3px solid rgba(75,157,213,.17);border-color:#4b
 .barfields{gap:6px}
 .barfields>input[data-org]{font-weight:650;background:#fff}
 .subsection-title{font-size:15px;margin:18px 0 10px;padding-top:14px;border-top:1px solid #e5ebef}.property-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.property-grid>div{min-width:0}.property-grid input{width:100%;min-width:0}
+.property-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}
+.property-toggle-row .subsection-title{margin:0;padding:0;border:0}
+.property-toggle-row button{min-height:34px;padding:6px 14px;font-size:12px}
+#physicalPropertiesGrid[hidden]{display:none!important}
 .thread-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}.thread-input-grid>div{min-width:0}.thread-input-grid label{margin-top:7px}.thread-input-grid input,.thread-input-grid select{width:100%;min-width:0}
 .barfields label{margin-top:7px}
 .start-position{grid-template-columns:auto 76px minmax(0,1fr);gap:7px}
@@ -471,8 +475,11 @@ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="
 <div id="theoryGsm"><p class="hint">組織・繊度・ランナー長を入力すると表示します。</p></div>
 <div class="gsm-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div>
  <div class="property-grid" style="margin-top:12px"><div><label for="finishGsm">仕上目付（g/㎡）</label><input id="finishGsm" type="number" min="0" step="0.1" placeholder="設計書から読み込み／手入力"></div></div>
+<div class="property-toggle-row">
 <h3 class="subsection-title">物性データ</h3>
-<div class="property-grid">
+<button class="secondary" id="propertiesToggle" type="button" aria-expanded="false" aria-controls="physicalPropertiesGrid">表示 OFF</button>
+</div>
+<div class="property-grid" id="physicalPropertiesGrid" hidden>
 <div><label for="propBurst">破裂強度（kPa）</label><input id="propBurst" type="number" min="0" step="0.1" placeholder="入力"></div>
 <div><label for="propTearWarp">引き裂き強度 タテ（N）</label><input id="propTearWarp" type="number" min="0" step="0.1" placeholder="入力"></div>
 <div><label for="propTearWeft">引き裂き強度 ヨコ（N）</label><input id="propTearWeft" type="number" min="0" step="0.1" placeholder="入力"></div>
@@ -581,6 +588,7 @@ function renderInputs(){
 }
 
 function renderPhysicalProperties(){const p=state.physicalProperties||{};[['propBurst','burst'],['propTearWarp','tearWarp'],['propTearWeft','tearWeft'],['propPilling','pilling'],['propSnag','snag'],['propAir','airPermeability']].forEach(([id,key])=>{const el=$(id);if(el)el.value=p[key]??'';});}
+$('propertiesToggle').addEventListener('click',()=>{const grid=$('physicalPropertiesGrid'),button=$('propertiesToggle'),show=grid.hidden;grid.hidden=!show;button.textContent=show?'表示 ON':'表示 OFF';button.setAttribute('aria-expanded',String(show));});
 Object.entries(physicalPropertyFields).forEach(([id,key])=>$(id)?.addEventListener('input',e=>{state.physicalProperties=state.physicalProperties||{...DEFAULT.physicalProperties};state.physicalProperties[key]=e.target.value;}));
  $('finishGsm').addEventListener('input',e=>{state.finishGsm=e.target.value;});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
