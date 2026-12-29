@@ -345,6 +345,23 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
  #panel-input .hint{margin:9px 0 2px}
 }
 
+
+/* Mobile display-settings refinement: retain every setting and action */
+@media(max-width:760px){
+ #panel-display h2{margin-bottom:10px}
+ #panel-display>label{margin:7px 0 5px}
+ #panel-display .segment{gap:5px}
+ #panel-display .segment button{min-height:36px;padding:7px 9px;font-size:12px}
+ #panel-display .grid{gap:7px}
+ #panel-display .grid label{margin:6px 0 4px;font-size:11px}
+ #panel-display .grid input[type=number],
+ #panel-display .grid select{min-height:37px;padding:7px 8px;font-size:15px}
+ #panel-display .grid input[type=range]{min-height:30px}
+ #panel-display .hint{margin:8px 0;line-height:1.45}
+ #panel-display .actions{gap:7px;margin-top:9px}
+ #panel-display .actions button{min-height:38px;padding:8px 10px}
+}
+
 </style>
 </head>
 <body>
