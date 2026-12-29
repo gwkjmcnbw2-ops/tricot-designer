@@ -424,7 +424,9 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 
 
 /* Unified sizing for editable fields across the app; range/color/toggle controls retain their own dimensions. */
-input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea{box-sizing:border-box;min-height:36px;padding-top:6px;padding-bottom:6px}
+@media screen{
+ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="hidden"]):not([type="file"]),select{box-sizing:border-box!important;height:40px!important;min-height:40px!important;padding-top:6px!important;padding-bottom:6px!important}
+}
 
 /* ④の4項目はスマホでも横一列に固定 */
 #panel-details .design-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:-3px 0 11px;align-items:stretch;flex-wrap:nowrap;width:100%}
