@@ -862,7 +862,7 @@ function draw(){
 function updateDesignMeta(){
  $('designGauge').textContent=`${state.gauge||28}G`;
  $('designStitchC').textContent=state.stitchC!==''&&state.stitchC!=null?state.stitchC:'—';
- $('designDensity').textContent=`仕上げ密度：${state.wDensity||38}W/${state.cDensity||70}C`;
+ $('designDensity').textContent=`${state.wDensity||38}W/${state.cDensity||70}C`;
 }
 function updateViewButtons(){
  const count=Math.max(1,Math.min(4,Number(state.barCount)||4));
