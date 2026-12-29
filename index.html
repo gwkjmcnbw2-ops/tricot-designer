@@ -1293,6 +1293,9 @@ window.addEventListener('resize',()=>{
     if(/_組織$/.test(name))return {kind:'org',whitelist:'0123456789'};
     if(name==='仕上げ密度'||name==='ゲージ度目C')return {kind:'pair',whitelist:'0123456789.Xx×'};
     if(/^原糸[ABC]_全体$/.test(name))return {kind:'yarn',whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-'};
+    if(name==='原糸C_繊度識別')return {kind:'text',whitelist:'0123456789TtDd'};
+    if(name==='原糸C_フィラメント')return {kind:'number',whitelist:'0123456789'};
+    if(name==='原糸C_品種')return {kind:'text',whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-'};
     if(/^[FMB]_配置$/.test(name))return {kind:'placement',whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789×xX'};
     if(name==='品番')return {kind:'code',whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'};
     return {kind:'text',whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-×x'};
@@ -1415,7 +1418,34 @@ window.addEventListener('resize',()=>{
       const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
       return ranked.length&&ranked[0][1]>=2&&(ranked.length===1||ranked[0][1]>ranked[1][1])?ranked[0][0]:'';
      };
-     const finenessToken=agreed('fineness'),filamentText=agreed('filament'),varietyText=agreed('variety');
+     let finenessToken=agreed('fineness'),filamentText=agreed('filament'),varietyText=agreed('variety');
+     // GB3のみ、同じ赤枠から重なりを持たせた3領域を切り出し、項目別の文字種で再OCRする。
+     // GB1/GB2の従来処理・赤枠座標は変更しない。
+     if(letter==='C'){
+      const makePart=(left,right,label)=>{
+       const part=document.createElement('canvas'),pw=Math.max(1,Math.round(cc.width*(right-left)));
+       part.width=pw;part.height=cc.height;
+       const pc=part.getContext('2d',{willReadFrequently:true});
+       pc.imageSmoothingEnabled=true;pc.imageSmoothingQuality='high';
+       pc.drawImage(cc,Math.round(cc.width*left),0,pw,cc.height,0,0,pw,cc.height);
+       cropPreviews.push({name:'原糸C_'+label+'_専用',src:part.toDataURL('image/png')});
+       return part;
+      };
+      const componentRead=async(name,canvas,pattern)=>{
+       await recognizeBest(canvas,name);
+       const found=passes.find(p=>p.name===name)?.candidates||[];
+       const vals=found.map(v=>normalizeCandidate(v.text)).filter(v=>pattern.test(v));
+       const counts=new Map();vals.forEach(v=>counts.set(v,(counts.get(v)||0)+1));
+       const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
+       return ranked.length&&ranked[0][1]>=2&&(ranked.length===1||ranked[0][1]>ranked[1][1])?ranked[0][0]:'';
+      };
+      const prefix=await componentRead('原糸C_繊度識別',makePart(0,.48,'繊度識別'),/^\d{1,3}(?:T1|T|D)$/);
+      const filamentPart=await componentRead('原糸C_フィラメント',makePart(.20,.66,'フィラメント'),/^\d{1,3}$/);
+      const varietyPart=await componentRead('原糸C_品種',makePart(.38,1,'品種'),/^[A-Z0-9][A-Z0-9.-]{1,}$/);
+      if(prefix)finenessToken=prefix;
+      if(filamentPart)filamentText=filamentPart;
+      if(varietyPart)varietyText=varietyPart;
+     }
      const finenessText=finenessToken?finenessToken.replace(/(?:T1|T|D)$/,''):'';
      standardPdfCells['原糸'+letter+'_繊度']=finenessText;
      standardPdfCells['原糸'+letter+'_識別記号']=finenessToken?((finenessToken.match(/(T1|T|D)$/)||[])[0]||''):'';
