@@ -1353,7 +1353,7 @@ window.addEventListener('resize',()=>{
       selected=nonempty.find(v=>v.normalized===consensus[0][0])?.text||'';
       method='複数条件で一致';decision='標準候補なし・複数条件一致';
      }
-    }else if(consensus.length===1){
+    }else if(consensus.length===1&&(profile.kind==='yarn'||isValidCandidate(consensus[0][0],profile.kind))){
      selected=consensus[0][0]==='C1FULLSETTING'||/^[ABC]1FULLSETTING$/.test(consensus[0][0])
       ?consensus[0][0]
       :(nonempty.find(v=>canonicalCandidate(v.normalized,profile.kind)===consensus[0][0])?.text||'');
