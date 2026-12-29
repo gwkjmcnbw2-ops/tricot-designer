@@ -426,7 +426,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 /* Unified sizing for editable fields across the app; range/color/toggle controls retain their own dimensions. */
 input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea{box-sizing:border-box;min-height:36px;padding-top:6px;padding-bottom:6px}
 </style>
-</head>
+\n<style>\n/* ④ Design details: four matching metrics in one row */\n#panel-details .design-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:-3px 0 11px;align-items:stretch}\n#panel-details .design-meta-item{min-width:0;min-height:48px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 3px;border:1px solid #dce4ea;border-radius:8px;background:#f5f8fa;text-align:center;white-space:nowrap}\n#panel-details .design-meta-item span{font-size:10px;line-height:1.15;color:#52616d;font-weight:650}\n#panel-details .design-meta-item strong{display:block;max-width:100%;font-size:13px;line-height:1.2;color:#172b3a;font-weight:800;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}\n#panel-details .design-meta-total strong{font-size:12px}\n@media(max-width:380px){#panel-details .design-meta{gap:4px}#panel-details .design-meta-item{padding:5px 1px}#panel-details .design-meta-item span{font-size:9px}#panel-details .design-meta-item strong{font-size:11px}#panel-details .design-meta-total strong{font-size:10px}}\n</style>\n</head>
 <body>
 <header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷</button><button type="button" id="importOpenBtn" class="secondary import-open">設計書読み込み</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
 <nav class="mobile-quick-nav" aria-label="画面内ショートカット"><a href="#panel-input">入力</a><a href="#panel-display">表示</a><a href="#panel-diagram">糸道</a><a href="#panel-details">詳細</a><a href="#panel-save">保存</a></nav>
@@ -464,7 +464,7 @@ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="
 </section>
 <section class="card" id="panel-details">
 <h2>④ 設計詳細</h2>
-<div class="design-meta"><div class="design-machine"><span>ゲージ <strong id="designGauge">28G</strong></span><span>度目 C <strong id="designStitchC">—</strong></span></div><div class="design-density" id="designDensity">W/C：38 / 70（WPI / CPI）</div></div>
+<div class="design-meta"><div class="design-meta-item"><span>ゲージ</span><strong id="designGauge">28G</strong></div><div class="design-meta-item"><span>度目 C</span><strong id="designStitchC">—</strong></div><div class="design-meta-item"><span>仕上げ密度</span><strong id="designDensity">38W/70C</strong></div><div class="design-meta-item design-meta-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div></div>
 <div class="guidebars" id="guidebars"></div>
 <p class="hint guidebar-hint">糸道の色と対応するGBの色を統一しています。</p>
 <div id="inputSummary" class="summary-list"></div>
@@ -473,7 +473,7 @@ input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="
 <h2>⑤ 目付計算</h2>
 <p class="hint">理論目付は、各バーの繊度・ランナー長（1本あたり／480コース）・配置率・WPI・CPIから算出します。ランナー長はmm/ラックで入力してください。</p>
 <div id="theoryGsm"><p class="hint">組織・繊度・ランナー長を入力すると表示します。</p></div>
-<div class="gsm-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div>
+
  <div class="property-grid" style="margin-top:12px"><div><label for="finishGsm">仕上目付（g/㎡）</label><input id="finishGsm" type="number" min="0" step="0.1" placeholder="設計書から読み込み／手入力"></div></div>
 <div class="property-toggle-row">
 <h3 class="subsection-title">物性データ</h3>
