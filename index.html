@@ -886,11 +886,11 @@ diagramWrap.addEventListener('pointermove',e=>{
   const pts=[...diagramPointers.values()].slice(0,2);
   if(!diagramPinch)return;
   const nextZoom=Math.max(100,Math.min(1200,diagramPinch.zoom*diagramPointDistance(pts[0],pts[1])/diagramPinch.distance));
-  const zoomInput=$('zoomPercent');
+  const zoomInput=$('zoomPercent'),previousZoom=Number(zoomInput.value)||100;
   zoomInput.value=String(Math.round(nextZoom/10)*10);
   $('zoomValue').textContent=zoomInput.value;
   const actualZoom=Number(zoomInput.value)/100;
-  const vb=$('diagram').viewBox.baseVal,newW=360/actualZoom,newH=vb.height*(Number($('zoomPercent').value)/100)/(actualZoom);
+  const vb=$('diagram').viewBox.baseVal,newW=360/actualZoom,newH=vb.height*(previousZoom/100)/(actualZoom);
   diagramPanX=diagramPinch.anchorX-diagramPinch.relX*newW-(360-newW)/2;
   diagramPanY=diagramPinch.anchorY-diagramPinch.relY*newH-(vb.height-newH)/2;
   draw();
