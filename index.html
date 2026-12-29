@@ -254,7 +254,7 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 }
 
 .machine-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px;padding:11px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.machine-settings label{margin:0 0 6px}.machine-settings select,.machine-settings input{min-height:42px}
-.bar-count-control{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.bar-count-control label{margin:0;font-size:13px;font-weight:700;color:#435766}.bar-count-control select{min-height:40px;padding:7px 9px;font-weight:700}
+.bar-count-control{position:relative;display:block;margin:0 0 14px;padding:10px 12px;background:#f8fafb;border:1px solid #e8eef2;border-radius:12px}.bar-count-control label{display:block;margin:0 0 8px;font-size:13px;font-weight:700;color:#435766}.bar-count-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.bar-count-options button{min-height:42px;border:1px solid #cbd6df;border-radius:9px;background:#fff;color:#34495a;font-size:15px;font-weight:700;box-shadow:0 1px 2px rgba(20,45,65,.06)}.bar-count-options button.active{background:#173b57;border-color:#173b57;color:#fff;box-shadow:0 2px 6px rgba(23,59,87,.2)}.bar-count-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
 @media print{.machine-settings{padding:1mm;margin-bottom:1mm;gap:1mm}.machine-settings label{font-size:6pt!important;margin:0 0 .5mm!important}.machine-settings select,.machine-settings input{height:5mm!important;min-height:5mm!important;font-size:6pt!important;padding:0 .8mm!important}}
 
 #saveToast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,14px);z-index:10000;padding:12px 20px;border-radius:12px;background:rgba(23,59,87,.96);color:#fff;font-size:14px;font-weight:700;letter-spacing:.02em;box-shadow:0 6px 22px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;white-space:nowrap}
@@ -427,7 +427,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <section class="card" id="panel-input">
 <h2>① 組織・配置設定</h2>
 <div class="machine-settings"><div><label for="gauge">ゲージ（G）</label><select id="gauge"><option value="24">24G</option><option value="28" selected>28G</option><option value="32">32G</option><option value="36">36G</option><option value="40">40G</option></select></div><div><label for="stitchC">度目 C</label><input id="stitchC" type="number" min="0" max="300" step="0.1" value="" placeholder="度目Cを入力"></div></div>
-<div class="bar-count-control"><label for="barCount">編成バー</label><select id="barCount"><option value="1">1バー</option><option value="2">2バー</option><option value="3">3バー</option><option value="4" selected>4バー</option></select></div>
+<div class="bar-count-control"><label>編成バー</label><div class="bar-count-options" role="group" aria-label="編成バー数"><button type="button" data-bar-count="1" aria-pressed="false">1</button><button type="button" data-bar-count="2" aria-pressed="false">2</button><button type="button" data-bar-count="3" aria-pressed="false">3</button><button type="button" data-bar-count="4" aria-pressed="true">4</button></div><select id="barCount" tabindex="-1" aria-hidden="true" class="bar-count-native"><option value="1">1バー</option><option value="2">2バー</option><option value="3">3バー</option><option value="4" selected>4バー</option></select></div>
 <div id="barInputs"></div>
 <p class="hint">組織は 1-0/1-2 の形式。開始位置は右端を0として指定します。配置指定は○に配置本数、×に空ける本数を入力。F.S.ボタンで全幅配置（開始位置は無効）。</p>
 </section>
@@ -550,6 +550,7 @@ function renderInputs(){
  state.opacities=Array.from({length:4},(_,i)=>Math.max(0,Math.min(100,Number(state.opacities?.[i]??100))));
  state.colors=(state.colors||[...COLORS]).map((color,i)=>COLORS.includes(color)?color:COLORS[i]);
  state.barCount=Math.max(1,Math.min(4,Math.round(Number(state.barCount)||4)));
+ document.querySelectorAll('[data-bar-count]').forEach(button=>{const active=Number(button.dataset.barCount)===state.barCount;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
   $('barInputs').innerHTML=state.orgs.slice(0,state.barCount).map((v,i)=>{
  const p=getPatternFields(state.patterns[i]);
  return '<div class="barrow"><div class="gb gb'+(i+1)+'" style="color:'+(state.colors?.[i]||COLORS[i])+'">GB'+(i+1)+'</div><div class="barfields">'+
@@ -936,6 +937,7 @@ $('wDensity').addEventListener('input',e=>{state.wDensity=+e.target.value;draw()
 $('cDensity').addEventListener('input',e=>{state.cDensity=+e.target.value;draw()});
 $('gauge').addEventListener('change',e=>{state.gauge=+e.target.value;updateDesignMeta();});
 $('barCount').addEventListener('change',e=>{state.barCount=Math.max(1,Math.min(4,Number(e.target.value)||4));if(state.view!=='all')state.view=state.view.filter(i=>i<state.barCount);if(Array.isArray(state.view)&&!state.view.length)state.view='all';renderInputs();updateViewButtons();draw();});
+document.querySelectorAll('[data-bar-count]').forEach(button=>button.addEventListener('click',()=>{$('barCount').value=button.dataset.barCount;$('barCount').dispatchEvent(new Event('change'));}));
 $('stitchC').addEventListener('input',e=>{state.stitchC=e.target.value;updateDesignMeta();});
 $('graphArea').addEventListener('change',e=>{state.graphArea=e.target.value;draw()});
  
