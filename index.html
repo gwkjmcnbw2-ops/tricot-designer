@@ -734,40 +734,35 @@ function draw(){
  const drawThread=(pts,i,roundCorners=false)=>{
   const w=lineWidth(i),color=colorFor(i);
   const visualW=w*1.25;
-  // 折り返し位置は元の座標を維持し、丸みの処理だけを残す。
-  const insertionPts=pts;
-  const bundlePath=roundCorners?(()=>{
-   const xy=insertionPts.map(p=>p.split(',').map(Number));
-   if(xy.length<3)return pathFor(insertionPts,'FDY',visualW);
-   let d='M'+xy[0].map(v=>v.toFixed(2)).join(',');
+  const xy=pts.map(p=>p.split(',').map(Number));
+  if(xy.length<2)return '';
+  // 元の糸経路と折り返しの丸みを維持するため、従来の連続パスを下地として残す。
+  let bundlePath='M'+xy[0].map(v=>v.toFixed(2)).join(',');
+  if(roundCorners&&xy.length>=3){
    for(let j=1;j<xy.length-1;j++){
-    const prev=xy[j-1],p=xy[j],next=xy[j+1];
-    const dxIn=p[0]-prev[0],dxOut=next[0]-p[0];
+    const prev=xy[j-1],p=xy[j],next=xy[j+1],dxIn=p[0]-prev[0],dxOut=next[0]-p[0];
     if(dxIn!==0&&dxOut!==0&&Math.sign(dxIn)!==Math.sign(dxOut)){
-     // 折り返しごとの形状差を抑えるため、コース間隔を基準に一定量だけ角を落とす。
-     // 線分長に応じて丸みが変化しないよう、左右のカット量は共通にする。
-     const lenIn=Math.hypot(p[0]-prev[0],p[1]-prev[1]);
-     const lenOut=Math.hypot(next[0]-p[0],next[1]-p[1]);
+     const lenIn=Math.hypot(p[0]-prev[0],p[1]-prev[1]),lenOut=Math.hypot(next[0]-p[0],next[1]-p[1]);
      const cut=Math.min(yPitch*.32,2.5,lenIn*.45,lenOut*.45);
      const a=[p[0]+(prev[0]-p[0])*cut/(lenIn||1),p[1]+(prev[1]-p[1])*cut/(lenIn||1)];
      const b=[p[0]+(next[0]-p[0])*cut/(lenOut||1),p[1]+(next[1]-p[1])*cut/(lenOut||1)];
-     // 制御点を折り返し座標そのものに固定し、各折り返しの曲線形状を統一する。
-     d+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
-    }else d+=' L'+p.map(v=>v.toFixed(2)).join(',');
+     bundlePath+=' L'+a.map(v=>v.toFixed(2)).join(',')+' Q'+p.map(v=>v.toFixed(2)).join(',')+' '+b.map(v=>v.toFixed(2)).join(',');
+    }else bundlePath+=' L'+p.map(v=>v.toFixed(2)).join(',');
    }
-   d+=' L'+xy[xy.length-1].map(v=>v.toFixed(2)).join(',');
-   return d;
-  })():pathFor(insertionPts,'FDY',visualW);
-  if(!bundlePath)return '';
+   bundlePath+=' L'+xy[xy.length-1].map(v=>v.toFixed(2)).join(',');
+  }else bundlePath='M'+xy.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');
   const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
   const focusOpacity=selected.length===active.length||selected.includes(i)?1:.16;
-  const startPoint=pts[0].split(',').map(Number),endPoint=pts[pts.length-1].split(',').map(Number);
-  const gradientId='threadGradient'+(threadGradientSerial++);
-  const gradient='<defs><linearGradient id="'+gradientId+'" gradientUnits="userSpaceOnUse" x1="'+startPoint[0]+'" y1="'+startPoint[1]+'" x2="'+endPoint[0]+'" y2="'+endPoint[1]+'"><stop offset="0" stop-color="'+shadeHex(color,.48)+'"/><stop offset=".28" stop-color="'+shadeHex(color,.20)+'"/><stop offset=".58" stop-color="'+color+'"/><stop offset="1" stop-color="'+shadeHex(color,-.22)+'"/></linearGradient></defs>';
-  let out='<g opacity="'+(opacity*focusOpacity)+'">'+gradient;
-  // 下側の濃い影と細い反射光は使わず、糸本体の濃淡だけで表現する。
-  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,-.24)+'" stroke-opacity=".92" stroke-width="'+(visualW*1.12)+'" stroke-linecap="round" stroke-linejoin="round"/>';
-  out+='<path d="'+bundlePath+'" fill="none" stroke="url(#'+gradientId+')" stroke-opacity="1" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  let out='<g opacity="'+(opacity*focusOpacity)+'">';
+  // 元の折り返し形状を維持しつつ、区間グラデーションの間を薄い色でつなぐ。
+  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,.38)+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  // 折り返しから次の折り返しまでを1区間として、両端を濃く、中央を薄くする。
+  for(let j=0;j<xy.length-1;j++){
+   const a=xy[j],b=xy[j+1],gradientId='threadGradient'+(threadGradientSerial++);
+   const d='M'+a.map(v=>v.toFixed(2)).join(',')+' L'+b.map(v=>v.toFixed(2)).join(',');
+   out+='<defs><linearGradient id="'+gradientId+'" gradientUnits="userSpaceOnUse" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"><stop offset="0" stop-color="'+shadeHex(color,-.24)+'"/><stop offset=".5" stop-color="'+shadeHex(color,.38)+'"/><stop offset="1" stop-color="'+shadeHex(color,-.24)+'"/></linearGradient></defs>';
+   out+='<path d="'+d+'" fill="none" stroke="url(#'+gradientId+')" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
   out+='</g>';
   return out;
  };
