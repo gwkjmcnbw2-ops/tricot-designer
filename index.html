@@ -1244,7 +1244,7 @@ function activateDesktopWorkspace(){
  const mainRect=main.getBoundingClientRect();
  const measured=panels.map(el=>{const r=el.getBoundingClientRect();return{x:r.left-mainRect.left+main.scrollLeft,y:r.top-mainRect.top+main.scrollTop,w:r.width,h:r.height}});
  const footer=main.querySelector('footer');
- desktopPanels={panels,right,footer};
+ desktopPanels={panels,right,footer,originalIds:panels.map(panel=>panel.id)};
  panels.forEach((panel,i)=>{panel.id=layoutPanelIds[i];main.appendChild(panel);panel.classList.add('layout-panel');});
  right.remove();
  if(footer){document.body.appendChild(footer);desktopPanels.footer=footer;}
@@ -1270,9 +1270,10 @@ function deactivateDesktopWorkspace(){
  if(!desktopWorkspaceReady||!desktopPanels)return;
  const {panels,right,footer}=desktopPanels,main=$('main');
  if(layoutResizeObserver)layoutResizeObserver.disconnect();
- panels.forEach(panel=>{
+ panels.forEach((panel,index)=>{
   panel.classList.remove('layout-panel','is-dragging');
-  panel.removeAttribute('id');
+  const originalId=desktopPanels.originalIds[index];
+  if(originalId)panel.id=originalId;else panel.removeAttribute('id');
   panel.style.cssText='';
  });
  right.innerHTML='';
