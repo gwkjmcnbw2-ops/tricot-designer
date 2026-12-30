@@ -1340,7 +1340,7 @@ function showSaveToast(message){
 let activeSavedName=null;
 let savedStateSnapshot=null;
 const saveButtonLabels={save:'現在の設定を保存',overwrite:'呼び出したデータを上書き保存'};
-function currentStateSnapshot(){return JSON.stringify(state);}
+function currentStateSnapshot(){return JSON.stringify({state,saveName:$('saveName')?.value.trim()||''});}
 function setSavedButtonState(isSaved){
  for(const [id,label] of [['saveBtn',saveButtonLabels.save],['overwriteBtn',saveButtonLabels.overwrite]]){
   const button=$(id);if(!button)continue;
