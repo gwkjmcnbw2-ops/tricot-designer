@@ -900,11 +900,16 @@ function getPatternFields(s){
  const m=String(s||'').match(/^○(\d+)×(\d+)$/);
  return m?{full:false,on:m[1],off:m[2]}:{full:false,on:'',off:''};
 }
+let inputDrawTimer=0;
+function scheduleInputDraw(){
+ clearTimeout(inputDrawTimer);
+ inputDrawTimer=setTimeout(()=>{inputDrawTimer=0;draw();},90);
+}
 function updatePattern(i){
  const on=$('barInputs').querySelector('[data-p-on="'+i+'"]').value;
  const off=$('barInputs').querySelector('[data-p-off="'+i+'"]').value;
  state.patterns[i]=(on!==''&&off!=='')?'○'+on+'×'+off:'';
- draw();
+ scheduleInputDraw();
 }
 function renderInputs(){
  state.physicalProperties={...DEFAULT.physicalProperties,...(state.physicalProperties||{})};
@@ -925,17 +930,17 @@ function renderInputs(){
  '<div><label>フィラメント（本）</label><input type="number" data-filament="'+i+'" min="1" max="1000" step="1" value="'+escapeHtml(state.filaments?.[i]??'')+'" placeholder="例：24"></div>'+
  '<div><label>タイプ</label><input type="text" data-type-label="'+i+'" value="'+escapeHtml(state.yarnTypeLabels?.[i]??'')+'" placeholder="原糸タイプを入力"></div></div><label>ランナー長（mm/ラック・1本あたり）</label><input type="number" data-runner="'+i+'" min="0" max="10000" step="0.1" value="'+escapeHtml(state.runnerLengths?.[i]??'')+'" placeholder="例：1200"><label class="color-label">線の色</label><div class="color-field">'+COLORS.map((color,n)=>'<button type="button" class="color-choice '+((state.colors?.[i]||COLORS[i])===color?'selected':'')+'" data-color="'+i+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="GB'+(i+1)+'の色 '+['青','赤','緑','紫'][n]+'" aria-pressed="'+((state.colors?.[i]||COLORS[i])===color)+'"></button>').join('')+'<small>色の丸を選択。同じ色を複数バーに設定できます。</small></div><label>糸の透明度</label><div class="opacity-control"><input type="range" data-opacity="'+i+'" min="0" max="100" step="1" value="'+state.opacities[i]+'" aria-label="GB'+(i+1)+'の糸の透明度"><output data-opacity-value="'+i+'">'+state.opacities[i]+'%</output></div></div></div>';
  }).join('');
- document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;draw()}));
- document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;draw()}));
+ document.querySelectorAll('[data-org]').forEach(el=>el.addEventListener('input',e=>{state.orgs[+e.target.dataset.org]=e.target.value;scheduleInputDraw()}));
+ document.querySelectorAll('[data-start]').forEach(el=>el.addEventListener('input',e=>{state.startOffsets[+e.target.dataset.start]=e.target.value===''?0:+e.target.value;scheduleInputDraw()}));
  document.querySelectorAll('[data-p-on],[data-p-off]').forEach(el=>el.addEventListener('input',e=>{const i=+(e.target.dataset.pOn!==undefined?e.target.dataset.pOn:e.target.dataset.pOff);updatePattern(i)}));
  document.querySelectorAll('[data-fs]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.fs;state.patterns[i]=state.patterns[i]==='○FS'?'':'○FS';renderInputs();draw()}));
- document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;draw()}));
- document.querySelectorAll('[data-filament]').forEach(el=>el.addEventListener('input',e=>{state.filaments[+e.target.dataset.filament]=e.target.value;draw()}));
- document.querySelectorAll('[data-type-label]').forEach(el=>el.addEventListener('input',e=>{state.yarnTypeLabels[+e.target.dataset.typeLabel]=e.target.value;draw()}));
+ document.querySelectorAll('[data-fineness]').forEach(el=>el.addEventListener('input',e=>{state.fineness[+e.target.dataset.fineness]=e.target.value;scheduleInputDraw()}));
+ document.querySelectorAll('[data-filament]').forEach(el=>el.addEventListener('input',e=>{state.filaments[+e.target.dataset.filament]=e.target.value;scheduleInputDraw()}));
+ document.querySelectorAll('[data-type-label]').forEach(el=>el.addEventListener('input',e=>{state.yarnTypeLabels[+e.target.dataset.typeLabel]=e.target.value;scheduleInputDraw()}));
  document.querySelectorAll('[data-material]').forEach(el=>el.addEventListener('change',e=>{state.materials[+e.target.dataset.material]=e.target.value;draw()}));
  document.querySelectorAll('[data-runner]').forEach(el=>el.addEventListener('input',e=>{state.runnerLengths[+e.target.dataset.runner]=e.target.value;updateGsm()}));
  document.querySelectorAll('[data-color]').forEach(el=>el.addEventListener('click',e=>{const i=+e.currentTarget.dataset.color;state.colors=state.colors||[...COLORS];state.colors[i]=e.currentTarget.dataset.colorValue;renderInputs();draw();}));
- document.querySelectorAll('[data-opacity]').forEach(el=>el.addEventListener('input',e=>{const i=+e.target.dataset.opacity;state.opacities[i]=+e.target.value;const output=$('barInputs').querySelector('[data-opacity-value="'+i+'"]');if(output)output.textContent=state.opacities[i]+'%';draw();}));
+ document.querySelectorAll('[data-opacity]').forEach(el=>el.addEventListener('input',e=>{const i=+e.target.dataset.opacity;state.opacities[i]=+e.target.value;const output=$('barInputs').querySelector('[data-opacity-value="'+i+'"]');if(output)output.textContent=state.opacities[i]+'%';scheduleInputDraw();}));
 }
 
 function renderPhysicalProperties(){const p=state.physicalProperties||{};[['propBurst','burst'],['propTearWarp','tearWarp'],['propTearWeft','tearWeft'],['propPilling','pilling'],['propSnag','snag'],['propAir','airPermeability']].forEach(([id,key])=>{const el=$(id);if(el)el.value=p[key]??'';});}
@@ -1361,9 +1366,14 @@ function updateOverwriteButton(){
  $('overwriteBtn').disabled=!enabled;
  updateSavedStateIndicator();
 }
-document.addEventListener('input',()=>queueMicrotask(updateSavedStateIndicator));
-document.addEventListener('change',()=>queueMicrotask(updateSavedStateIndicator));
-document.addEventListener('click',()=>queueMicrotask(updateSavedStateIndicator));
+let savedIndicatorTimer=0;
+function scheduleSavedStateCheck(){
+ clearTimeout(savedIndicatorTimer);
+ savedIndicatorTimer=setTimeout(()=>{savedIndicatorTimer=0;updateSavedStateIndicator();},120);
+}
+document.addEventListener('input',scheduleSavedStateCheck);
+document.addEventListener('change',scheduleSavedStateCheck);
+document.addEventListener('click',scheduleSavedStateCheck);
 async function refreshSaved(){const saved=await getSaved();$('savedList').innerHTML='<option value="">保存データを選択</option>'+Object.keys(saved).map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');updateOverwriteButton();}
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('savedList').addEventListener('change',updateOverwriteButton);
