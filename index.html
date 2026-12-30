@@ -1251,9 +1251,39 @@ $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0]
 async function buildLandscapeExportCanvas(){
  const W=3508,H=2480,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
- ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ // アプリ画面に合わせた淡いブルーの背景と、上下の波状アクセント。
+ const bg=ctx.createLinearGradient(0,0,W,H);
+ bg.addColorStop(0,'#f5fbff');bg.addColorStop(.48,'#eaf6fc');bg.addColorStop(1,'#e2f2fa');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ const drawWaveBand=(top)=>{
+  ctx.save();
+  const y=top?0:H-150;
+  const base=top?125:H;
+  const g=ctx.createLinearGradient(0,y,0,top?155:H);
+  g.addColorStop(0,'rgba(68,163,213,.22)');
+  g.addColorStop(1,'rgba(125,202,232,.035)');
+  ctx.fillStyle=g;ctx.beginPath();
+  if(top){
+   ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,92);
+   ctx.bezierCurveTo(W*.72,148,W*.38,54,0,118);ctx.closePath();
+  }else{
+   ctx.moveTo(0,H);ctx.lineTo(W,H);ctx.lineTo(W,H-105);
+   ctx.bezierCurveTo(W*.70,H-158,W*.35,H-65,0,H-132);ctx.closePath();
+  }
+  ctx.fill();
+  ctx.beginPath();
+  if(top){ctx.moveTo(0,118);ctx.bezierCurveTo(W*.34,54,W*.70,154,W,91);}
+  else{ctx.moveTo(0,H-132);ctx.bezierCurveTo(W*.35,H-65,W*.70,H-158,W,H-105);}
+  ctx.strokeStyle='rgba(40,139,194,.34)';ctx.lineWidth=5;ctx.stroke();
+  ctx.beginPath();
+  if(top){ctx.moveTo(0,132);ctx.bezierCurveTo(W*.36,80,W*.72,170,W,108);}
+  else{ctx.moveTo(0,H-118);ctx.bezierCurveTo(W*.36,H-78,W*.72,H-140,W,H-91);}
+  ctx.strokeStyle='rgba(111,190,224,.42)';ctx.lineWidth=3;ctx.stroke();
+  ctx.restore();
+ };
+ drawWaveBand(true);drawWaveBand(false);
  const margin=90,gap=46,leftW=2180,rightX=margin+leftW+gap,rightW=W-rightX-margin;
- const ink='#17232d',muted='#52616d',line='#d6e0e7',pale='#f5f8fa';
+ const ink='#17232d',muted='#52616d',line='#cbdde8',pale='#f1f8fc';
  ctx.textBaseline='top';
  const font=(size,weight=500)=>weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
  const wrap=(text,maxWidth,size,weight=500)=>{
