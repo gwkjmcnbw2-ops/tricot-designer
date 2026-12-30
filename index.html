@@ -1438,7 +1438,7 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+222,metaGap=18,metaH=110,metaPad=24;
+ const metaTop=margin+234,metaGap=12,metaH=110,metaPad=24;
  const metaParts=meta.map(el=>({
   label:el.querySelector('span')?.textContent||'',
   value:el.querySelector('strong')?.textContent||''
@@ -1457,7 +1457,7 @@ async function buildLandscapeExportCanvas(){
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
- const summaryTop=metaTop+metaH+metaGap+26,available=H-margin-summaryTop-35;
+ const summaryTop=metaTop+metaH+metaGap+8,available=H-margin-summaryTop-35;
  const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,300):0;
  summaries.forEach((item,index)=>{
   const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
