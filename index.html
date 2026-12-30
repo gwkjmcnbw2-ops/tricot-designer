@@ -168,8 +168,8 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 
 /* 品番入力：④の直上 */
 .detail-code-input{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 11px;background:#f5f8fa;border:1px solid #dce4ea;border-radius:9px}
-.detail-code-input label{flex:none;margin:0;font-size:12px;font-weight:750;color:#52616d}
-.detail-code-input input{flex:1;min-width:0;height:36px!important;min-height:36px!important;padding:5px 9px!important;font-size:15px!important;font-weight:700;letter-spacing:.02em}
+.detail-code-input label{flex:none;margin:0;font-size:14px;font-weight:800;color:#52616d}
+.detail-code-input input{flex:1;min-width:0;height:36px!important;min-height:36px!important;padding:5px 9px!important;font-size:19px!important;font-weight:800;letter-spacing:.025em}
 @media print{.detail-code-input{display:none!important}}
 
 /* A4 landscape print: sections ①–⑤ only */
@@ -1277,9 +1277,9 @@ async function buildLandscapeExportCanvas(){
   rows.forEach((t,i)=>ctx.fillText(t,x,y+i*lineH));return rows.length*lineH;
  };
  ctx.fillStyle=ink;ctx.font=font(34,750);ctx.fillText('③ 糸道描画',margin,margin);
- const productCode=String(state.productCode??'').trim();
- ctx.fillStyle=muted;ctx.font=font(18,650);ctx.fillText('品番',rightX,margin);
- if(productCode){ctx.fillStyle=ink;ctx.font=font(42,850);ctx.fillText(productCode,rightX,margin+24, rightW);}
+ const productCode=String($('productCode')?.value??state.productCode??'').trim();
+ ctx.fillStyle=muted;ctx.font=font(24,750);ctx.fillText('品番',rightX,margin);
+ if(productCode){ctx.fillStyle=ink;ctx.font=font(72,900);ctx.fillText(productCode,rightX,margin+34,rightW);}
  ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin+86);
  const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
  // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
