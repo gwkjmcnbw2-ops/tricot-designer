@@ -166,12 +166,6 @@ main.layout-desktop #diagramWrap{height:auto;max-height:none;overflow:hidden}
 }
 
 
-/* 品番入力：④の直上 */
-.detail-code-input{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 11px;background:#f5f8fa;border:1px solid #dce4ea;border-radius:9px}
-.detail-code-input label{flex:none;margin:0;font-size:14px;font-weight:800;color:#52616d}
-.detail-code-input input{flex:1;min-width:0;height:36px!important;min-height:36px!important;padding:5px 9px!important;font-size:19px!important;font-weight:800;letter-spacing:.025em}
-@media print{.detail-code-input{display:none!important}}
-
 /* A4 landscape print: sections ①–⑤ only */
 header .layout-switch button.print-button{border:1px solid #b92f35!important;background:#d94349!important;color:#fff!important;border-radius:8px;padding:7px 13px;font-size:12px;min-height:34px;font-weight:750;white-space:nowrap;box-shadow:0 2px 5px rgba(145,24,30,.18)}
 @media print{
@@ -714,7 +708,6 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <p class="hint">針位置は右端が0、左方向へ1、2、3…と増加。コース1は最下段です。表示範囲はWPI・CPIと②のグラフ表示範囲から自動設定されます。</p>
 </section>
 <section class="card" id="panel-details">
-<div class="detail-code-input"><label for="productCode">品番</label><input id="productCode" type="text" value="" placeholder="品番を入力"></div>
 <h2>④ 設計詳細</h2>
 <div class="design-meta"><div class="design-meta-item"><span>ゲージ</span><strong id="designGauge">28G</strong></div><div class="design-meta-item"><span>度目 C</span><strong id="designStitchC">—</strong></div><div class="design-meta-item"><span>仕上げ密度</span><strong id="designDensity">38W/70C</strong></div><div class="design-meta-item design-meta-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div></div>
 <div class="guidebars" id="guidebars"></div>
@@ -796,7 +789,6 @@ const DEFAULT={gauge:28,stitchC:'',productCode:'',barCount:2,orgs:['','','',''],
 let state=structuredClone(DEFAULT);
 let diagramPanX=0,diagramPanY=0,diagramFullHeight=330;
 const $=id=>document.getElementById(id);
-$('productCode')?.addEventListener('input',e=>{state.productCode=e.target.value;});
 const physicalPropertyFields={propBurst:'burst',propTearWarp:'tearWarp',propTearWeft:'tearWeft',propPilling:'pilling',propSnag:'snag',propAir:'airPermeability'};
 function getPatternFields(s){
  if(s==='○FS')return {full:true,on:'',off:''};
@@ -1250,7 +1242,7 @@ async function refreshSaved(){const saved=await getSaved();$('savedList').innerH
 async function initSaved(){const old=getSavedFallback();try{const cur=await readDB();if(!Object.keys(cur).length&&Object.keys(old).length)await writeDB(old);}catch(e){}await refreshSaved();}
 $('savedList').addEventListener('change',updateOverwriteButton);
 $('saveBtn').addEventListener('click',async()=>{const name=$('saveName').value.trim();if(!name){$('status').textContent='保存名を入力してください。';return;}const saved=await getSaved();saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);activeSavedName=name;await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('保存完了');else $('status').textContent=`「${name}」を保存しました（予備保存）。JSONバックアップも保存してください。`;});
-$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],productCode:saved[name].productCode||'',barCount:Math.max(1,Math.min(4,Number(saved[name].barCount)||Math.max(1,(saved[name].orgs||[]).reduce((last,v,i)=>String(v||'').trim()?i+1:last,0)))),startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('productCode').value=state.productCode||'';$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('barCount').value=state.barCount;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
+$('loadBtn').addEventListener('click',async()=>{const name=$('savedList').value,saved=await getSaved();if(!name||!saved[name])return;state={...saved[name],productCode:saved[name].productCode||'',barCount:Math.max(1,Math.min(4,Number(saved[name].barCount)||Math.max(1,(saved[name].orgs||[]).reduce((last,v,i)=>String(v||'').trim()?i+1:last,0)))),startOffsets:saved[name].startOffsets||[0,0,0,0],fineness:saved[name].fineness||['75','75','75','75'],filaments:saved[name].filaments||['','','',''],yarnTypeLabels:saved[name].yarnTypeLabels||saved[name].yarnTypes||['FDY','FDY','FDY','FDY'],materials:saved[name].materials||['T','T','T','T'],physicalProperties:{...DEFAULT.physicalProperties,...(saved[name].physicalProperties||{})},runnerLengths:saved[name].runnerLengths||['','','',''],opacities:saved[name].opacities||[100,100,100,100],colors:saved[name].colors||[...COLORS],wDensity:saved[name].wDensity||38,cDensity:saved[name].cDensity||70,graphArea:saved[name].graphArea||'inch',showNeedleLoops:saved[name].showNeedleLoops!==false,needleLoopMode:saved[name].needleLoopMode||(saved[name].showNeedleLoops===false?'off':'normal'),gauge:saved[name].gauge||28,stitchC:saved[name].stitchC??''};activeSavedName=name;$('saveName').value=name;$('gauge').value=state.gauge;$('stitchC').value=state.stitchC;$('barCount').value=state.barCount;$('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;$('graphArea').value=state.graphArea||'inch';$('needleLoopMode').value=state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal');updateViewButtons();renderInputs();renderPhysicalProperties();$('finishGsm').value=state.finishGsm??'';draw();updateOverwriteButton();$('status').textContent=`「${name}」を呼び出しました。`;});
 $('overwriteBtn').addEventListener('click',async()=>{const name=activeSavedName;if(!name||$('savedList').value!==name)return;const saved=await getSaved();if(!saved[name]){activeSavedName=null;updateOverwriteButton();$('status').textContent='上書き対象のデータが見つかりません。';return;}saved[name]={...state,orgs:[...state.orgs],patterns:[...state.patterns],startOffsets:[...(state.startOffsets||[0,0,0,0])],runnerLengths:[...(state.runnerLengths||['','','',''])]};const ok=await storeSaved(saved);await refreshSaved();$('savedList').value=name;$('saveName').value=name;updateOverwriteButton();if(ok)showSaveToast('上書き保存完了');else $('status').textContent=`「${name}」を上書き保存しました（予備保存）。JSONバックアップも保存してください。`;});
 $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').value;if(!name)return;const saved=await getSaved();delete saved[name];await storeSaved(saved);if(activeSavedName===name)activeSavedName=null;await refreshSaved();updateOverwriteButton();});
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
@@ -1277,7 +1269,7 @@ async function buildLandscapeExportCanvas(){
   rows.forEach((t,i)=>ctx.fillText(t,x,y+i*lineH));return rows.length*lineH;
  };
  ctx.fillStyle=ink;ctx.font=font(34,750);ctx.fillText('③ 糸道描画',margin,margin);
- const productCode=String($('productCode')?.value??state.productCode??'').trim();
+ const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
  ctx.fillStyle=muted;ctx.font=font(24,750);ctx.fillText('品番',rightX,margin);
  if(productCode){ctx.fillStyle=ink;ctx.font=font(72,900);ctx.fillText(productCode,rightX,margin+34,rightW);}
  ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin+86);
@@ -2161,7 +2153,7 @@ window.addEventListener('resize',()=>{
    next.startOffsets[i]=0;
   });
   state=next;
-  $('productCode').value=state.productCode||'';
+  
   saveTemplateBoxes();
   $('gauge').value=String(state.gauge);$('stitchC').value=state.stitchC;$('barCount').value=state.barCount;
   $('wDensity').value=state.wDensity;$('cDensity').value=state.cDensity;
@@ -2208,7 +2200,7 @@ window.addEventListener('resize',()=>{
  scheduleNavUpdate();
 })();
 
-renderInputs();$('finishGsm').value=state.finishGsm??'';$('productCode').value=state.productCode||'';updateViewButtons();initSaved();draw();
+renderInputs();$('finishGsm').value=state.finishGsm??'';updateViewButtons();initSaved();draw();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}
 </script>
 </body></html>
