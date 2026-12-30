@@ -1271,8 +1271,13 @@ async function buildLandscapeExportCanvas(){
  ctx.fillStyle=ink;ctx.font=font(34,750);ctx.fillText('③ 糸道描画',margin,margin);
  ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin);
  const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
- // 印刷・画像保存では目盛り数字と軸ラベルを除き、糸道の描画領域だけを切り出す。
- sourceSvg.querySelectorAll('text').forEach(el=>el.remove());
+ // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
+ sourceSvg.querySelectorAll('text').forEach(el=>{
+  if(['針位置','コース'].includes(el.textContent.trim())){el.remove();return;}
+  el.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif');
+  el.setAttribute('font-size','8');
+  el.setAttribute('font-weight','500');
+ });
  sourceSvg.setAttribute('viewBox','46 28 300 300');
  const vb=sourceSvg.viewBox.baseVal;const svgW=Math.max(1800,Math.round(vb.width*8)),svgH=Math.max(1800,Math.round(vb.height*8));
  sourceSvg.setAttribute('width',svgW);sourceSvg.setAttribute('height',svgH);
