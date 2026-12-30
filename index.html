@@ -954,7 +954,7 @@ diagramWrap.addEventListener('pointermove',e=>{
  diagramPanX-=(e.clientX-diagramDrag.x)*diagramDrag.scaleX;
  diagramPanY-=(e.clientY-diagramDrag.y)*diagramDrag.scaleY;
  diagramDrag.x=e.clientX;diagramDrag.y=e.clientY;
- draw();
+ scheduleDiagramDraw();
  e.preventDefault();
 });
 const endDiagramPan=e=>{
