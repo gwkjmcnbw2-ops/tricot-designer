@@ -558,7 +558,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 const COLORS=['#249df0','#f05f68','#32b875','#a16be8'];
 const DEFAULT={gauge:28,stitchC:'',barCount:2,orgs:['','','',''],patterns:['','','',''],startOffsets:['','','',''],fineness:['','','',''],filaments:['','','',''],yarnTypeLabels:['','','',''],materials:['T','T','T','T'],runnerLengths:['','','',''],opacities:[100,100,100,100],colors:[...COLORS],view:'all',wDensity:38,cDensity:70,graphArea:'inch',showNeedleLoops:true,needleLoopMode:'normal',finishGsm:'',physicalProperties:{burst:'',tearWarp:'',tearWeft:'',pilling:'',snag:'',airPermeability:''}};
 let state=structuredClone(DEFAULT);
-let diagramPanX=0,diagramPanY=0;
+let diagramPanX=0,diagramPanY=0,diagramFullHeight=330;
 const $=id=>document.getElementById(id);
 const physicalPropertyFields={propBurst:'burst',propTearWarp:'tearWarp',propTearWeft:'tearWeft',propPilling:'pilling',propSnag:'snag',propAir:'airPermeability'};
 function getPatternFields(s){
@@ -691,9 +691,10 @@ function draw(){
  setInputError($('cDensity'),!Number.isFinite(cDensity)||cDensity<1||cDensity>300);
  const W=360,L=48,R=344,T=30,plotSize=R-L,xPitch=plotSize/Math.max(1,max),yPitch=plotSize/Math.max(1,courses-1),B=T+plotSize,H=Math.max(150,B+42),sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
  const viewW=W/zoom,viewH=H/zoom;
- const viewX=Math.max(0,Math.min(W-viewW,(W-viewW)/2+diagramPanX));
- const viewY=Math.max(0,Math.min(H-viewH,(H-viewH)/2+diagramPanY));
- $('diagram').setAttribute('viewBox',`${viewX} ${viewY} ${viewW} ${viewH}`);
+ const viewX=(W-viewW)/2+diagramPanX;
+ const viewY=(H-viewH)/2+diagramPanY;
+ diagramFullHeight=H;
+ $('diagram').setAttribute('viewBox',viewX+' '+viewY+' '+viewW+' '+viewH);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
  const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(.30,Math.min(3.0,.78*Math.sqrt(d/75))):.78;};
  const pathFor=(pts,type,width)=>{
@@ -892,23 +893,22 @@ function setView(v){
 }
 $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
 $('needleLoopMode').addEventListener('change',e=>{state.needleLoopMode=e.target.value;state.showNeedleLoops=e.target.value!=='off';draw();});
-$('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
-const diagramWrap=$('diagramWrap');
-let diagramDrawFrame=0;
-const scheduleDiagramDraw=()=>{
- if(diagramDrawFrame)return;
- diagramDrawFrame=requestAnimationFrame(()=>{
-  diagramDrawFrame=0;
-  draw();
- });
+const applyDiagramZoom=()=>{
+ const zoom=Math.max(100,Math.min(1200,Number($('zoomPercent').value)||100))/100;
+ const viewW=360/zoom,viewH=diagramFullHeight/zoom;
+ const viewX=(360-viewW)/2+diagramPanX,viewY=(diagramFullHeight-viewH)/2+diagramPanY;
+ $('diagram').setAttribute('viewBox',viewX+' '+viewY+' '+viewW+' '+viewH);
 };
+$('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;applyDiagramZoom()});
+$('zoomPercent').addEventListener('change',draw);
+const diagramWrap=$('diagramWrap');
 let diagramDrag=null;
 const diagramPointers=new Map();
 let diagramPinch=null;
 const diagramPointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const beginDiagramPan=(id,point)=>{
  if(Number($('zoomPercent').value)<=100)return;
- const rect=diagramWrap.getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
+ const rect=$('diagram').getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
  diagramDrag={id,x:point.x,y:point.y,scaleX:vb.width/rect.width,scaleY:vb.height/rect.height};
  diagramWrap.classList.add('is-panning');
 };
@@ -919,11 +919,12 @@ diagramWrap.addEventListener('pointerdown',e=>{
  try{diagramWrap.setPointerCapture(e.pointerId)}catch(_){}
  if(diagramPointers.size>=2){
   diagramDrag=null;
-  const pts=[...diagramPointers.values()].slice(0,2),rect=diagramWrap.getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
+  const pts=[...diagramPointers.values()].slice(0,2),rect=$('diagram').getBoundingClientRect(),vb=$('diagram').viewBox.baseVal;
   const centerX=(pts[0].x+pts[1].x)/2,centerY=(pts[0].y+pts[1].y)/2;
   const relX=Math.max(0,Math.min(1,(centerX-rect.left)/rect.width));
   const relY=Math.max(0,Math.min(1,(centerY-rect.top)/rect.height));
-  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,baseHeight:vb.height,
+  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,
+   baseWidth:vb.width,baseHeight:vb.height,
    anchorX:vb.x+relX*vb.width,anchorY:vb.y+relY*vb.height,relX,relY};
   diagramWrap.classList.remove('is-panning');
  }else{
@@ -935,26 +936,32 @@ diagramWrap.addEventListener('pointerdown',e=>{
 diagramWrap.addEventListener('pointermove',e=>{
  if(!diagramPointers.has(e.pointerId))return;
  diagramPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const svg=$('diagram');
  if(diagramPointers.size>=2){
   const pts=[...diagramPointers.values()].slice(0,2);
   if(!diagramPinch)return;
-  const nextZoom=Math.max(100,Math.min(1200,diagramPinch.zoom*diagramPointDistance(pts[0],pts[1])/diagramPinch.distance));
-  const zoomInput=$('zoomPercent'),previousZoom=Number(zoomInput.value)||100;
-  zoomInput.value=String(Math.round(nextZoom*10)/10);
-  $('zoomValue').textContent=zoomInput.value;
-  const actualZoom=Number(zoomInput.value)/100;
-  const vb=$('diagram').viewBox.baseVal,baseH=diagramPinch.baseHeight,newW=360/actualZoom,newH=baseH/actualZoom;
-  diagramPanX=diagramPinch.anchorX-diagramPinch.relX*newW-(360-newW)/2;
-  diagramPanY=diagramPinch.anchorY-diagramPinch.relY*newH-(baseH-newH)/2;
-  scheduleDiagramDraw();
+  const scale=diagramPointDistance(pts[0],pts[1])/diagramPinch.distance;
+  const zoom=Math.round(Math.max(100,Math.min(1200,diagramPinch.zoom*scale))*10)/10;
+  const effectiveScale=zoom/diagramPinch.zoom;
+  const viewW=diagramPinch.baseWidth/effectiveScale,viewH=diagramPinch.baseHeight/effectiveScale;
+  const viewX=diagramPinch.anchorX-diagramPinch.relX*viewW;
+  const viewY=diagramPinch.anchorY-diagramPinch.relY*viewH;
+  diagramPanX=viewX-(360-viewW)/2;
+  diagramPanY=viewY-(diagramFullHeight-viewH)/2;
+  $('zoomPercent').value=String(Math.round(zoom*10)/10);
+  $('zoomValue').textContent=$('zoomPercent').value;
+  svg.setAttribute('viewBox',viewX+' '+viewY+' '+viewW+' '+viewH);
   e.preventDefault();
   return;
  }
  if(!diagramDrag||diagramDrag.id!==e.pointerId)return;
- diagramPanX-=(e.clientX-diagramDrag.x)*diagramDrag.scaleX;
- diagramPanY-=(e.clientY-diagramDrag.y)*diagramDrag.scaleY;
+ const dx=e.clientX-diagramDrag.x,dy=e.clientY-diagramDrag.y;
+ const vb=svg.viewBox.baseVal;
+ const viewX=vb.x-dx*diagramDrag.scaleX,viewY=vb.y-dy*diagramDrag.scaleY;
+ diagramPanX=viewX-(360-vb.width)/2;
+ diagramPanY=viewY-(diagramFullHeight-vb.height)/2;
  diagramDrag.x=e.clientX;diagramDrag.y=e.clientY;
- scheduleDiagramDraw();
+ svg.setAttribute('viewBox',viewX+' '+viewY+' '+vb.width+' '+vb.height);
  e.preventDefault();
 });
 const endDiagramPan=e=>{
@@ -965,7 +972,10 @@ const endDiagramPan=e=>{
  if(diagramPointers.size===1){
   const [id,point]=[...diagramPointers.entries()][0];
   beginDiagramPan(id,point);
- }else if(diagramPointers.size===0)diagramWrap.classList.remove('is-panning');
+ }else if(diagramPointers.size===0){
+  diagramWrap.classList.remove('is-panning');
+  draw();
+ }
 };
 diagramWrap.addEventListener('pointerup',endDiagramPan);
 diagramWrap.addEventListener('pointercancel',endDiagramPan);
