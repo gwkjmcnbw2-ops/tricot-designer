@@ -581,7 +581,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 @page landscape{size:A4 landscape;margin:3mm}
 @media print{
  body.print-landscape{page:landscape!important}
- body.print-landscape,body.print-landscape html{
+ html.print-landscape,body.print-landscape{
   width:291mm!important;height:204mm!important;min-height:204mm!important;
   overflow:hidden!important
  }
@@ -2039,8 +2039,8 @@ window.addEventListener('resize',()=>{
  });
 })();
 
-$('printBtn').addEventListener('click',()=>{document.body.classList.add('print-landscape');window.print();});
-window.addEventListener('afterprint',()=>document.body.classList.remove('print-landscape'));
+$('printBtn').addEventListener('click',()=>{document.documentElement.classList.add('print-landscape');document.body.classList.add('print-landscape');window.print();});
+window.addEventListener('afterprint',()=>{document.documentElement.classList.remove('print-landscape');document.body.classList.remove('print-landscape');});
 
 // Mobile quick navigation scroll tracking: highlight the section crossing the upper-middle of the viewport.
 (()=>{
