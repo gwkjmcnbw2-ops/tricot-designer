@@ -1122,19 +1122,12 @@ function draw(){
      if(a>max||b>max)return null;
      return {x:a===b?sx(a):(sx(a)+sx(b))/2,y:y(c-1)};
     };
+    // 挿入組織（全てのコースで同一針位置を通る組織）は上で除外済み。
+    // ニードルループは折り返し点に限定せず、斜行が連続する区間も含め全コースに表示する。
     const turns=[];
-    for(let c=2;c<courses;c++){
-     const prev=pointAt(c-1),p=pointAt(c),next=pointAt(c+1);
-     if(!prev||!p||!next)continue;
-     const dx1=p.x-prev.x,dx2=next.x-p.x;
-     if(dx1*dx2>=0)continue;
-     turns.push(p);
-    }
-    const firstPair=org[0];
-    const repeatedSpan=firstPair[0]!==firstPair[1]&&org.every(([a,b])=>a===firstPair[0]&&b===firstPair[1]);
-    if(repeatedSpan){
-     turns.length=0;
-     for(let c=1;c<=courses;c++){const p=pointAt(c);if(p)turns.push(p);}
+    for(let c=1;c<=courses;c++){
+     const p=pointAt(c);
+     if(p)turns.push(p);
     }
     if((state.needleLoopMode||'normal')!=='only'&&turns.length>1){
      const linkPath=turns.map((p,j)=>(j?'L':'M')+p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
