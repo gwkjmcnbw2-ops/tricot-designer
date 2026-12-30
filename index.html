@@ -465,7 +465,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div class="grid">
 <div><label for="wDensity">ウェル密度 W（WPI）</label><input id="wDensity" class="required-input" type="number" min="1" max="300" step="0.1" value="38"></div>
 <div><label for="cDensity">コース密度 C（CPI）</label><input id="cDensity" class="required-input" type="number" min="1" max="300" step="0.1" value="70"></div>
-<div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="10" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
+<div><label for="zoomPercent">表示倍率（<span id="zoomValue">100</span>%）</label><input id="zoomPercent" type="range" min="100" max="1200" step="1" value="100" style="width:100%;accent-color:var(--navy);padding:8px 0"></div>
 <div><label for="graphArea">グラフ表示範囲</label><select id="graphArea"><option value="inch">1インチ²</option><option value="10cm2">10cm²</option></select></div>
 </div>
 <p class="hint">表示倍率100%を基準に、100〜1200%で拡大できます。スマホでは③の図を2本指でピンチして倍率を変更できます。W・Cは1インチあたりの本数です。10cm²は約31.6mm角の範囲を表示します。</p>
@@ -755,12 +755,12 @@ function draw(){
   const focusOpacity=selected.length===active.length||selected.includes(i)?1:.16;
   let out='<g opacity="'+(opacity*focusOpacity)+'">';
   // 元の折り返し形状を維持しつつ、区間グラデーションの間を薄い色でつなぐ。
-  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,.38)+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  out+='<path d="'+bundlePath+'" fill="none" stroke="'+shadeHex(color,.20)+'" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   // 折り返しから次の折り返しまでを1区間として、両端を濃く、中央を薄くする。
   for(let j=0;j<xy.length-1;j++){
    const a=xy[j],b=xy[j+1],gradientId='threadGradient'+(threadGradientSerial++);
    const d='M'+a.map(v=>v.toFixed(2)).join(',')+' L'+b.map(v=>v.toFixed(2)).join(',');
-   out+='<defs><linearGradient id="'+gradientId+'" gradientUnits="userSpaceOnUse" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"><stop offset="0" stop-color="'+shadeHex(color,-.24)+'"/><stop offset=".5" stop-color="'+shadeHex(color,.38)+'"/><stop offset="1" stop-color="'+shadeHex(color,-.24)+'"/></linearGradient></defs>';
+   out+='<defs><linearGradient id="'+gradientId+'" gradientUnits="userSpaceOnUse" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"><stop offset="0" stop-color="'+shadeHex(color,-.12)+'"/><stop offset=".5" stop-color="'+shadeHex(color,.20)+'"/><stop offset="1" stop-color="'+shadeHex(color,-.12)+'"/></linearGradient></defs>';
    out+='<path d="'+d+'" fill="none" stroke="url(#'+gradientId+')" stroke-width="'+visualW+'" stroke-linecap="round" stroke-linejoin="round"/>';
   }
   out+='</g>';
@@ -894,6 +894,14 @@ $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-vi
 $('needleLoopMode').addEventListener('change',e=>{state.needleLoopMode=e.target.value;state.showNeedleLoops=e.target.value!=='off';draw();});
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;draw()});
 const diagramWrap=$('diagramWrap');
+let diagramDrawFrame=0;
+const scheduleDiagramDraw=()=>{
+ if(diagramDrawFrame)return;
+ diagramDrawFrame=requestAnimationFrame(()=>{
+  diagramDrawFrame=0;
+  draw();
+ });
+};
 let diagramDrag=null;
 const diagramPointers=new Map();
 let diagramPinch=null;
@@ -915,7 +923,7 @@ diagramWrap.addEventListener('pointerdown',e=>{
   const centerX=(pts[0].x+pts[1].x)/2,centerY=(pts[0].y+pts[1].y)/2;
   const relX=Math.max(0,Math.min(1,(centerX-rect.left)/rect.width));
   const relY=Math.max(0,Math.min(1,(centerY-rect.top)/rect.height));
-  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,
+  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,baseHeight:vb.height,
    anchorX:vb.x+relX*vb.width,anchorY:vb.y+relY*vb.height,relX,relY};
   diagramWrap.classList.remove('is-panning');
  }else{
@@ -932,13 +940,13 @@ diagramWrap.addEventListener('pointermove',e=>{
   if(!diagramPinch)return;
   const nextZoom=Math.max(100,Math.min(1200,diagramPinch.zoom*diagramPointDistance(pts[0],pts[1])/diagramPinch.distance));
   const zoomInput=$('zoomPercent'),previousZoom=Number(zoomInput.value)||100;
-  zoomInput.value=String(Math.round(nextZoom/10)*10);
+  zoomInput.value=String(Math.round(nextZoom*10)/10);
   $('zoomValue').textContent=zoomInput.value;
   const actualZoom=Number(zoomInput.value)/100;
-  const vb=$('diagram').viewBox.baseVal,baseH=vb.height*(previousZoom/100),newW=360/actualZoom,newH=baseH/actualZoom;
+  const vb=$('diagram').viewBox.baseVal,baseH=diagramPinch.baseHeight,newW=360/actualZoom,newH=baseH/actualZoom;
   diagramPanX=diagramPinch.anchorX-diagramPinch.relX*newW-(360-newW)/2;
   diagramPanY=diagramPinch.anchorY-diagramPinch.relY*newH-(baseH-newH)/2;
-  draw();
+  scheduleDiagramDraw();
   e.preventDefault();
   return;
  }
@@ -946,7 +954,7 @@ diagramWrap.addEventListener('pointermove',e=>{
  diagramPanX-=(e.clientX-diagramDrag.x)*diagramDrag.scaleX;
  diagramPanY-=(e.clientY-diagramDrag.y)*diagramDrag.scaleY;
  diagramDrag.x=e.clientX;diagramDrag.y=e.clientY;
- draw();
+ scheduleDiagramDraw();
  e.preventDefault();
 });
 const endDiagramPan=e=>{
