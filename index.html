@@ -520,52 +520,60 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 /* Final print fit: reserve a fixed A4 portrait page and allocate space to diagram and details */
 @media print{
  @page{size:A4 portrait;margin:7mm}
- html,body{width:196mm!important;height:283mm!important;min-height:283mm!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ html,body{width:196mm!important;height:283mm!important;min-height:283mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important;color:#17232d!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body{box-sizing:border-box!important}
+ header,.mobile-quick-nav{display:none!important}
  main#main,main#main.layout-desktop,main#main.desktop-workspace{
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:174mm minmax(0,1fr)!important;
-  gap:0!important;width:196mm!important;height:283mm!important;min-height:283mm!important;
-  max-height:283mm!important;overflow:hidden!important;box-sizing:border-box!important;
-  position:static!important;margin:0!important;padding:0!important;
+  grid-template-rows:188mm 95mm!important;row-gap:0!important;column-gap:0!important;
+  width:196mm!important;height:283mm!important;min-height:283mm!important;max-height:283mm!important;
+  overflow:hidden!important;box-sizing:border-box!important;position:static!important;
+  margin:0!important;padding:0!important;align-items:stretch!important;
  }
  main#main>.desktop-right{display:contents!important}
  main#main .card:not(#panel-diagram):not(#panel-details){display:none!important}
  main#main #panel-diagram,main#main #panel-details{
   display:flex!important;flex-direction:column!important;position:static!important;
-  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  grid-column:1!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
   max-width:none!important;max-height:none!important;overflow:hidden!important;
-  margin:0!important;padding:1mm 0!important;box-sizing:border-box!important;
+  margin:0!important;padding:1.5mm 0!important;box-sizing:border-box!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;
   break-inside:avoid!important;
  }
  main#main #panel-diagram{grid-row:1!important}
- main#main #panel-details{grid-row:2!important;border-top:.3mm solid #bfcbd3!important}
- #panel-diagram h2,#panel-details h2{flex:none!important;font-size:8pt!important;line-height:1.1!important;margin:0 0 1mm!important;padding:0 0 .7mm!important}
+ main#main #panel-details{grid-row:2!important;border-top:.35mm solid #bfcbd3!important;padding-top:2mm!important}
+ #panel-diagram h2,#panel-details h2{flex:none!important;font-size:9pt!important;line-height:1.15!important;margin:0 0 1.5mm!important;padding:0 0 1mm!important}
  #panel-diagram #diagramWrap{
   flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
   width:100%!important;overflow:hidden!important;border:1px solid #dce4e9!important;border-radius:1mm!important;
  }
  #panel-diagram #diagram{display:block!important;width:100%!important;height:100%!important;max-height:none!important}
- #panel-diagram .legend{flex:none!important;margin:.7mm 0 0!important;gap:3mm!important}
- #panel-diagram .legend span{font-size:6pt!important;line-height:1.1!important}
+ #panel-diagram .legend{flex:none!important;margin:1mm 0 0!important;gap:4mm!important}
+ #panel-diagram .legend span{font-size:7pt!important;line-height:1.15!important}
  #panel-diagram>.hint{display:none!important}
- #panel-details .design-meta{flex:none!important;margin:0 0 1mm!important;gap:1.5mm!important}
- #panel-details .design-meta-item{min-height:7mm!important;padding:.5mm!important}
- #panel-details .design-meta-item span{font-size:5.5pt!important}
- #panel-details .design-meta-item strong{font-size:7pt!important}
- #panel-details .design-meta-total strong{font-size:6.5pt!important}
- #panel-details .guidebars{flex:none!important;gap:1mm!important}
- #panel-details .guidebar{height:5mm!important;min-height:5mm!important;padding:0 1.5mm!important;font-size:6pt!important}
- #panel-details .guidebar small{font-size:5pt!important}
- #panel-details .guidebar-hint{display:none!important}
- #panel-details .summary-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important;gap:1mm 2mm!important;margin:1mm 0 0!important;min-height:0!important}
- #panel-details .summary-item{min-width:0!important;padding:1mm!important;margin:0!important;border-radius:1mm!important;break-inside:avoid!important}
- #panel-details .summary-head{font-size:6pt!important;line-height:1.1!important;margin:0 0 .5mm!important}
- #panel-details .summary-grid{gap:.4mm 1mm!important}
- #panel-details .summary-cell small{font-size:5pt!important;line-height:1.1!important}
- #panel-details .summary-cell strong{font-size:6pt!important;line-height:1.1!important}
- #panel-details .hint{font-size:5pt!important;line-height:1.1!important;margin:.5mm 0!important}
+ #panel-details .design-meta{flex:none!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:2mm!important;flex-wrap:nowrap!important;margin:0 0 1.5mm!important}
+ #panel-details .design-meta-item{min-height:8mm!important;padding:1mm 2mm!important;flex:1 1 0!important}
+ #panel-details .design-meta-item span{font-size:6pt!important}
+ #panel-details .design-meta-item strong{font-size:8pt!important}
+ #panel-details .design-meta-total strong{font-size:7.5pt!important}
+ #panel-details .guidebars,#panel-details .guidebar-hint{display:none!important}
+ #panel-details #inputSummary{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(0,1fr)!important;align-content:stretch!important;
+  gap:1.5mm 2.5mm!important;margin:0!important;min-height:0!important;flex:1 1 auto!important;
+ }
+ #panel-details .summary-item{
+  display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;
+  padding:1.5mm 2mm!important;margin:0!important;border:1px solid #dce4e9!important;
+  border-radius:1.2mm!important;background:#fff!important;break-inside:avoid!important;
+ }
+ #panel-details .summary-head{font-size:7pt!important;line-height:1.15!important;margin:0 0 1mm!important}
+ #panel-details .summary-primary{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1mm!important;margin:0 0 1mm!important}
+ #panel-details .summary-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:1mm 2mm!important}
+ #panel-details .summary-cell{min-width:0!important}
+ #panel-details .summary-cell small{font-size:5.8pt!important;line-height:1.15!important;margin-bottom:.3mm!important}
+ #panel-details .summary-cell strong{font-size:7pt!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+ #panel-details .hint{font-size:6pt!important;line-height:1.15!important;margin:.5mm 0!important}
 }
 
 </style>
