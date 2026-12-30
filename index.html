@@ -1286,7 +1286,7 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(lx+9,ly+12,8,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
- const meta=Array.from($('panel-details .design-meta-item'));
+ const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
  const metaTop=margin+58,metaGap=14,metaW=(rightW-metaGap)/2,metaH=105;
  meta.forEach((el,i)=>{
   const x=rightX+(i%2)*(metaW+metaGap),y=metaTop+Math.floor(i/2)*(metaH+metaGap);
