@@ -718,6 +718,36 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
  #panel-details .summary-cell small{font-size:10px!important}
  #panel-details .summary-cell strong{font-size:14px!important}
 }
+
+
+/* Design details: increase overall reading size and create clear separation from product code */
+@media screen{
+ #panel-details>h2{margin-top:15px!important;margin-bottom:17px!important;font-size:19px!important;line-height:1.35!important}
+ #panel-details .design-meta{gap:7px!important;margin-bottom:15px!important}
+ #panel-details .design-meta-item{min-height:62px!important;padding:8px 4px!important;gap:5px!important}
+ #panel-details .design-meta-item span{font-size:13px!important;line-height:1.25!important}
+ #panel-details .design-meta-item strong{font-size:17px!important;line-height:1.3!important}
+ #panel-details .design-meta-total strong{font-size:15px!important}
+ #panel-details .summary-list{gap:11px!important}
+ #panel-details .summary-item{padding:12px 14px 10px!important}
+ #panel-details .summary-head{font-size:17px!important;margin-bottom:8px!important}
+ #panel-details .summary-primary .summary-cell small{font-size:13px!important}
+ #panel-details .summary-primary .summary-cell strong{font-size:21px!important;line-height:1.35!important}
+ #panel-details .summary-grid{gap:8px 14px!important}
+ #panel-details .summary-grid-secondary{margin-top:8px!important;padding-top:8px!important}
+ #panel-details .summary-cell small{font-size:12px!important;line-height:1.25!important}
+ #panel-details .summary-cell strong{font-size:18px!important;line-height:1.35!important}
+}
+@media(max-width:430px){
+ #panel-details>h2{margin-top:13px!important;font-size:17px!important}
+ #panel-details .design-meta-item span{font-size:10px!important}
+ #panel-details .design-meta-item strong{font-size:14px!important}
+ #panel-details .design-meta-total strong{font-size:12px!important}
+ #panel-details .summary-head{font-size:15px!important}
+ #panel-details .summary-primary .summary-cell strong{font-size:19px!important}
+ #panel-details .summary-cell small{font-size:10.5px!important}
+ #panel-details .summary-cell strong{font-size:15px!important}
+}
 </style>
 
 </head>
@@ -1349,7 +1379,7 @@ async function buildLandscapeExportCanvas(){
  };
  const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
  if(productCode){ctx.fillStyle=ink;ctx.font=font(108,900);ctx.fillText(productCode,rightX,margin-2,rightW);}
- ctx.fillStyle=muted;ctx.font=font(44,700);ctx.fillText('設計詳細',rightX,margin+118);
+ ctx.fillStyle=muted;ctx.font=font(44,700);ctx.fillText('設計詳細',rightX,margin+158);
  const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
  // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
  sourceSvg.querySelectorAll('text').forEach(el=>{
@@ -1376,7 +1406,7 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+176,metaGap=18,metaH=82,metaPad=28;
+ const metaTop=margin+222,metaGap=18,metaH=92,metaPad=24;
  const metaParts=meta.map(el=>({
   label:el.querySelector('span')?.textContent||'',
   value:el.querySelector('strong')?.textContent||''
@@ -1388,10 +1418,10 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=pale;ctx.fillRect(x,y,metaW,metaH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(x,y,metaW,metaH);
   const innerW=metaW-metaPad*2;
   ctx.textAlign='center';ctx.textBaseline='top';
-  ctx.font=font(19,600);ctx.fillStyle=muted;
-  ctx.fillText(item.label,x+metaW/2,y+13,innerW);
-  ctx.font=font(30,800);ctx.fillStyle=ink;
-  ctx.fillText(item.value,x+metaW/2,y+42,innerW);
+  ctx.font=font(23,650);ctx.fillStyle=muted;
+  ctx.fillText(item.label,x+metaW/2,y+12,innerW);
+  ctx.font=font(36,800);ctx.fillStyle=ink;
+  ctx.fillText(item.value,x+metaW/2,y+48,innerW);
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
@@ -1403,20 +1433,20 @@ async function buildLandscapeExportCanvas(){
   const swatch=item.querySelector('.summary-swatch');const color=swatch?getComputedStyle(swatch).backgroundColor:'#1685d5';
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(rightX+24,y+29,10,0,Math.PI*2);ctx.fill();
   const head=item.querySelector('.summary-head')?.textContent.trim()||('GB'+(index+1));
-  ctx.fillStyle=ink;ctx.font=font(26,750);ctx.fillText(head,rightX+48,y+13);
+  ctx.fillStyle=ink;ctx.font=font(29,750);ctx.fillText(head,rightX+48,y+13);
   let yy=y+55;const primary=item.querySelector('.summary-primary .summary-cell');
   if(primary){
    const label=primary.querySelector('small')?.textContent||'',value=primary.querySelector('strong')?.textContent||'';
-   ctx.fillStyle=muted;ctx.font=font(20,600);ctx.fillText(label,rightX+18,yy);
-   const h=drawWrapped(value,rightX+18,yy+25,rightW-36,25,ink,700,32,2);yy+=28+h+5;
+   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,rightX+18,yy);
+   const h=drawWrapped(value,rightX+18,yy+25,rightW-36,28,ink,700,35,2);yy+=28+h+5;
   }
   const cells=Array.from(item.querySelectorAll('.summary-grid .summary-cell'));
   const colGap=18,colW=(rightW-36-colGap*2)/3;
   cells.forEach((cell,i)=>{
    const col=i%3,row=Math.floor(i/3),x=rightX+18+col*(colW+colGap),cy=yy+row*72;
    const label=cell.querySelector('small')?.textContent||'',value=cell.querySelector('strong')?.textContent||'';
-   ctx.fillStyle=muted;ctx.font=font(20,600);ctx.fillText(label,x,cy);
-   drawWrapped(value,x,cy+25,colW-8,25,ink,700,31,2);
+   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,x,cy);
+   drawWrapped(value,x,cy+28,colW-8,28,ink,700,35,2);
   });
  });
  return canvas;
