@@ -485,6 +485,33 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
  #panel-details .hint{font-size:7pt!important}
 }
 
+
+/* Print visibility hardening: only the two requested cards are printable */
+@media print{
+ main,main.layout-desktop,main.desktop-workspace{
+  display:block!important;position:static!important;
+  width:100%!important;max-width:none!important;min-height:0!important;
+  margin:0!important;padding:0!important;
+ }
+ main>.desktop-right,main>.desktop-right.layout-panel{
+  display:contents!important;position:static!important;
+  width:auto!important;height:auto!important;min-height:0!important;
+  overflow:visible!important;
+ }
+ main .card:not(#panel-diagram):not(#panel-details){
+  display:none!important;
+ }
+ main #panel-diagram,main #panel-details{
+  display:block!important;visibility:visible!important;
+  position:static!important;float:none!important;
+  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;overflow:visible!important;
+  margin:0!important;resize:none!important;
+ }
+ main #panel-diagram{padding:0 0 4mm!important}
+ main #panel-details{padding:3mm 0 0!important}
+}
+
 </style>
 
 </head>
