@@ -1202,15 +1202,19 @@ function setView(v){
 }
 $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
 $('needleLoopMode').addEventListener('change',e=>{state.needleLoopMode=e.target.value;state.showNeedleLoops=e.target.value!=='off';draw();});
+let diagramZoomFrame=0;
 const applyDiagramZoom=()=>{
- const zoom=Math.max(100,Math.min(1200,Number($('zoomPercent').value)||100))/100;
- if(zoom<=1){diagramPanX=0;diagramPanY=0;}
- const viewW=360/zoom,viewH=diagramFullHeight/zoom;
- const viewX=(360-viewW)/2+diagramPanX,viewY=(diagramFullHeight-viewH)/2+diagramPanY;
- $('diagram').setAttribute('viewBox',viewX+' '+viewY+' '+viewW+' '+viewH);
+ if(diagramZoomFrame)return;
+ diagramZoomFrame=requestAnimationFrame(()=>{
+  diagramZoomFrame=0;
+  const zoom=Math.max(100,Math.min(1200,Number($('zoomPercent').value)||100))/100;
+  if(zoom<=1){diagramPanX=0;diagramPanY=0;}
+  const viewW=360/zoom,viewH=diagramFullHeight/zoom;
+  const viewX=(360-viewW)/2+diagramPanX,viewY=(diagramFullHeight-viewH)/2+diagramPanY;
+  $('diagram').setAttribute('viewBox',viewX+' '+viewY+' '+viewW+' '+viewH);
+ });
 };
 $('zoomPercent').addEventListener('input',e=>{$('zoomValue').textContent=e.target.value;applyDiagramZoom()});
-$('zoomPercent').addEventListener('change',draw);
 const diagramWrap=$('diagramWrap');
 let diagramDrag=null;
 const diagramPointers=new Map();
