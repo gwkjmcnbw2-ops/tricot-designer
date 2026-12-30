@@ -1123,28 +1123,29 @@ function draw(){
    const opacity=Math.max(0,Math.min(100,Number(state.opacities?.[i]??100)))/100;
    const focusOpacity=selected.length===active.length||selected.includes(i)?1:.16;
    for(const off of pat.offsets){
-    const pointAt=c=>{
-     const pair=org[(c-1)%org.length],a=pair[0]+off,b=pair[1]+off;
-     if(a>max||b>max)return null;
-     return {x:a===b?sx(a):(sx(a)+sx(b))/2,y:y(c-1)};
-    };
-    // 挿入組織（全てのコースで同一針位置を通る組織）は上で除外済み。
-    // ニードルループは折り返し点に限定せず、斜行が連続する区間も含め全コースに表示する。
-    const turns=[];
+    // 同一針位置（例：5-5）は挿入区間。糸道は残すがニードルループ対象から除外する。
+    // 1-0など異なる針位置を結ぶコースだけにループを配置する。
+    const loopSegments=[];
+    let loopSegment=[];
     for(let c=1;c<=courses;c++){
-     const p=pointAt(c);
-     if(p)turns.push(p);
-    }
-    if((state.needleLoopMode||'normal')!=='only'&&turns.length>1){
-     const linkPath=turns.map((p,j)=>(j?'L':'M')+p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
-     svg+=`<path d="${linkPath}" fill="none" stroke="#92999f" stroke-width=".68" stroke-linecap="round" stroke-opacity="${(.48*opacity*focusOpacity).toFixed(3)}"/>`;
-    }
-    for(const p of turns){
+     const pair=org[(c-1)%org.length],a=pair[0]+off,b=pair[1]+off;
+     if(a>max||b>max){if(loopSegment.length)loopSegments.push(loopSegment);loopSegment=[];continue;}
+     if(a===b){if(loopSegment.length)loopSegments.push(loopSegment);loopSegment=[];continue;}
+     const p={x:(sx(a)+sx(b))/2,y:y(c-1)};
+     loopSegment.push(p);
      const key=p.x.toFixed(2)+','+p.y.toFixed(2);
      if(!loopGroups.has(key))loopGroups.set(key,{...p,count:0,opacity:0});
      const group=loopGroups.get(key);
      group.count++;
      group.opacity=Math.max(group.opacity,opacity*focusOpacity);
+    }
+    if(loopSegment.length)loopSegments.push(loopSegment);
+    if((state.needleLoopMode||'normal')!=='only'){
+     for(const segment of loopSegments){
+      if(segment.length<2)continue;
+      const linkPath=segment.map((p,j)=>(j?'L':'M')+p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
+      svg+=`<path d="${linkPath}" fill="none" stroke="#92999f" stroke-width=".68" stroke-linecap="round" stroke-opacity="${(.48*opacity*focusOpacity).toFixed(3)}"/>`;
+     }
     }
    }
   }
