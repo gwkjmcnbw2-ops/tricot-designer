@@ -903,7 +903,8 @@ function getPatternFields(s){
 let inputDrawTimer=0;
 function scheduleInputDraw(){
  clearTimeout(inputDrawTimer);
- inputDrawTimer=setTimeout(()=>{inputDrawTimer=0;draw();},90);
+ // 入力中の連続したキー操作ごとに全体描画が走らないよう、入力停止後にまとめて更新する。
+ inputDrawTimer=setTimeout(()=>{inputDrawTimer=0;draw();},300);
 }
 function updatePattern(i){
  const on=$('barInputs').querySelector('[data-p-on="'+i+'"]').value;
@@ -1370,7 +1371,8 @@ function updateOverwriteButton(){
 let savedIndicatorTimer=0;
 function scheduleSavedStateCheck(){
  clearTimeout(savedIndicatorTimer);
- savedIndicatorTimer=setTimeout(()=>{savedIndicatorTimer=0;updateSavedStateIndicator();},120);
+ // 入力中の保存状態比較も連続実行せず、入力が落ち着いてから一度だけ行う。
+ savedIndicatorTimer=setTimeout(()=>{savedIndicatorTimer=0;updateSavedStateIndicator();},350);
 }
 document.addEventListener('input',scheduleSavedStateCheck);
 document.addEventListener('change',scheduleSavedStateCheck);
