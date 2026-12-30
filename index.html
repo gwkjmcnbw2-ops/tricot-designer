@@ -998,6 +998,7 @@ function draw(){
  setInputError($('wDensity'),!Number.isFinite(wDensity)||wDensity<1||wDensity>300);
  setInputError($('cDensity'),!Number.isFinite(cDensity)||cDensity<1||cDensity>300);
  const W=360,L=30,R=330,T=30,plotSize=R-L,xPitch=plotSize/Math.max(1,max),yPitch=plotSize/Math.max(1,courses-1),B=T+plotSize,H=360,sx=n=>max>0?R-(n/max)*(R-L):(L+R)/2,y=row=>B-row*yPitch;
+ if(zoom<=1){diagramPanX=0;diagramPanY=0;}
  const viewW=W/zoom,viewH=H/zoom;
  const viewX=(W-viewW)/2+diagramPanX;
  const viewY=(H-viewH)/2+diagramPanY;
@@ -1203,6 +1204,7 @@ $('viewChoices').addEventListener('click',e=>{const b=e.target.closest('[data-vi
 $('needleLoopMode').addEventListener('change',e=>{state.needleLoopMode=e.target.value;state.showNeedleLoops=e.target.value!=='off';draw();});
 const applyDiagramZoom=()=>{
  const zoom=Math.max(100,Math.min(1200,Number($('zoomPercent').value)||100))/100;
+ if(zoom<=1){diagramPanX=0;diagramPanY=0;}
  const viewW=360/zoom,viewH=diagramFullHeight/zoom;
  const viewX=(360-viewW)/2+diagramPanX,viewY=(diagramFullHeight-viewH)/2+diagramPanY;
  $('diagram').setAttribute('viewBox',viewX+' '+viewY+' '+viewW+' '+viewH);
