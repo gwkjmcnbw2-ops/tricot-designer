@@ -1278,7 +1278,7 @@ async function buildLandscapeExportCanvas(){
   el.setAttribute('font-size','8');
   el.setAttribute('font-weight','500');
  });
- sourceSvg.setAttribute('viewBox','46 28 300 300');
+ sourceSvg.setAttribute('viewBox','22 5 326 326');
  const vb=sourceSvg.viewBox.baseVal;const svgW=Math.max(1800,Math.round(vb.width*8)),svgH=Math.max(1800,Math.round(vb.height*8));
  sourceSvg.setAttribute('width',svgW);sourceSvg.setAttribute('height',svgH);
  const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
