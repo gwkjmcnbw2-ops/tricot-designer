@@ -1272,7 +1272,7 @@ async function buildLandscapeExportCanvas(){
  const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
  ctx.fillStyle=muted;ctx.font=font(24,750);ctx.fillText('品番',rightX,margin);
  if(productCode){ctx.fillStyle=ink;ctx.font=font(72,900);ctx.fillText(productCode,rightX,margin+34,rightW);}
- ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin+86);
+ ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin+156);
  const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
  // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
  sourceSvg.querySelectorAll('text').forEach(el=>{
@@ -1298,7 +1298,7 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+144,metaGap=14,metaW=(rightW-metaGap)/2,metaH=105;
+ const metaTop=margin+214,metaGap=14,metaW=(rightW-metaGap)/2,metaH=105;
  meta.forEach((el,i)=>{
   const x=rightX+(i%2)*(metaW+metaGap),y=metaTop+Math.floor(i/2)*(metaH+metaGap);
   ctx.fillStyle=pale;ctx.fillRect(x,y,metaW,metaH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(x,y,metaW,metaH);
