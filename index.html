@@ -1298,12 +1298,10 @@ async function buildLandscapeExportCanvas(){
   const rows=wrap(text,maxWidth,size,weight).slice(0,maxLines);ctx.font=font(size,weight);ctx.fillStyle=color;
   rows.forEach((t,i)=>ctx.fillText(t,x,y+i*lineH));return rows.length*lineH;
  };
- const titleNavy='#142b4f';ctx.fillStyle=titleNavy;ctx.font=font(82,800);ctx.fillText('DIGITAL SOLUTION',margin,42);
- ctx.fillStyle=ink;ctx.font=font(34,750);ctx.fillText('③ 糸道描画',margin,margin+112);
  const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
- ctx.fillStyle=muted;ctx.font=font(24,750);ctx.fillText('品番',rightX,margin);
- if(productCode){ctx.fillStyle=ink;ctx.font=font(72,900);ctx.fillText(productCode,rightX,margin+34,rightW);}
- ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin+156);
+ ctx.fillStyle=muted;ctx.font=font(26,750);ctx.fillText('品番',rightX,margin+4);
+ if(productCode){ctx.fillStyle=ink;ctx.font=font(64,900);ctx.fillText(productCode,rightX+132,margin,rightW-132);}
+ ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin+96);
  const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
  // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
  sourceSvg.querySelectorAll('text').forEach(el=>{
@@ -1318,7 +1316,7 @@ async function buildLandscapeExportCanvas(){
  const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
  try{
   const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
-  const boxY=margin+166,boxH=H-margin*2-222,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
+  const boxY=margin+40,boxH=H-margin*2-96,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
   const dw=img.width*scale,dh=img.height*scale;
   ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
   ctx.drawImage(img,margin+(leftW-dw)/2,boxY+(boxH-dh)/2,dw,dh);
@@ -1329,7 +1327,7 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+214,metaGap=14,metaW=(rightW-metaGap)/2,metaH=105;
+ const metaTop=margin+154,metaGap=14,metaW=(rightW-metaGap)/2,metaH=105;
  meta.forEach((el,i)=>{
   const x=rightX+(i%2)*(metaW+metaGap),y=metaTop+Math.floor(i/2)*(metaH+metaGap);
   ctx.fillStyle=pale;ctx.fillRect(x,y,metaW,metaH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(x,y,metaW,metaH);
