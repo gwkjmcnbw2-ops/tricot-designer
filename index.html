@@ -899,7 +899,7 @@ const scheduleDiagramDraw=()=>{
  if(diagramDrawFrame)return;
  diagramDrawFrame=requestAnimationFrame(()=>{
   diagramDrawFrame=0;
-  scheduleDiagramDraw();
+  draw();
  });
 };
 let diagramDrag=null;
