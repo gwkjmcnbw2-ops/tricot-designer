@@ -1330,7 +1330,7 @@ $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();c
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||typeof imported!=='object'||Array.isArray(imported))throw new Error('invalid');const current=await getSaved();await storeSaved({...current,...imported});await refreshSaved();$('status').textContent='バックアップを復元しました。';}catch(err){$('status').textContent='バックアップファイルを読み込めません。JSON形式を確認してください。';}e.target.value='';});
 async function buildLandscapeExportCanvas(){
- const W=3508,H=2480,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const W=5262,H=3720,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
  // アプリ画面に合わせた淡いブルーの背景と、上下の波状アクセント。
  const bg=ctx.createLinearGradient(0,0,W,H);
@@ -1391,7 +1391,7 @@ async function buildLandscapeExportCanvas(){
   el.setAttribute('font-weight','500');
  });
  sourceSvg.setAttribute('viewBox','18 18 324 324');
- const vb=sourceSvg.viewBox.baseVal;const svgW=Math.max(1800,Math.round(vb.width*8)),svgH=Math.max(1800,Math.round(vb.height*8));
+ const vb=sourceSvg.viewBox.baseVal;const svgW=Math.max(1800,Math.round(vb.width*12)),svgH=Math.max(1800,Math.round(vb.height*12));
  sourceSvg.setAttribute('width',svgW);sourceSvg.setAttribute('height',svgH);
  const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
  try{
