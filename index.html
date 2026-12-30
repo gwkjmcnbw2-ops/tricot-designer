@@ -1327,38 +1327,24 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+176,metaGap=12,metaH=76;
- const metaParts=meta.map(el=>{
-  const label=el.querySelector('span')?.textContent||'',value=el.querySelector('strong')?.textContent||'';
-  ctx.font=font(18,600);const labelW=ctx.measureText(label).width;
-  ctx.font=font(29,800);const valueW=ctx.measureText(value).width;
-  return {label,value,natural:Math.max(118,labelW+valueW+30+36)};
- });
+ const metaTop=margin+176,metaGap=18,metaH=82,metaPad=28;
+ const metaParts=meta.map(el=>({
+  label:el.querySelector('span')?.textContent||'',
+  value:el.querySelector('strong')?.textContent||''
+ }));
  const usableMetaW=rightW-metaGap*Math.max(0,metaParts.length-1);
- const naturalTotal=metaParts.reduce((sum,item)=>sum+item.natural,0)||1;
- const scale=Math.min(1,usableMetaW/naturalTotal);
- const labelSize=18*scale,valueSize=29*scale,metaPad=18*scale,textGap=12*scale;
- const metaWidths=metaParts.map(item=>item.natural*scale);
- let metaX=rightX;
+ const metaW=usableMetaW/Math.max(1,metaParts.length);
  metaParts.forEach((item,i)=>{
-  const x=metaX,y=metaTop,metaW=metaWidths[i];
+  const x=rightX+i*(metaW+metaGap),y=metaTop;
   ctx.fillStyle=pale;ctx.fillRect(x,y,metaW,metaH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(x,y,metaW,metaH);
-  ctx.font=font(labelSize,600);const labelW=ctx.measureText(item.label).width;
-  ctx.font=font(valueSize,800);const valueW=ctx.measureText(item.value).width;
-  const contentW=labelW+textGap+valueW;
-  const textX=x+Math.max(metaPad,(metaW-contentW)/2);
-  ctx.font=font(labelSize,600);ctx.fillStyle=muted;
-  const labelMetrics=ctx.measureText(item.label);
-  const labelAscent=labelMetrics.actualBoundingBoxAscent||labelSize*0.8;
-  const labelDescent=labelMetrics.actualBoundingBoxDescent||labelSize*0.2;
-  const valueMetrics=(ctx.font=font(valueSize,800),ctx.measureText(item.value));
-  const valueAscent=valueMetrics.actualBoundingBoxAscent||valueSize*0.8;
-  const valueDescent=valueMetrics.actualBoundingBoxDescent||valueSize*0.2;
-  const baseline=y+(metaH-(Math.max(labelAscent,valueAscent)+Math.max(labelDescent,valueDescent)))/2+Math.max(labelAscent,valueAscent);
-  ctx.font=font(labelSize,600);ctx.fillStyle=muted;ctx.fillText(item.label,textX,baseline);
-  ctx.font=font(valueSize,800);ctx.fillStyle=ink;ctx.fillText(item.value,textX+labelW+textGap,baseline);
-  metaX+=metaW+metaGap;
+  const innerW=metaW-metaPad*2;
+  ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.font=font(19,600);ctx.fillStyle=muted;
+  ctx.fillText(item.label,x+metaW/2,y+13,innerW);
+  ctx.font=font(30,800);ctx.fillStyle=ink;
+  ctx.fillText(item.value,x+metaW/2,y+42,innerW);
  });
+ ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
  const summaryTop=metaTop+metaH+metaGap+26,available=H-margin-summaryTop-35;
  const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,440):0;
