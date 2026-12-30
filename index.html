@@ -517,16 +517,16 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 }
 
 
-/* Final print fit: reserve a fixed A4 landscape page and allocate the remaining height to details */
+/* Final print fit: reserve a fixed A4 portrait page and allocate space to diagram and details */
 @media print{
- @page{size:A4 landscape;margin:7mm}
- html,body{width:283mm!important;height:196mm!important;min-height:196mm!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ @page{size:A4 portrait;margin:7mm}
+ html,body{width:196mm!important;height:283mm!important;min-height:283mm!important;margin:0!important;padding:0!important;overflow:hidden!important}
  body{box-sizing:border-box!important}
  main#main,main#main.layout-desktop,main#main.desktop-workspace{
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:116mm minmax(0,1fr)!important;
-  gap:0!important;width:283mm!important;height:196mm!important;min-height:196mm!important;
-  max-height:196mm!important;overflow:hidden!important;box-sizing:border-box!important;
+  grid-template-rows:174mm minmax(0,1fr)!important;
+  gap:0!important;width:196mm!important;height:283mm!important;min-height:283mm!important;
+  max-height:283mm!important;overflow:hidden!important;box-sizing:border-box!important;
   position:static!important;margin:0!important;padding:0!important;
  }
  main#main>.desktop-right{display:contents!important}
