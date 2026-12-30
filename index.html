@@ -1387,7 +1387,7 @@ async function buildLandscapeExportCanvas(){
  sourceSvg.querySelectorAll('text').forEach(el=>{
   if(['針位置','コース'].includes(el.textContent.trim())){el.remove();return;}
   el.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif');
-  el.setAttribute('font-size','8');
+  el.setAttribute('font-size','4');
   el.setAttribute('font-weight','500');
  });
  sourceSvg.setAttribute('viewBox','18 18 324 324');
