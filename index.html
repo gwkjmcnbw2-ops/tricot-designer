@@ -1438,7 +1438,7 @@ async function buildLandscapeExportCanvas(){
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+222,metaGap=18,metaH=92,metaPad=24;
+ const metaTop=margin+222,metaGap=18,metaH=110,metaPad=24;
  const metaParts=meta.map(el=>({
   label:el.querySelector('span')?.textContent||'',
   value:el.querySelector('strong')?.textContent||''
@@ -1451,9 +1451,9 @@ async function buildLandscapeExportCanvas(){
   const innerW=metaW-metaPad*2;
   ctx.textAlign='center';ctx.textBaseline='top';
   ctx.font=font(23,650);ctx.fillStyle=muted;
-  ctx.fillText(item.label,x+metaW/2,y+12,innerW);
+  ctx.fillText(item.label,x+metaW/2,y+18,innerW);
   ctx.font=font(36,800);ctx.fillStyle=ink;
-  ctx.fillText(item.value,x+metaW/2,y+48,innerW);
+  ctx.fillText(item.value,x+metaW/2,y+56,innerW);
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
