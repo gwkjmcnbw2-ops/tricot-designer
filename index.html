@@ -668,6 +668,13 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
  body.print-landscape #panel-details .summary-primary{overflow-wrap:anywhere!important;word-break:break-word!important}
 }
 
+
+/* iOS Safari print: force the physical sheet to landscape (unnamed page rule). */
+@page{size:A4 landscape;margin:3mm}
+@media print{
+ html.print-landscape,body.print-landscape{page:auto!important}
+}
+
 </style>
 
 </head>
