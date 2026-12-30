@@ -441,51 +441,55 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 #panel-details .design-meta-total strong{font-size:12px}
 @media(max-width:380px){#panel-details .design-meta{gap:3px}#panel-details .design-meta-item{padding:5px 1px}#panel-details .design-meta-item span{font-size:8.5px}#panel-details .design-meta-item strong{font-size:10px}#panel-details .design-meta-total strong{font-size:9px}}
 
-/* A4 portrait print: diagram and design details only */
+/* A4 landscape print: diagram and design details fit on one page */
 @media print{
- @page{size:A4 portrait;margin:8mm}
+ @page{size:A4 landscape;margin:7mm}
  html,body{width:100%!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important;color:#17232d!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body>header,header,.layout-switch,footer{display:none!important}
  main,main.layout-desktop,main.desktop-workspace{
-  display:flex!important;flex-direction:column!important;gap:0!important;
+  display:block!important;position:static!important;
   width:100%!important;max-width:none!important;min-height:0!important;
-  margin:0!important;padding:0!important;position:static!important;
+  margin:0!important;padding:0!important;
  }
- main>section,main>.desktop-right,main>.desktop-right>section,
- main>.desktop-right>.layout-panel{display:none!important}
- #panel-diagram,#panel-details{
-  display:block!important;position:static!important;float:none!important;
+ main>.desktop-right,main>.desktop-right.layout-panel{
+  display:contents!important;position:static!important;
+  width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;
+ }
+ main .card:not(#panel-diagram):not(#panel-details){display:none!important}
+ main #panel-diagram,main #panel-details{
+  display:block!important;visibility:visible!important;position:static!important;float:none!important;
   width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
   max-width:none!important;max-height:none!important;overflow:visible!important;
   margin:0!important;resize:none!important;break-inside:avoid!important;
-  border:0!important;border-radius:0!important;box-shadow:none!important;
-  background:#fff!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;
  }
- #panel-diagram{flex:1 1 auto!important;padding:0 0 4mm!important}
- #panel-details{flex:0 0 auto!important;padding:3mm 0 0!important;border-top:1px solid #bfcbd3!important}
- #panel-diagram h2,#panel-details h2{font-size:10pt!important;margin:0 0 2mm!important;padding:0 0 1.5mm!important}
+ main #panel-diagram{padding:0 0 3mm!important}
+ main #panel-details{padding:2.5mm 0 0!important;border-top:1px solid #bfcbd3!important}
+ #panel-diagram h2,#panel-details h2{font-size:9pt!important;margin:0 0 1.5mm!important;padding:0 0 1mm!important}
  #panel-diagram #diagramWrap{
-  width:100%!important;height:190mm!important;max-height:190mm!important;
+  width:100%!important;height:119mm!important;max-height:119mm!important;
   overflow:hidden!important;border:1px solid #dce4e9!important;border-radius:2mm!important;
  }
- #panel-diagram #diagram{display:block!important;width:100%!important;height:190mm!important;max-height:190mm!important}
- #panel-diagram .legend{margin:2mm 0 0!important;gap:4mm!important}
- #panel-diagram .legend span{font-size:8pt!important}
- #panel-details .design-meta{margin:0 0 2mm!important;gap:2mm!important}
+ #panel-diagram #diagram{display:block!important;width:100%!important;height:119mm!important;max-height:119mm!important}
+ #panel-diagram .legend{margin:1.5mm 0 0!important;gap:4mm!important}
+ #panel-diagram .legend span{font-size:7pt!important}
+ #panel-details .design-meta{margin:0 0 1.5mm!important;gap:2mm!important}
+ #panel-details .design-meta-item{min-height:10mm!important;padding:1mm!important}
+ #panel-details .design-meta-item span{font-size:6.5pt!important}
+ #panel-details .design-meta-item strong{font-size:8pt!important}
+ #panel-details .design-meta-total strong{font-size:7.5pt!important}
  #panel-details .design-machine{gap:2mm!important}
- #panel-details .design-machine span{padding:1.5mm 2mm!important;font-size:8pt!important}
- #panel-details .design-machine strong{font-size:9pt!important}
- #panel-details .design-density{padding:1.5mm 2mm!important;font-size:8pt!important}
- #panel-details .summary-list{gap:1.5mm!important;margin-top:2mm!important}
- #panel-details .summary-item{padding:2mm!important;border-radius:1.5mm!important;break-inside:avoid!important}
- #panel-details .summary-head{font-size:8pt!important;margin:0 0 1mm!important}
- #panel-details .summary-grid{gap:1mm 2mm!important}
- #panel-details .summary-cell small{font-size:7pt!important}
- #panel-details .summary-cell strong{font-size:8pt!important;line-height:1.25!important}
- #panel-details .hint{font-size:7pt!important}
+ #panel-details .design-machine span{padding:1mm 1.5mm!important;font-size:7pt!important}
+ #panel-details .design-machine strong{font-size:8pt!important}
+ #panel-details .design-density{padding:1mm 1.5mm!important;font-size:7pt!important}
+ #panel-details .summary-list{gap:1mm!important;margin-top:1.5mm!important}
+ #panel-details .summary-item{padding:1.2mm 1.5mm!important;border-radius:1mm!important;break-inside:avoid!important}
+ #panel-details .summary-head{font-size:7pt!important;margin:0 0 .7mm!important}
+ #panel-details .summary-grid{gap:.7mm 2mm!important}
+ #panel-details .summary-cell small{font-size:6pt!important}
+ #panel-details .summary-cell strong{font-size:7pt!important;line-height:1.2!important}
+ #panel-details .hint{font-size:6pt!important;margin:1mm 0!important}
 }
-
-
 /* Print visibility hardening: only the two requested cards are printable */
 @media print{
  main,main.layout-desktop,main.desktop-workspace{
