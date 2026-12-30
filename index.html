@@ -1299,9 +1299,8 @@ async function buildLandscapeExportCanvas(){
   rows.forEach((t,i)=>ctx.fillText(t,x,y+i*lineH));return rows.length*lineH;
  };
  const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
- ctx.fillStyle=muted;ctx.font=font(26,750);ctx.fillText('品番',rightX,margin+4);
- if(productCode){ctx.fillStyle=ink;ctx.font=font(64,900);ctx.fillText(productCode,rightX+132,margin,rightW-132);}
- ctx.fillStyle=muted;ctx.font=font(25,650);ctx.fillText('④ 設計詳細',rightX,margin+96);
+ if(productCode){ctx.fillStyle=ink;ctx.font=font(82,900);ctx.fillText(productCode,rightX,margin+2,rightW);}
+ ctx.fillStyle=muted;ctx.font=font(34,700);ctx.fillText('設計詳細',rightX,margin+96);
  const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
  // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
  sourceSvg.querySelectorAll('text').forEach(el=>{
