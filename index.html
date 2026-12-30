@@ -1298,7 +1298,8 @@ async function buildLandscapeExportCanvas(){
   const rows=wrap(text,maxWidth,size,weight).slice(0,maxLines);ctx.font=font(size,weight);ctx.fillStyle=color;
   rows.forEach((t,i)=>ctx.fillText(t,x,y+i*lineH));return rows.length*lineH;
  };
- ctx.fillStyle=ink;ctx.font=font(34,750);ctx.fillText('③ 糸道描画',margin,margin);
+ const titleNavy='#142b4f';ctx.fillStyle=titleNavy;ctx.font=font(82,800);ctx.fillText('DIGITAL SOLUTION',margin,42);
+ ctx.fillStyle=ink;ctx.font=font(34,750);ctx.fillText('③ 糸道描画',margin,margin+112);
  const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
  ctx.fillStyle=muted;ctx.font=font(24,750);ctx.fillText('品番',rightX,margin);
  if(productCode){ctx.fillStyle=ink;ctx.font=font(72,900);ctx.fillText(productCode,rightX,margin+34,rightW);}
@@ -1317,7 +1318,7 @@ async function buildLandscapeExportCanvas(){
  const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
  try{
   const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
-  const boxY=margin+62,boxH=H-margin*2-118,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
+  const boxY=margin+166,boxH=H-margin*2-222,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
   const dw=img.width*scale,dh=img.height*scale;
   ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
   ctx.drawImage(img,margin+(leftW-dw)/2,boxY+(boxH-dh)/2,dw,dh);
