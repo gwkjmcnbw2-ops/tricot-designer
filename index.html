@@ -576,11 +576,88 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
  #panel-details .hint{font-size:6pt!important;line-height:1.15!important;margin:.5mm 0!important}
 }
 
+
+/* Optional A4 landscape print: diagram left 75%, design details right 25%.
+   Activated only by the landscape print button; portrait print remains unchanged. */
+@page landscape{size:A4 landscape;margin:3mm}
+@media print{
+ body.print-landscape{page:landscape!important}
+ body.print-landscape,body.print-landscape html{
+  width:291mm!important;height:204mm!important;min-height:204mm!important;
+  overflow:hidden!important
+ }
+ body.print-landscape main#main,body.print-landscape main#main.layout-desktop,body.print-landscape main#main.desktop-workspace{
+  display:grid!important;grid-template-columns:minmax(0,3fr) minmax(0,1fr)!important;
+  grid-template-rows:204mm!important;column-gap:2mm!important;row-gap:0!important;
+  width:291mm!important;height:204mm!important;min-height:204mm!important;max-height:204mm!important;
+  overflow:hidden!important;box-sizing:border-box!important;position:static!important;
+  margin:0!important;padding:0!important;align-items:stretch!important
+ }
+ body.print-landscape main#main>.desktop-right{display:contents!important}
+ body.print-landscape main#main .card:not(#panel-diagram):not(#panel-details){display:none!important}
+ body.print-landscape main#main #panel-diagram,
+ body.print-landscape main#main #panel-details{
+  display:flex!important;flex-direction:column!important;position:static!important;
+  grid-row:1!important;height:204mm!important;min-height:0!important;max-height:204mm!important;
+  min-width:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  margin:0!important;padding:1mm!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;background:#fff!important;break-inside:avoid!important
+ }
+ body.print-landscape main#main #panel-diagram{grid-column:1!important;width:100%!important}
+ body.print-landscape main#main #panel-details{
+  grid-column:2!important;width:100%!important;border-left:.35mm solid #bfcbd3!important;
+  padding-left:2mm!important
+ }
+ body.print-landscape #panel-diagram h2,body.print-landscape #panel-details h2{
+  flex:none!important;font-size:9pt!important;line-height:1.15!important;
+  margin:0 0 1.5mm!important;padding:0 0 1mm!important
+ }
+ body.print-landscape #panel-diagram #diagramWrap{
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+  width:100%!important;overflow:hidden!important;border:1px solid #dce4e9!important;border-radius:1mm!important
+ }
+ body.print-landscape #panel-diagram #diagram{
+  display:block!important;width:100%!important;height:100%!important;max-height:none!important;
+  transform:scale(1.025)!important;transform-origin:50% 50%!important
+ }
+ body.print-landscape #panel-diagram .legend{flex:none!important;margin:1mm 0 0!important;gap:2mm!important}
+ body.print-landscape #panel-diagram .legend span{font-size:6.5pt!important;line-height:1.1!important}
+ body.print-landscape #panel-diagram>.hint{display:none!important}
+ body.print-landscape #panel-details .design-meta{
+  flex:none!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:1mm!important;margin:0 0 1.5mm!important
+ }
+ body.print-landscape #panel-details .design-meta-item{min-height:0!important;padding:1mm!important}
+ body.print-landscape #panel-details .design-meta-item span{font-size:5.5pt!important}
+ body.print-landscape #panel-details .design-meta-item strong{font-size:7pt!important}
+ body.print-landscape #panel-details .design-meta-total strong{font-size:6.5pt!important}
+ body.print-landscape #panel-details .design-machine{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:1mm!important}
+ body.print-landscape #panel-details .design-machine span{padding:.8mm!important;font-size:6pt!important;white-space:normal!important}
+ body.print-landscape #panel-details .design-machine strong{font-size:6.5pt!important}
+ body.print-landscape #panel-details .design-density{padding:.8mm!important;font-size:6pt!important;white-space:normal!important}
+ body.print-landscape #panel-details #inputSummary{
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;flex-direction:column!important;
+  align-items:stretch!important;gap:1mm!important;margin:0!important;overflow:hidden!important
+ }
+ body.print-landscape #panel-details .summary-item{
+  display:block!important;flex:0 0 auto!important;min-width:0!important;min-height:0!important;
+  padding:1mm!important;margin:0!important;border:1px solid #dce4e9!important;
+  border-radius:1mm!important;background:#fff!important;break-inside:avoid!important
+ }
+ body.print-landscape #panel-details .summary-head{font-size:6.5pt!important;line-height:1.1!important;margin:0 0 .5mm!important}
+ body.print-landscape #panel-details .summary-primary{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:.5mm!important;margin:0 0 .5mm!important}
+ body.print-landscape #panel-details .summary-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.7mm 1mm!important;align-items:start!important}
+ body.print-landscape #panel-details .summary-cell{min-width:0!important}
+ body.print-landscape #panel-details .summary-cell small{font-size:5.3pt!important;line-height:1.1!important;margin-bottom:.2mm!important}
+ body.print-landscape #panel-details .summary-cell strong{font-size:6pt!important;line-height:1.15!important;overflow-wrap:anywhere!important}
+ body.print-landscape #panel-details .hint{font-size:5.5pt!important;line-height:1.1!important;margin:.5mm 0!important}
+}
+
 </style>
 
 </head>
 <body>
-<header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷</button><button type="button" id="importOpenBtn" class="secondary import-open">設計書読み込み</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
+<header><div class="header-inner"><div class="brand"><h1>Digital Solution</h1><p>トリコット編成・糸道設計ツール</p></div><div class="layout-switch" role="group" aria-label="表示レイアウト"><button type="button" id="printBtn" class="print-button">印刷（縦）</button><button type="button" id="printLandscapeBtn" class="print-button">印刷（横）</button><button type="button" id="importOpenBtn" class="secondary import-open">設計書読み込み</button><span>表示モード</span><button type="button" data-layout="mobile" aria-pressed="true">スマホ</button><button type="button" data-layout="desktop" aria-pressed="false">PC</button></div></div></header>
 <nav class="mobile-quick-nav" aria-label="画面内ショートカット"><a href="#panel-input">入力</a><a href="#panel-display">表示</a><a href="#panel-diagram">糸道</a><a href="#panel-details">詳細</a><a href="#panel-save">保存</a></nav>
 <main id="main">
 <section class="card" id="panel-input">
@@ -1947,7 +2024,9 @@ window.addEventListener('resize',()=>{
  });
 })();
 
-$('printBtn').addEventListener('click',()=>window.print());
+$('printBtn').addEventListener('click',()=>{document.body.classList.remove('print-landscape');window.print();});
+$('printLandscapeBtn').addEventListener('click',()=>{document.body.classList.add('print-landscape');window.print();});
+window.addEventListener('afterprint',()=>document.body.classList.remove('print-landscape'));
 
 // Mobile quick navigation scroll tracking: highlight the section crossing the upper-middle of the viewport.
 (()=>{
