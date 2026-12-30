@@ -516,6 +516,58 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
  main #panel-details{padding:3mm 0 0!important}
 }
 
+
+/* Final print fit: reserve a fixed A4 landscape page and allocate the remaining height to details */
+@media print{
+ @page{size:A4 landscape;margin:7mm}
+ html,body{width:283mm!important;height:196mm!important;min-height:196mm!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ body{box-sizing:border-box!important}
+ main#main,main#main.layout-desktop,main#main.desktop-workspace{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:116mm minmax(0,1fr)!important;
+  gap:0!important;width:283mm!important;height:196mm!important;min-height:196mm!important;
+  max-height:196mm!important;overflow:hidden!important;box-sizing:border-box!important;
+  position:static!important;margin:0!important;padding:0!important;
+ }
+ main#main>.desktop-right{display:contents!important}
+ main#main .card:not(#panel-diagram):not(#panel-details){display:none!important}
+ main#main #panel-diagram,main#main #panel-details{
+  display:flex!important;flex-direction:column!important;position:static!important;
+  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;overflow:hidden!important;
+  margin:0!important;padding:1mm 0!important;box-sizing:border-box!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;
+  break-inside:avoid!important;
+ }
+ main#main #panel-diagram{grid-row:1!important}
+ main#main #panel-details{grid-row:2!important;border-top:.3mm solid #bfcbd3!important}
+ #panel-diagram h2,#panel-details h2{flex:none!important;font-size:8pt!important;line-height:1.1!important;margin:0 0 1mm!important;padding:0 0 .7mm!important}
+ #panel-diagram #diagramWrap{
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+  width:100%!important;overflow:hidden!important;border:1px solid #dce4e9!important;border-radius:1mm!important;
+ }
+ #panel-diagram #diagram{display:block!important;width:100%!important;height:100%!important;max-height:none!important}
+ #panel-diagram .legend{flex:none!important;margin:.7mm 0 0!important;gap:3mm!important}
+ #panel-diagram .legend span{font-size:6pt!important;line-height:1.1!important}
+ #panel-diagram>.hint{display:none!important}
+ #panel-details .design-meta{flex:none!important;margin:0 0 1mm!important;gap:1.5mm!important}
+ #panel-details .design-meta-item{min-height:7mm!important;padding:.5mm!important}
+ #panel-details .design-meta-item span{font-size:5.5pt!important}
+ #panel-details .design-meta-item strong{font-size:7pt!important}
+ #panel-details .design-meta-total strong{font-size:6.5pt!important}
+ #panel-details .guidebars{flex:none!important;gap:1mm!important}
+ #panel-details .guidebar{height:5mm!important;min-height:5mm!important;padding:0 1.5mm!important;font-size:6pt!important}
+ #panel-details .guidebar small{font-size:5pt!important}
+ #panel-details .guidebar-hint{display:none!important}
+ #panel-details .summary-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important;gap:1mm 2mm!important;margin:1mm 0 0!important;min-height:0!important}
+ #panel-details .summary-item{min-width:0!important;padding:1mm!important;margin:0!important;border-radius:1mm!important;break-inside:avoid!important}
+ #panel-details .summary-head{font-size:6pt!important;line-height:1.1!important;margin:0 0 .5mm!important}
+ #panel-details .summary-grid{gap:.4mm 1mm!important}
+ #panel-details .summary-cell small{font-size:5pt!important;line-height:1.1!important}
+ #panel-details .summary-cell strong{font-size:6pt!important;line-height:1.1!important}
+ #panel-details .hint{font-size:5pt!important;line-height:1.1!important;margin:.5mm 0!important}
+}
+
 </style>
 
 </head>
