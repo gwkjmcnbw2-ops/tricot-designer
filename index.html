@@ -899,7 +899,7 @@ const scheduleDiagramDraw=()=>{
  if(diagramDrawFrame)return;
  diagramDrawFrame=requestAnimationFrame(()=>{
   diagramDrawFrame=0;
-  draw();
+  scheduleDiagramDraw();
  });
 };
 let diagramDrag=null;
@@ -923,7 +923,7 @@ diagramWrap.addEventListener('pointerdown',e=>{
   const centerX=(pts[0].x+pts[1].x)/2,centerY=(pts[0].y+pts[1].y)/2;
   const relX=Math.max(0,Math.min(1,(centerX-rect.left)/rect.width));
   const relY=Math.max(0,Math.min(1,(centerY-rect.top)/rect.height));
-  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,
+  diagramPinch={distance:Math.max(1,diagramPointDistance(pts[0],pts[1])),zoom:Number($('zoomPercent').value)||100,baseHeight:vb.height,
    anchorX:vb.x+relX*vb.width,anchorY:vb.y+relY*vb.height,relX,relY};
   diagramWrap.classList.remove('is-panning');
  }else{
@@ -946,7 +946,7 @@ diagramWrap.addEventListener('pointermove',e=>{
   const vb=$('diagram').viewBox.baseVal,baseH=diagramPinch.baseHeight,newW=360/actualZoom,newH=baseH/actualZoom;
   diagramPanX=diagramPinch.anchorX-diagramPinch.relX*newW-(360-newW)/2;
   diagramPanY=diagramPinch.anchorY-diagramPinch.relY*newH-(baseH-newH)/2;
-  draw();
+  scheduleDiagramDraw();
   e.preventDefault();
   return;
  }
