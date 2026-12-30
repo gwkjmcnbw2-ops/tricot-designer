@@ -743,7 +743,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <div class="saved-row"><select id="savedList"><option value="">保存データを選択</option></select><button class="secondary" id="loadBtn">呼び出す</button></div>
 <div class="actions"><button class="primary" id="overwriteBtn" disabled>呼び出したデータを上書き保存</button></div>
 <div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><button class="secondary" id="exportBtn">写真に保存（PNG）</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
-<p class="hint">画像保存はPNG形式です。iPhoneでは共有メニューの「画像を保存」、または表示画像を長押しして写真アプリに保存できます。</p>
+<p class="hint">③糸道描画と④設計詳細をA4横向きの1ページ画像として保存します。iPhoneでは表示画像を長押しして「写真に保存」を選んでください。印刷ボタンでは同じレイアウトの横向きA4 PDFを作成します。</p>
 <p class="hint">保存データは端末内に保存されます。JSONバックアップを別途保存しておくと、端末変更やデータ消去後にも復元できます。</p>
 </section>
 
@@ -1364,7 +1364,7 @@ async function showExportPreview(canvas,withPdf){
   const openPdf=document.createElement('a');openPdf.href=pdfUrl;openPdf.target='_blank';openPdf.rel='noopener';openPdf.textContent='PDFを開く・印刷';openPdf.style.cssText='display:inline-block;padding:9px 14px;border-radius:8px;background:#1685d5;color:#fff;text-decoration:none;font-weight:700;font-size:14px;';
   actions.prepend(openPdf);openPdf.dataset.exportUrl=pdfUrl;
  }
- const cleanup=()=>{URL.revokeObjectURL(pngUrl);if(pdfUrl)URL.revokeObjectURL(pdfUrl);overlay.remove();};
+ const cleanup=()=>{URL.revokeObjectURL(pngUrl);overlay.remove();};
  close.addEventListener('click',cleanup);
  $('status').textContent=withPdf?'横向きA4のPDFを作成しました。PDFを開いて印刷してください。':'A4横向きの画像を表示しました。長押しして写真に保存してください。';
 }
