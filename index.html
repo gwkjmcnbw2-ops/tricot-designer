@@ -846,7 +846,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <label for="savedList">保存済みデータ</label>
 <div class="saved-row"><select id="savedList"><option value="">保存データを選択</option></select><button class="secondary" id="loadBtn">呼び出す</button></div>
 <div class="actions"><button class="primary" id="overwriteBtn" disabled>呼び出したデータを上書き保存</button></div>
-<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><select id="exportOrientation" aria-label="印刷・保存の向き" style="width:auto;min-width:104px"><option value="landscape">横向き</option><option value="portrait">縦向き</option></select><button class="secondary" id="exportBtn">写真に保存（PNG）</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
+<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><button class="secondary" id="exportBtn">写真に保存（PNG）</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
 <p class="hint">③糸道描画と④設計詳細をA4横向きの1ページ画像として保存します。iPhoneでは表示画像を長押しして「写真に保存」を選んでください。印刷ボタンでは同じレイアウトの横向きA4 PDFを作成します。</p>
 <p class="hint">保存データは端末内に保存されます。JSONバックアップを別途保存しておくと、端末変更やデータ消去後にも復元できます。</p>
 </section>
@@ -1390,8 +1390,8 @@ $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0]
 async function buildLandscapeExportCanvas(){
  const W=3508,H=2480,canvas=document.createElement('canvas');canvas.width=5262;canvas.height=3720;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
- // 既存レイアウト座標を維持したまま、出力ピクセル密度だけ450dpi相当に拡大。
- ctx.scale(1.5,1.5);
+ // A4縦向きは端末のCanvas上限・メモリ負荷を避けるため約254dpiで描画。
+ ctx.scale(1,1);
  // 明るいブルー基調。色の境目が見えないよう、近い色同士を広い範囲で緩やかに変化させる。
  const bg=ctx.createLinearGradient(0,0,W*.92,H);
  bg.addColorStop(0,'#f8fbff');bg.addColorStop(.22,'#f6faff');bg.addColorStop(.45,'#f1f8fd');
@@ -1526,7 +1526,7 @@ async function buildLandscapeExportCanvas(){
  return canvas;
 }
 async function buildPortraitExportCanvas(){
- const W=3508,H=4961,canvas=document.createElement('canvas');canvas.width=5262;canvas.height=7442;
+ const W=3508,H=4961,canvas=document.createElement('canvas');canvas.width=3508;canvas.height=4961;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
  // 既存レイアウト座標を維持したまま、出力ピクセル密度だけ450dpi相当に拡大。
  ctx.scale(1.5,1.5);
@@ -1720,14 +1720,28 @@ async function showExportPreview(canvas,withPdf){
  close.addEventListener('click',cleanup);
  $('status').textContent=withPdf?'A4'+orientation+'のPDFを作成しました。PDFを開いて印刷してください。':'A4'+orientation+'の画像を表示しました。長押しして写真に保存してください。';
 }
-$('exportBtn').addEventListener('click',async()=>{
- try{const canvas=$('exportOrientation')?.value==='portrait'?await buildPortraitExportCanvas():await buildLandscapeExportCanvas();await showExportPreview(canvas,false);}
- catch(err){console.error(err);$('status').textContent='画像を作成できませんでした。もう一度お試しください。';}
-});
-$('printBtn').addEventListener('click',async()=>{
- try{const canvas=$('exportOrientation')?.value==='portrait'?await buildPortraitExportCanvas():await buildLandscapeExportCanvas();await showExportPreview(canvas,true);}
- catch(err){console.error(err);$('status').textContent='PDFを作成できませんでした。もう一度お試しください。';}
-});
+async function chooseExportOrientation(withPdf){
+ return new Promise(resolve=>{
+  const old=document.getElementById('exportOrientationDialog');if(old)old.remove();
+  const overlay=document.createElement('div');overlay.id='exportOrientationDialog';
+  overlay.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(10,25,40,.62);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
+  const panel=document.createElement('div');panel.style.cssText='width:min(340px,100%);padding:22px;border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.25);text-align:center;';
+  const title=document.createElement('div');title.textContent='用紙の向きを選択';title.style.cssText='font-size:18px;font-weight:800;color:#17232d;margin-bottom:18px;';
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:12px;justify-content:center;';
+  const make=(label,value)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.style.cssText='flex:1;padding:13px 10px;border:1px solid #9cb8cc;border-radius:10px;background:#edf6fc;color:#173b59;font-size:16px;font-weight:700;';btn.addEventListener('click',()=>{overlay.remove();resolve(value);});return btn;};
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='キャンセル';cancel.style.cssText='margin-top:14px;padding:8px 16px;border:0;background:transparent;color:#52616d;font-size:14px;';cancel.addEventListener('click',()=>{overlay.remove();resolve(null);});
+  row.append(make('横向き','landscape'),make('縦向き','portrait'));panel.append(title,row,cancel);overlay.append(panel);document.body.append(overlay);
+ });
+}
+async function runExport(withPdf){
+ const orientation=await chooseExportOrientation(withPdf);if(!orientation)return;
+ try{
+  const canvas=orientation==='portrait'?await buildPortraitExportCanvas():await buildLandscapeExportCanvas();
+  await showExportPreview(canvas,withPdf);
+ }catch(err){console.error(err);$('status').textContent=withPdf?'PDFを作成できませんでした。もう一度お試しください。':'画像を作成できませんでした。もう一度お試しください。';}
+}
+$('exportBtn').addEventListener('click',()=>runExport(false));
+$('printBtn').addEventListener('click',()=>runExport(true));
 
 
 const layoutPanelIds=['panel1','panel2','panel3','panel4','panel5','panel6'];
