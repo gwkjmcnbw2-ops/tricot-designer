@@ -1544,9 +1544,20 @@ async function buildLandscapeExportCanvas(){
  }));
  const usableMetaW=rightW-metaGap*Math.max(0,metaParts.length-1);
  const metaW=usableMetaW/Math.max(1,metaParts.length);
+ // 4項目はカードを使わず、上下罫線と項目間のセパレーターで一体化する。
+ ctx.save();
+ ctx.strokeStyle='rgba(120,146,166,.72)';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(rightX,metaTop+5);ctx.lineTo(rightX+rightW,metaTop+5);
+ ctx.moveTo(rightX,metaTop+metaH-5);ctx.lineTo(rightX+rightW,metaTop+metaH-5);
+ for(let i=1;i<metaParts.length;i++){
+  const sx=rightX+i*(metaW+metaGap)-metaGap/2;
+  ctx.moveTo(sx,metaTop+20);ctx.lineTo(sx,metaTop+metaH-20);
+ }
+ ctx.stroke();
+ ctx.fillStyle='rgba(200,164,90,.95)';ctx.fillRect(rightX,metaTop+4,Math.min(100,rightW*.12),3);
+ ctx.restore();
  metaParts.forEach((item,i)=>{
   const x=rightX+i*(metaW+metaGap),y=metaTop;
-  drawExportRaisedFrame(ctx,x,y,metaW,metaH,pale,line,9,3);
   const innerW=metaW-metaPad*2;
   ctx.textAlign='center';ctx.textBaseline='top';
   ctx.font=font(23,650);ctx.fillStyle=muted;
@@ -1704,9 +1715,20 @@ async function buildPortraitExportCanvas(){
  }));
  const usableMetaW=rightW-metaGap*Math.max(0,metaParts.length-1);
  const metaW=usableMetaW/Math.max(1,metaParts.length);
+ // 4項目はカードを使わず、上下罫線と項目間のセパレーターで一体化する。
+ ctx.save();
+ ctx.strokeStyle='rgba(120,146,166,.72)';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(rightX,metaTop+5);ctx.lineTo(rightX+rightW,metaTop+5);
+ ctx.moveTo(rightX,metaTop+metaH-5);ctx.lineTo(rightX+rightW,metaTop+metaH-5);
+ for(let i=1;i<metaParts.length;i++){
+  const sx=rightX+i*(metaW+metaGap)-metaGap/2;
+  ctx.moveTo(sx,metaTop+20);ctx.lineTo(sx,metaTop+metaH-20);
+ }
+ ctx.stroke();
+ ctx.fillStyle='rgba(200,164,90,.95)';ctx.fillRect(rightX,metaTop+4,Math.min(100,rightW*.12),3);
+ ctx.restore();
  metaParts.forEach((item,i)=>{
   const x=rightX+i*(metaW+metaGap),y=metaTop;
-  drawExportRaisedFrame(ctx,x,y,metaW,metaH,pale,line,9,3);
   const innerW=metaW-metaPad*2;
   ctx.textAlign='center';ctx.textBaseline='top';
   ctx.font=font(23,650);ctx.fillStyle=muted;
