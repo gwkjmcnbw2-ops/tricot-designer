@@ -1392,39 +1392,45 @@ async function buildLandscapeExportCanvas(){
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
  // 既存レイアウト座標を維持したまま、出力ピクセル密度だけ450dpi相当に拡大。
  ctx.scale(1.5,1.5);
- // 選定されたネイビー・ゴールド背景。出力レイアウトや座標系には影響させない。
+ // 明るいブルー基調の背景。上下のアクセントラインはキャンバス端まで伸ばす。
  const bg=ctx.createLinearGradient(0,0,W,H);
- bg.addColorStop(0,'#173449');bg.addColorStop(.48,'#09243a');bg.addColorStop(1,'#061b30');
+ bg.addColorStop(0,'#f8fcff');bg.addColorStop(.48,'#eaf5ff');bg.addColorStop(1,'#cfe7fb');
  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- // 左上の柔らかな光。
- const glow=ctx.createRadialGradient(W*.06,H*.02,10,W*.06,H*.02,W*.42);
- glow.addColorStop(0,'rgba(194,181,139,.22)');glow.addColorStop(.38,'rgba(91,124,139,.10)');glow.addColorStop(1,'rgba(9,36,58,0)');
+ // 左上から中央にかけて、白い透明感を残す柔らかな光。
+ const glow=ctx.createRadialGradient(W*.16,H*.18,10,W*.16,H*.18,W*.72);
+ glow.addColorStop(0,'rgba(255,255,255,.96)');glow.addColorStop(.58,'rgba(255,255,255,.34)');glow.addColorStop(1,'rgba(255,255,255,0)');
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
- // 右側に控えめな六角形ネットワークを配置。
- const hex=(cx,cy,r,alpha)=>{
-  ctx.beginPath();
-  for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/6,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-  ctx.closePath();ctx.strokeStyle='rgba(181,157,105,'+alpha+')';ctx.lineWidth=2.2;ctx.stroke();
-  for(let k=0;k<6;k++){const a=Math.PI/3*k-Math.PI/6;ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,5,0,Math.PI*2);ctx.fillStyle='rgba(190,169,119,'+(alpha*.9)+')';ctx.fill();}
- };
- const hexes=[[W*.90,H*.22,122,.16],[W*.80,H*.43,122,.11],[W*.98,H*.49,122,.15],[W*.88,H*.69,122,.13],[W*.72,H*.62,122,.08],[W*.84,H*.07,122,.08]];
- hexes.forEach(v=>hex(...v));
- // 下部の重なり合う波。濃淡を抑え、図面の視認性を優先。
- const wave=(fill,points)=>{
-  ctx.beginPath();ctx.moveTo(0,H);
-  ctx.lineTo(0,points[0]);ctx.bezierCurveTo(points[1],points[2],points[3],points[4],W,points[5]);
+ // 上端のライン。左右端で途切れないようキャンバス幅いっぱいに描画。
+ const topBand=ctx.createLinearGradient(0,0,W,0);
+ topBand.addColorStop(0,'#8bc5ed');topBand.addColorStop(.52,'#397fb9');topBand.addColorStop(1,'#0d477f');
+ ctx.fillStyle=topBand;ctx.fillRect(0,0,W,42);
+ ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillRect(0,42,W,5);
+ ctx.fillStyle='#c8a45a';ctx.fillRect(0,51,W,7);
+ // 右上から中央へ抜ける淡い斜めの光。
+ ctx.save();ctx.beginPath();ctx.moveTo(W*.78,58);ctx.lineTo(W,58);ctx.lineTo(W,H*.56);ctx.lineTo(W*.48,H);ctx.lineTo(W*.30,H);ctx.closePath();
+ const sheen=ctx.createLinearGradient(W*.58,H*.12,W*.92,H*.72);
+ sheen.addColorStop(0,'rgba(255,255,255,0)');sheen.addColorStop(.5,'rgba(255,255,255,.30)');sheen.addColorStop(1,'rgba(91,165,220,.08)');
+ ctx.fillStyle=sheen;ctx.fill();ctx.restore();
+ // 下部の流線。中央の設計情報エリアには濃い色を置かず、下端に向けて重ねる。
+ const wave=(fill,fromY,c1x,c1y,c2x,c2y,toY)=>{
+  ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,fromY);
+  ctx.bezierCurveTo(c1x,c1y,c2x,c2y,W,toY);
   ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
  };
- wave('rgba(24,65,87,.58)',[H*.60,W*.18,H*.57,W*.34,H*.92,H*.72]);
- wave('rgba(12,48,70,.58)',[H*.72,W*.28,H*.91,W*.62,H*.70,H*.74]);
- wave('rgba(5,27,48,.70)',[H*.84,W*.34,H*.98,W*.72,H*.83,H*.68]);
- // 波に沿う細いゴールドライン。
- ctx.beginPath();ctx.moveTo(0,H*.70);ctx.bezierCurveTo(W*.23,H*.69,W*.40,H*.99,W*.62,H*.79);ctx.bezierCurveTo(W*.79,H*.63,W*.87,H*.72,W,H*.66);
- ctx.strokeStyle='rgba(190,163,105,.88)';ctx.lineWidth=3.2;ctx.stroke();
- ctx.beginPath();ctx.moveTo(0,H*.73);ctx.bezierCurveTo(W*.23,H*.72,W*.42,H*1.01,W*.64,H*.82);ctx.bezierCurveTo(W*.82,H*.66,W*.90,H*.75,W,H*.70);
- ctx.strokeStyle='rgba(111,135,145,.42)';ctx.lineWidth=2;ctx.stroke();
- ctx.beginPath();ctx.moveTo(W*.42,H);ctx.bezierCurveTo(W*.60,H*.83,W*.74,H*.91,W*.86,H*.86);ctx.bezierCurveTo(W*.93,H*.82,W*.97,H*.76,W,H*.74);
- ctx.strokeStyle='rgba(181,153,96,.72)';ctx.lineWidth=3;ctx.stroke();
+ wave('rgba(181,218,246,.48)',H*.73,W*.20,H*.82,W*.40,H*.92,H*.62);
+ wave('rgba(111,177,224,.34)',H*.84,W*.28,H*.98,W*.60,H*.72,H*.70);
+ wave('rgba(54,132,195,.42)',H*.94,W*.42,H*1.02,W*.72,H*.78,H*.82);
+ // ゴールドの細い曲線とブルーの補助ライン。
+ ctx.beginPath();ctx.moveTo(0,H*.91);ctx.bezierCurveTo(W*.26,H*.89,W*.43,H*1.01,W*.63,H*.88);ctx.bezierCurveTo(W*.80,H*.77,W*.91,H*.78,W,H*.72);
+ ctx.strokeStyle='rgba(201,164,83,.95)';ctx.lineWidth=5;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,H*.925);ctx.bezierCurveTo(W*.26,H*.905,W*.43,H*1.025,W*.63,H*.895);ctx.bezierCurveTo(W*.80,H*.785,W*.91,H*.795,W,H*.735);
+ ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=3;ctx.stroke();
+ // 下端の帯もキャンバス左右端まで通す。
+ const bottomBand=ctx.createLinearGradient(0,H-112,W,H-8);
+ bottomBand.addColorStop(0,'#0d477f');bottomBand.addColorStop(.55,'#2f79b5');bottomBand.addColorStop(1,'#8fc5e9');
+ ctx.fillStyle=bottomBand;ctx.fillRect(0,H-92,W,92);
+ ctx.fillStyle='#c8a45a';ctx.fillRect(0,H-101,W,6);
+ ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillRect(0,H-95,W,3);
  const margin=90,gap=46,leftW=2180,rightX=margin+leftW+gap,rightW=W-rightX-margin;
  const ink='#17232d',muted='#52616d',line='#cbdde8',pale='#f1f8fc';
  ctx.textBaseline='top';
