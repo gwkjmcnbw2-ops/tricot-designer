@@ -1390,8 +1390,8 @@ $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0]
 async function buildLandscapeExportCanvas(){
  const W=3508,H=2480,canvas=document.createElement('canvas');canvas.width=5262;canvas.height=3720;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
- // A4縦向きは端末のCanvas上限・メモリ負荷を避けるため約254dpiで描画。
- ctx.scale(1,1);
+ // 5262×3720pxの高解像度キャンバスに論理座標を1.5倍で描画。
+ ctx.scale(1.5,1.5);
  // 明るいブルー基調。色の境目が見えないよう、近い色同士を広い範囲で緩やかに変化させる。
  const bg=ctx.createLinearGradient(0,0,W*.92,H);
  bg.addColorStop(0,'#f8fbff');bg.addColorStop(.22,'#f6faff');bg.addColorStop(.45,'#f1f8fd');
@@ -1607,18 +1607,18 @@ async function buildPortraitExportCanvas(){
  const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
  try{
   const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
-  const boxY=margin+190,boxH=2600,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
+  const boxY=margin+190,boxH=2900,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
   const dw=img.width*scale,dh=img.height*scale;
   ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
   ctx.drawImage(img,margin+(leftW-dw)/2,boxY+(boxH-dh)/2,dw,dh);
  }finally{URL.revokeObjectURL(svgUrl);}
- const legend=Array.from($('legend').querySelectorAll('span'));let lx=margin,ly=margin+2820;
+ const legend=Array.from($('legend').querySelectorAll('span'));let lx=margin,ly=margin+3120;
  legend.forEach(el=>{const dot=el.querySelector('.dot');const label=el.textContent.trim();const color=dot?getComputedStyle(dot).backgroundColor:'#52616d';
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(lx+9,ly+12,8,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+2930,metaGap=12,metaH=110,metaPad=24;
+ const metaTop=margin+3230,metaGap=12,metaH=110,metaPad=24;
  const metaParts=meta.map(el=>({
   label:el.querySelector('span')?.textContent||'',
   value:el.querySelector('strong')?.textContent||''
