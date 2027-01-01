@@ -1500,7 +1500,7 @@ async function buildLandscapeExportCanvas(){
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
  const summaryTop=metaTop+metaH+metaGap+8,available=H-margin-summaryTop-35;
- const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,320):0;
+ const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,300):0;
  summaries.forEach((item,index)=>{
   const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
   ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
@@ -1638,7 +1638,7 @@ async function buildPortraitExportCanvas(){
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
  const summaryTop=metaTop+metaH+metaGap+8,available=H-130-summaryTop-35;
- const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,300):0;
+ const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,320):0;
  summaries.forEach((item,index)=>{
   const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
   ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
