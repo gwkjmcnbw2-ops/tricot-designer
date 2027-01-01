@@ -1500,7 +1500,7 @@ async function buildLandscapeExportCanvas(){
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
  const summaryTop=metaTop+metaH+metaGap+8,available=H-margin-summaryTop-35;
- const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,300):0;
+ const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,320):0;
  summaries.forEach((item,index)=>{
   const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
   ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
@@ -1647,15 +1647,17 @@ async function buildPortraitExportCanvas(){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(rightX+24,y+29,10,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=ink;ctx.font=font(35,750);ctx.fillText(head,rightX+48,y+13);
   // 組織は独立行のまま、下段5項目の列間隔と文字サイズを広げる。糸色の項目は表示しない。
-  let yy=y+55;const primary=item.querySelector('.summary-primary .summary-cell');
+  let yy=y+55,orgRows=1;const primary=item.querySelector('.summary-primary .summary-cell');
   if(primary){
    const label=primary.querySelector('small')?.textContent||'',value=primary.querySelector('strong')?.textContent||'';
    ctx.fillStyle=muted;ctx.font=font(26,600);ctx.fillText(label,rightX+18,yy);
+   orgRows=Math.min(2,wrap(value,rightW-36,44,700).length);
    drawWrapped(value,rightX+18,yy+30,rightW-36,44,ink,700,54,2);
   }
   const cells=Array.from(item.querySelectorAll('.summary-grid .summary-cell'))
    .filter(cell=>(cell.querySelector('small')?.textContent||'').trim()!=='糸色');
-  const colGap=34,colW=(rightW-36-colGap*4)/5,fieldsY=yy+104;
+  // 組織が2行に折り返された場合は、その分だけ下段を下げ、さらに間隔を確保する。
+  const colGap=34,colW=(rightW-36-colGap*4)/5,fieldsY=yy+122+(orgRows-1)*54;
   cells.slice(0,5).forEach((cell,i)=>{
    const x=rightX+18+i*(colW+colGap);
    const label=cell.querySelector('small')?.textContent||'',value=cell.querySelector('strong')?.textContent||'';
