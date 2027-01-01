@@ -1558,12 +1558,13 @@ async function buildLandscapeExportCanvas(){
  ctx.restore();
  metaParts.forEach((item,i)=>{
   const x=rightX+i*(metaW+metaGap),y=metaTop;
-  const innerW=metaW-metaPad*2;
-  ctx.textAlign='center';ctx.textBaseline='top';
-  ctx.font=font(23,650);ctx.fillStyle=muted;
-  ctx.fillText(item.label,x+metaW/2,y+18,innerW);
-  ctx.font=font(36,800);ctx.fillStyle=ink;
-  ctx.fillText(item.value,x+metaW/2,y+56,innerW);
+  const innerW=metaW-28;
+  const displayValue=item.label.includes('度目')&&item.value.trim()!=='—'&&!/C$/i.test(item.value.trim())?item.value+'C':item.value;
+  ctx.textBaseline='middle';
+  ctx.textAlign='left';ctx.font=font(23,650);ctx.fillStyle=muted;
+  ctx.fillText(item.label,x+14,y+metaH/2,innerW*.42);
+  ctx.textAlign='right';ctx.font=font(50,850);ctx.fillStyle=ink;
+  ctx.fillText(displayValue,x+metaW-14,y+metaH/2,innerW*.58);
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
@@ -1729,12 +1730,13 @@ async function buildPortraitExportCanvas(){
  ctx.restore();
  metaParts.forEach((item,i)=>{
   const x=rightX+i*(metaW+metaGap),y=metaTop;
-  const innerW=metaW-metaPad*2;
-  ctx.textAlign='center';ctx.textBaseline='top';
-  ctx.font=font(23,650);ctx.fillStyle=muted;
-  ctx.fillText(item.label,x+metaW/2,y+18,innerW);
-  ctx.font=font(36,800);ctx.fillStyle=ink;
-  ctx.fillText(item.value,x+metaW/2,y+56,innerW);
+  const innerW=metaW-28;
+  const displayValue=item.label.includes('度目')&&item.value.trim()!=='—'&&!/C$/i.test(item.value.trim())?item.value+'C':item.value;
+  ctx.textBaseline='middle';
+  ctx.textAlign='left';ctx.font=font(23,650);ctx.fillStyle=muted;
+  ctx.fillText(item.label,x+14,y+metaH/2,innerW*.42);
+  ctx.textAlign='right';ctx.font=font(50,850);ctx.fillStyle=ink;
+  ctx.fillText(displayValue,x+metaW-14,y+metaH/2,innerW*.58);
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
