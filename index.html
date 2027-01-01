@@ -1561,10 +1561,11 @@ async function buildLandscapeExportCanvas(){
   const innerW=metaW-28;
   const displayValue=item.label.includes('度目')&&item.value.trim()!=='—'&&!/C$/i.test(item.value.trim())?item.value+'C':item.value;
   ctx.textBaseline='middle';
-  ctx.textAlign='left';ctx.font=font(23,650);ctx.fillStyle=muted;
-  ctx.fillText(item.label,x+14,y+metaH/2,innerW*.42);
-  ctx.textAlign='right';ctx.font=font(50,850);ctx.fillStyle=ink;
-  ctx.fillText(displayValue,x+metaW-14,y+metaH/2,innerW*.58);
+  // 項目名は周辺の補助文字より少し大きくし、左右の列幅を揃えて読み取りやすくする。
+  ctx.textAlign='left';ctx.font=font(26,700);ctx.fillStyle=muted;
+  ctx.fillText(item.label,x+16,y+metaH/2,innerW*.44);
+  ctx.textAlign='right';ctx.font=font(58,850);ctx.fillStyle=ink;
+  ctx.fillText(displayValue,x+metaW-16,y+metaH/2,innerW*.56);
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
@@ -1733,10 +1734,11 @@ async function buildPortraitExportCanvas(){
   const innerW=metaW-28;
   const displayValue=item.label.includes('度目')&&item.value.trim()!=='—'&&!/C$/i.test(item.value.trim())?item.value+'C':item.value;
   ctx.textBaseline='middle';
-  ctx.textAlign='left';ctx.font=font(23,650);ctx.fillStyle=muted;
-  ctx.fillText(item.label,x+14,y+metaH/2,innerW*.42);
-  ctx.textAlign='right';ctx.font=font(50,850);ctx.fillStyle=ink;
-  ctx.fillText(displayValue,x+metaW-14,y+metaH/2,innerW*.58);
+  // 項目名は周辺の補助文字より少し大きくし、左右の列幅を揃えて読み取りやすくする。
+  ctx.textAlign='left';ctx.font=font(26,700);ctx.fillStyle=muted;
+  ctx.fillText(item.label,x+16,y+metaH/2,innerW*.44);
+  ctx.textAlign='right';ctx.font=font(58,850);ctx.fillStyle=ink;
+  ctx.fillText(displayValue,x+metaW-16,y+metaH/2,innerW*.56);
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
