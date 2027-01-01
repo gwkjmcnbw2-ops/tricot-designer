@@ -1559,23 +1559,14 @@ async function buildLandscapeExportCanvas(){
  metaParts.forEach((item,i)=>{
   const x=rightX+i*(metaW+metaGap),y=metaTop;
   const innerW=metaW-28;
-  const displayValue=item.label.includes('度目')&&item.value.trim()!=='—'&&!/C$/i.test(item.value.trim())?item.value+'C':item.value;
-  ctx.textBaseline='middle';
-  // 項目名と数値をひとまとまりにし、間隔を抑えて各項目の中央に配置する。
-  ctx.textBaseline='middle';ctx.textAlign='left';
-  // 横向は各項目の幅に合わせて数値フォントを自動縮小し、隣の項目との重なりを防ぐ。
-  const labelFontSize=24,valueMaxFontSize=46,pairGap=18;
-  ctx.font=font(labelFontSize,700);const labelW=ctx.measureText(item.label).width;
-  ctx.font=font(valueMaxFontSize,850);const maxValueW=ctx.measureText(displayValue).width;
-  const valueAvailableW=Math.max(24,metaW-28-labelW-pairGap);
-  const valueFontSize=Math.min(valueMaxFontSize,Math.max(22,valueMaxFontSize*valueAvailableW/Math.max(1,maxValueW)));
-  ctx.font=font(valueFontSize,850);const valueW=ctx.measureText(displayValue).width;
-  const pairW=labelW+pairGap+valueW;
-  const pairX=x+(metaW-pairW)/2;
+  const displayValue=(item.label.includes('度目')||item.label.includes('打込密度'))&&item.value.trim()!=='—'&&!/C$/i.test(item.value.trim())?item.value+'C':item.value;
+  // 横向きは項目名を上段、数値を下段に配置。フォントサイズは4項目で固定する。
+  ctx.textBaseline='middle';ctx.textAlign='center';
+  const labelFontSize=24,valueFontSize=46;
   ctx.font=font(labelFontSize,700);ctx.fillStyle=muted;
-  ctx.fillText(item.label,pairX,y+metaH/2);
+  ctx.fillText(item.label,x+metaW/2,y+metaH*.34);
   ctx.font=font(valueFontSize,850);ctx.fillStyle=ink;
-  ctx.fillText(displayValue,pairX+labelW+pairGap,y+metaH/2);
+  ctx.fillText(displayValue,x+metaW/2,y+metaH*.73);
  });
  ctx.textAlign='left';ctx.textBaseline='top';
  const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
