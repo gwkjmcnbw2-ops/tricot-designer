@@ -1413,6 +1413,14 @@ async function buildLandscapeExportCanvas(){
  for(let x=0;x<=W;x+=27){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,54);ctx.stroke();}
  ctx.restore();
 
+ // 余白だけに細い格子を配置。図面・設計情報の領域には重ねない。
+ ctx.save();ctx.strokeStyle='rgba(76,126,158,.10)';ctx.lineWidth=1;
+ for(let x=18;x<=72;x+=27){ctx.beginPath();ctx.moveTo(x,64);ctx.lineTo(x,H-145);ctx.stroke();ctx.beginPath();ctx.moveTo(W-x,64);ctx.lineTo(W-x,H-145);ctx.stroke();}
+ for(let y=72;y<=126;y+=27){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ for(let y=H-144;y<=H-18;y+=27){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ for(let x=0;x<=W;x+=27){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,54);ctx.stroke();}
+ ctx.restore();
+
  // 上端のライン。左右端で途切れないようキャンバス幅いっぱいに描画。
  const topBand=ctx.createLinearGradient(0,0,W,0);
  topBand.addColorStop(0,'#8bc5ed');topBand.addColorStop(.52,'#397fb9');topBand.addColorStop(1,'#0d477f');
@@ -1438,6 +1446,10 @@ async function buildLandscapeExportCanvas(){
  ctx.strokeStyle='rgba(201,164,83,.95)';ctx.lineWidth=5;ctx.stroke();
  ctx.beginPath();ctx.moveTo(0,H*.925);ctx.bezierCurveTo(W*.26,H*.905,W*.43,H*1.025,W*.63,H*.895);ctx.bezierCurveTo(W*.80,H*.785,W*.91,H*.795,W,H*.735);
  ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=3;ctx.stroke();
+ // シルバーの極細ラインを添え、既存のゴールド曲線に奥行きを加える。
+ ctx.beginPath();ctx.moveTo(0,H*.922);ctx.bezierCurveTo(W*.26,H*.902,W*.43,H*1.018,W*.63,H*.888);ctx.bezierCurveTo(W*.80,H*.778,W*.91,H*.788,W,H*.73);
+ ctx.strokeStyle='rgba(139,157,171,.72)';ctx.lineWidth=2;ctx.stroke();
+
  // シルバーの極細ラインを添え、既存のゴールド曲線に奥行きを加える。
  ctx.beginPath();ctx.moveTo(0,H*.922);ctx.bezierCurveTo(W*.26,H*.902,W*.43,H*1.018,W*.63,H*.888);ctx.bezierCurveTo(W*.80,H*.778,W*.91,H*.788,W,H*.73);
  ctx.strokeStyle='rgba(139,157,171,.72)';ctx.lineWidth=2;ctx.stroke();
@@ -1662,7 +1674,12 @@ async function buildPortraitExportCanvas(){
  const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,320):0;
  summaries.forEach((item,index)=>{
   const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
-  ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
+  // ごく薄い影と淡いブルーの見出し帯でカードの階層を明確にする。
+  ctx.save();ctx.shadowColor='rgba(23,59,87,.12)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+  ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.restore();
+  ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
+  ctx.fillStyle='#edf6fb';ctx.fillRect(rightX+1,y+1,rightW-2,55);
+  ctx.fillStyle='rgba(200,164,90,.92)';ctx.fillRect(rightX+1,y+54,rightW-2,2);
   const head=item.querySelector('.summary-head')?.textContent.trim()||('GB'+(index+1));
   const swatch=item.querySelector('.summary-swatch');const color=swatch?getComputedStyle(swatch).backgroundColor:'#1685d5';
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(rightX+24,y+29,10,0,Math.PI*2);ctx.fill();
