@@ -1666,7 +1666,7 @@ async function buildPortraitExportCanvas(){
 async function makeImagePdf(canvas){
  const enc=new TextEncoder();
  const ascii=s=>enc.encode(s),join=parts=>{const total=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(total);let at=0;for(const p of parts){out.set(p,at);at+=p.length;}return out;};
- const pageW=841.89,pageH=595.28,content=ascii('q\n'+pageW+' 0 0 '+pageH+' 0 0 cm\n/Im0 Do\nQ\n');
+ const portrait=canvas.height>canvas.width,pageW=portrait?595.28:841.89,pageH=portrait?841.89:595.28,content=ascii('q\n'+pageW+' 0 0 '+pageH+' 0 0 cm\n/Im0 Do\nQ\n');
  let imageBytes,filter,extra='';
  if(typeof CompressionStream==='function'){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
