@@ -846,7 +846,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 <label for="savedList">保存済みデータ</label>
 <div class="saved-row"><select id="savedList"><option value="">保存データを選択</option></select><button class="secondary" id="loadBtn">呼び出す</button></div>
 <div class="actions"><button class="primary" id="overwriteBtn" disabled>呼び出したデータを上書き保存</button></div>
-<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><button class="secondary" id="exportBtn">写真に保存（PNG）</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
+<div class="actions"><button class="secondary danger" id="deleteBtn">選択データを削除</button><button class="secondary" id="backupBtn">保存データをバックアップ</button><button class="secondary" id="restoreBtn">バックアップを復元</button><select id="exportOrientation" aria-label="印刷・保存の向き" style="width:auto;min-width:104px"><option value="landscape">横向き</option><option value="portrait">縦向き</option></select><button class="secondary" id="exportBtn">写真に保存（PNG）</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden>
 <p class="hint">③糸道描画と④設計詳細をA4横向きの1ページ画像として保存します。iPhoneでは表示画像を長押しして「写真に保存」を選んでください。印刷ボタンでは同じレイアウトの横向きA4 PDFを作成します。</p>
 <p class="hint">保存データは端末内に保存されます。JSONバックアップを別途保存しておくと、端末変更やデータ消去後にも復元できます。</p>
 </section>
@@ -1525,6 +1525,144 @@ async function buildLandscapeExportCanvas(){
  });
  return canvas;
 }
+async function buildPortraitExportCanvas(){
+ const W=3508,H=4961,canvas=document.createElement('canvas');canvas.width=5262;canvas.height=7442;
+ const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
+ // 既存レイアウト座標を維持したまま、出力ピクセル密度だけ450dpi相当に拡大。
+ ctx.scale(1.5,1.5);
+ // 明るいブルー基調。色の境目が見えないよう、近い色同士を広い範囲で緩やかに変化させる。
+ const bg=ctx.createLinearGradient(0,0,W*.92,H);
+ bg.addColorStop(0,'#f8fbff');bg.addColorStop(.22,'#f6faff');bg.addColorStop(.45,'#f1f8fd');
+ bg.addColorStop(.68,'#edf6fc');bg.addColorStop(.86,'#e9f4fb');bg.addColorStop(1,'#e5f1fa');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // 広い半径の低コントラストな光を重ね、ぼかしたような連続的な明暗にする。
+ const glow=ctx.createRadialGradient(W*.18,H*.16,0,W*.18,H*.16,W*1.05);
+ glow.addColorStop(0,'rgba(255,255,255,.42)');glow.addColorStop(.38,'rgba(255,255,255,.24)');
+ glow.addColorStop(.72,'rgba(255,255,255,.08)');glow.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ const softBlue=ctx.createRadialGradient(W*.94,H*.60,0,W*.94,H*.60,W*.95);
+ softBlue.addColorStop(0,'rgba(133,190,229,.09)');softBlue.addColorStop(.52,'rgba(160,205,235,.045)');softBlue.addColorStop(1,'rgba(160,205,235,0)');
+ ctx.fillStyle=softBlue;ctx.fillRect(0,0,W,H);
+ // 上端のライン。左右端で途切れないようキャンバス幅いっぱいに描画。
+ const topBand=ctx.createLinearGradient(0,0,W,0);
+ topBand.addColorStop(0,'#8bc5ed');topBand.addColorStop(.52,'#397fb9');topBand.addColorStop(1,'#0d477f');
+ ctx.fillStyle=topBand;ctx.fillRect(0,0,W,42);
+ ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillRect(0,42,W,5);
+ ctx.fillStyle='#c8a45a';ctx.fillRect(0,51,W,7);
+ // 右上から中央へ抜ける淡い斜めの光。
+ ctx.save();ctx.beginPath();ctx.moveTo(W*.78,58);ctx.lineTo(W,58);ctx.lineTo(W,H*.56);ctx.lineTo(W*.48,H);ctx.lineTo(W*.30,H);ctx.closePath();
+ const sheen=ctx.createLinearGradient(W*.58,H*.12,W*.92,H*.72);
+ sheen.addColorStop(0,'rgba(255,255,255,0)');sheen.addColorStop(.5,'rgba(255,255,255,.30)');sheen.addColorStop(1,'rgba(91,165,220,.08)');
+ ctx.fillStyle=sheen;ctx.fill();ctx.restore();
+ // 下部の流線。中央の設計情報エリアには濃い色を置かず、下端に向けて重ねる。
+ const wave=(fill,fromY,c1x,c1y,c2x,c2y,toY)=>{
+  ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,fromY);
+  ctx.bezierCurveTo(c1x,c1y,c2x,c2y,W,toY);
+  ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+ };
+ wave('rgba(181,218,246,.48)',H*.73,W*.20,H*.82,W*.40,H*.92,H*.62);
+ wave('rgba(111,177,224,.34)',H*.84,W*.28,H*.98,W*.60,H*.72,H*.70);
+ wave('rgba(54,132,195,.42)',H*.94,W*.42,H*1.02,W*.72,H*.78,H*.82);
+ // ゴールドの細い曲線とブルーの補助ライン。
+ ctx.beginPath();ctx.moveTo(0,H*.91);ctx.bezierCurveTo(W*.26,H*.89,W*.43,H*1.01,W*.63,H*.88);ctx.bezierCurveTo(W*.80,H*.77,W*.91,H*.78,W,H*.72);
+ ctx.strokeStyle='rgba(201,164,83,.95)';ctx.lineWidth=5;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,H*.925);ctx.bezierCurveTo(W*.26,H*.905,W*.43,H*1.025,W*.63,H*.895);ctx.bezierCurveTo(W*.80,H*.785,W*.91,H*.795,W,H*.735);
+ ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=3;ctx.stroke();
+ // 下端の帯もキャンバス左右端まで通す。
+ const bottomBand=ctx.createLinearGradient(0,H-112,W,H-8);
+ bottomBand.addColorStop(0,'#0d477f');bottomBand.addColorStop(.55,'#2f79b5');bottomBand.addColorStop(1,'#8fc5e9');
+ ctx.fillStyle=bottomBand;ctx.fillRect(0,H-92,W,92);
+ ctx.fillStyle='#c8a45a';ctx.fillRect(0,H-101,W,6);
+ ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillRect(0,H-95,W,3);
+ const margin=90,gap=0,leftW=W-margin*2,rightX=margin,rightW=W-margin*2;
+ const ink='#17232d',muted='#52616d',line='#cbdde8',pale='#f1f8fc';
+ ctx.textBaseline='top';
+ const font=(size,weight=500)=>weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
+ const wrap=(text,maxWidth,size,weight=500)=>{
+  ctx.font=font(size,weight);const out=[];let line='';
+  for(const ch of String(text??'')){
+   if(ch==='\n'){out.push(line);line='';continue;}
+   const next=line+ch;if(line&&ctx.measureText(next).width>maxWidth){out.push(line);line=ch;}else line=next;
+  }
+  if(line||!out.length)out.push(line);return out;
+ };
+ const drawWrapped=(text,x,y,maxWidth,size,color=ink,weight=500,lineH=Math.round(size*1.35),maxLines=4)=>{
+  const rows=wrap(text,maxWidth,size,weight).slice(0,maxLines);ctx.font=font(size,weight);ctx.fillStyle=color;
+  rows.forEach((t,i)=>ctx.fillText(t,x,y+i*lineH));return rows.length*lineH;
+ };
+ const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
+ if(productCode){ctx.fillStyle=ink;ctx.font=font(140,900);ctx.fillText(productCode,margin,margin-2,rightW);}
+ 
+ const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+ // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
+ sourceSvg.querySelectorAll('text').forEach(el=>{
+  if(['針位置','コース'].includes(el.textContent.trim())){el.remove();return;}
+  el.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif');
+  el.setAttribute('font-size','4');
+  el.setAttribute('font-weight','500');
+ });
+ sourceSvg.setAttribute('viewBox','18 18 324 324');
+ const vb=sourceSvg.viewBox.baseVal;const svgW=Math.max(1800,Math.round(vb.width*12)),svgH=Math.max(1800,Math.round(vb.height*12));
+ sourceSvg.setAttribute('width',svgW);sourceSvg.setAttribute('height',svgH);
+ const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
+ try{
+  const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+  const boxY=margin+190,boxH=2240,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
+  const dw=img.width*scale,dh=img.height*scale;
+  ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
+  ctx.drawImage(img,margin+(leftW-dw)/2,boxY+(boxH-dh)/2,dw,dh);
+ }finally{URL.revokeObjectURL(svgUrl);}
+ const legend=Array.from($('legend').querySelectorAll('span'));let lx=margin,ly=margin+2460;
+ legend.forEach(el=>{const dot=el.querySelector('.dot');const label=el.textContent.trim();const color=dot?getComputedStyle(dot).backgroundColor:'#52616d';
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(lx+9,ly+12,8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
+ });
+ const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
+ const metaTop=margin+2570,metaGap=12,metaH=110,metaPad=24;
+ const metaParts=meta.map(el=>({
+  label:el.querySelector('span')?.textContent||'',
+  value:el.querySelector('strong')?.textContent||''
+ }));
+ const usableMetaW=rightW-metaGap*Math.max(0,metaParts.length-1);
+ const metaW=usableMetaW/Math.max(1,metaParts.length);
+ metaParts.forEach((item,i)=>{
+  const x=rightX+i*(metaW+metaGap),y=metaTop;
+  ctx.fillStyle=pale;ctx.fillRect(x,y,metaW,metaH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(x,y,metaW,metaH);
+  const innerW=metaW-metaPad*2;
+  ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.font=font(23,650);ctx.fillStyle=muted;
+  ctx.fillText(item.label,x+metaW/2,y+18,innerW);
+  ctx.font=font(36,800);ctx.fillStyle=ink;
+  ctx.fillText(item.value,x+metaW/2,y+56,innerW);
+ });
+ ctx.textAlign='left';ctx.textBaseline='top';
+ const summaries=Array.from($('inputSummary').querySelectorAll('.summary-item'));
+ const summaryTop=metaTop+metaH+metaGap+8,available=H-130-summaryTop-35;
+ const cardGap=14,cardH=summaries.length?Math.min(available/summaries.length-cardGap,300):0;
+ summaries.forEach((item,index)=>{
+  const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
+  ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
+  const swatch=item.querySelector('.summary-swatch');const color=swatch?getComputedStyle(swatch).backgroundColor:'#1685d5';
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(rightX+24,y+29,10,0,Math.PI*2);ctx.fill();
+  const head=item.querySelector('.summary-head')?.textContent.trim()||('GB'+(index+1));
+  ctx.fillStyle=ink;ctx.font=font(29,750);ctx.fillText(head,rightX+48,y+13);
+  let yy=y+55;const primary=item.querySelector('.summary-primary .summary-cell');
+  if(primary){
+   const label=primary.querySelector('small')?.textContent||'',value=primary.querySelector('strong')?.textContent||'';
+   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,rightX+18,yy);
+   const h=drawWrapped(value,rightX+18,yy+25,rightW-36,28,ink,700,35,2);yy+=28+h+5;
+  }
+  const cells=Array.from(item.querySelectorAll('.summary-grid .summary-cell'));
+  const colGap=18,colW=(rightW-36-colGap*2)/3;
+  cells.forEach((cell,i)=>{
+   const col=i%3,row=Math.floor(i/3),x=rightX+18+col*(colW+colGap),cy=yy+row*72;
+   const label=cell.querySelector('small')?.textContent||'',value=cell.querySelector('strong')?.textContent||'';
+   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,x,cy);
+   drawWrapped(value,x,cy+28,colW-8,28,ink,700,35,2);
+  });
+ });
+ return canvas;
+}
 async function makeImagePdf(canvas){
  const enc=new TextEncoder();
  const ascii=s=>enc.encode(s),join=parts=>{const total=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(total);let at=0;for(const p of parts){out.set(p,at);at+=p.length;}return out;};
@@ -1559,17 +1697,18 @@ async function makeImagePdf(canvas){
  chunks.push(ascii(table));return new Blob(chunks,{type:'application/pdf'});
 }
 async function showExportPreview(canvas,withPdf){
+ const orientation=canvas.height>canvas.width?'縦向き':'横向き';
  const pngBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!pngBlob)throw new Error('PNG conversion failed');
  const pngUrl=URL.createObjectURL(pngBlob),old=document.getElementById('pngPreviewOverlay');
  if(old){old.querySelectorAll('[data-export-url]').forEach(el=>URL.revokeObjectURL(el.dataset.exportUrl));old.remove();}
  const overlay=document.createElement('div');overlay.id='pngPreviewOverlay';
  overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;gap:10px;';
  const bar=document.createElement('div');bar.style.cssText='width:100%;max-width:900px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:white;font-size:14px;flex-wrap:wrap;';
- const note=document.createElement('span');note.textContent=withPdf?'横向A4のPDFを開いて印刷できます。画像は長押しで写真に保存できます。':'画像を長押しして「写真に保存」';
+ const note=document.createElement('span');note.textContent=withPdf?orientation+'A4のPDFを開いて印刷できます。画像は長押しで写真に保存できます。':'画像を長押しして「写真に保存」';
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;align-items:center';
  const close=document.createElement('button');close.textContent='閉じる';close.style.cssText='padding:9px 14px;border:0;border-radius:8px;background:#fff;color:#222;font-size:14px;';
  actions.append(close);bar.append(note,actions);
- const preview=document.createElement('img');preview.src=pngUrl;preview.alt='Digital Solution A4横向き 設計図・設計詳細';preview.style.cssText='display:block;max-width:100%;max-height:calc(100% - 100px);width:auto;height:auto;object-fit:contain;background:#fff;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;';
+ const preview=document.createElement('img');preview.src=pngUrl;preview.alt='Digital Solution A4'+orientation+' 設計図・設計詳細';preview.style.cssText='display:block;max-width:100%;max-height:calc(100% - 100px);width:auto;height:auto;object-fit:contain;background:#fff;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;';
  overlay.append(bar,preview);document.body.appendChild(overlay);
  let pdfUrl=null;
  if(withPdf){
@@ -1579,14 +1718,14 @@ async function showExportPreview(canvas,withPdf){
  }
  const cleanup=()=>{URL.revokeObjectURL(pngUrl);overlay.remove();};
  close.addEventListener('click',cleanup);
- $('status').textContent=withPdf?'横向きA4のPDFを作成しました。PDFを開いて印刷してください。':'A4横向きの画像を表示しました。長押しして写真に保存してください。';
+ $('status').textContent=withPdf?'A4'+orientation+'のPDFを作成しました。PDFを開いて印刷してください。':'A4'+orientation+'の画像を表示しました。長押しして写真に保存してください。';
 }
 $('exportBtn').addEventListener('click',async()=>{
- try{const canvas=await buildLandscapeExportCanvas();await showExportPreview(canvas,false);}
+ try{const canvas=$('exportOrientation')?.value==='portrait'?await buildPortraitExportCanvas():await buildLandscapeExportCanvas();await showExportPreview(canvas,false);}
  catch(err){console.error(err);$('status').textContent='画像を作成できませんでした。もう一度お試しください。';}
 });
 $('printBtn').addEventListener('click',async()=>{
- try{const canvas=await buildLandscapeExportCanvas();await showExportPreview(canvas,true);}
+ try{const canvas=$('exportOrientation')?.value==='portrait'?await buildPortraitExportCanvas():await buildLandscapeExportCanvas();await showExportPreview(canvas,true);}
  catch(err){console.error(err);$('status').textContent='PDFを作成できませんでした。もう一度お試しください。';}
 });
 
