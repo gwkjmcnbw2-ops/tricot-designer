@@ -1651,7 +1651,7 @@ async function buildPortraitExportCanvas(){
   if(primary){
    const label=primary.querySelector('small')?.textContent||'',value=primary.querySelector('strong')?.textContent||'';
    ctx.fillStyle=muted;ctx.font=font(26,600);ctx.fillText(label,rightX+18,yy);
-   drawWrapped(value,rightX+18,yy+30,rightW-36,34,ink,700,42,2);
+   drawWrapped(value,rightX+18,yy+30,rightW-36,44,ink,700,54,2);
   }
   const cells=Array.from(item.querySelectorAll('.summary-grid .summary-cell'))
    .filter(cell=>(cell.querySelector('small')?.textContent||'').trim()!=='糸色');
