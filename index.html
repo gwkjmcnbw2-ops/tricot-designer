@@ -1478,11 +1478,11 @@ async function buildLandscapeExportCanvas(){
  };
  const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
  if(productCode){ctx.fillStyle=ink;ctx.font=font(140,900);ctx.fillText(productCode,rightX,margin-2,rightW);}
- // 右下に大きな赤字・赤枠の機密表示。下端の装飾帯とは重ねない。
- const confW=560,confH=112,confX=W-margin-confW,confY=H-margin-confH-20;
- ctx.save();ctx.strokeStyle='#c62828';ctx.fillStyle='#c62828';ctx.lineWidth=6;
+ // 左上の余白に機密表示。描画枠の上端より上に収めて重なりを防ぐ。
+ const confW=520,confH=66,confX=margin,confY=66;
+ ctx.save();ctx.strokeStyle='#c62828';ctx.fillStyle='#c62828';ctx.lineWidth=5;
  ctx.strokeRect(confX,confY,confW,confH);
- ctx.font=font(66,900);ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font=font(42,900);ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.fillText('CONFIDENTIAL',confX+confW/2,confY+confH/2);
  ctx.restore();ctx.textAlign='left';ctx.textBaseline='top';
  ctx.fillStyle=muted;ctx.font=font(52,700);ctx.fillText('設計詳細',rightX,margin+158);
