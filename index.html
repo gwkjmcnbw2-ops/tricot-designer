@@ -1393,13 +1393,19 @@ async function buildLandscapeExportCanvas(){
  // 既存レイアウト座標を維持したまま、出力ピクセル密度だけ450dpi相当に拡大。
  ctx.scale(1.5,1.5);
  // 明るいブルー基調の背景。上下のアクセントラインはキャンバス端まで伸ばす。
- const bg=ctx.createLinearGradient(0,0,W,H);
- bg.addColorStop(0,'#f8fcff');bg.addColorStop(.48,'#eaf5ff');bg.addColorStop(1,'#cfe7fb');
+ // 色の切り替わりを感じさせない、多段階の淡いブルーグラデーション。
+ const bg=ctx.createLinearGradient(0,0,W*.92,H);
+ bg.addColorStop(0,'#fbfdff');bg.addColorStop(.18,'#f7fbff');bg.addColorStop(.38,'#f0f8ff');
+ bg.addColorStop(.58,'#e8f4fd');bg.addColorStop(.78,'#deeffb');bg.addColorStop(1,'#d5eafb');
  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- // 左上から中央にかけて、白い透明感を残す柔らかな光。
- const glow=ctx.createRadialGradient(W*.16,H*.18,10,W*.16,H*.18,W*.72);
- glow.addColorStop(0,'rgba(255,255,255,.96)');glow.addColorStop(.58,'rgba(255,255,255,.34)');glow.addColorStop(1,'rgba(255,255,255,0)');
+ // 大きく柔らかな光を重ね、境界のない自然な明暗にする。
+ const glow=ctx.createRadialGradient(W*.20,H*.20,0,W*.20,H*.20,W*.88);
+ glow.addColorStop(0,'rgba(255,255,255,.88)');glow.addColorStop(.32,'rgba(255,255,255,.54)');
+ glow.addColorStop(.68,'rgba(255,255,255,.18)');glow.addColorStop(1,'rgba(255,255,255,0)');
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ const softBlue=ctx.createRadialGradient(W*.92,H*.56,0,W*.92,H*.56,W*.72);
+ softBlue.addColorStop(0,'rgba(133,190,229,.16)');softBlue.addColorStop(.55,'rgba(160,205,235,.07)');softBlue.addColorStop(1,'rgba(160,205,235,0)');
+ ctx.fillStyle=softBlue;ctx.fillRect(0,0,W,H);
  // 上端のライン。左右端で途切れないようキャンバス幅いっぱいに描画。
  const topBand=ctx.createLinearGradient(0,0,W,0);
  topBand.addColorStop(0,'#8bc5ed');topBand.addColorStop(.52,'#397fb9');topBand.addColorStop(1,'#0d477f');
@@ -1464,7 +1470,6 @@ async function buildLandscapeExportCanvas(){
  const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
  try{
   const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
-  ctx.fillStyle=muted;ctx.font=font(52,700);ctx.fillText('デザインイメージ',margin,margin+2);
   const boxY=margin+54,boxH=H-margin*2-110,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
   const dw=img.width*scale,dh=img.height*scale;
   ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
