@@ -813,7 +813,7 @@ input.input-error{border-color:#d84b4b!important;background:#fff7f6!important;bo
 </section>
 <section class="card" id="panel-details">
 <h2>④ 設計詳細</h2>
-<div class="design-meta"><div class="design-meta-item"><span>ゲージ</span><strong id="designGauge">28G</strong></div><div class="design-meta-item"><span>度目 C</span><strong id="designStitchC">—</strong></div><div class="design-meta-item"><span>仕上げ密度</span><strong id="designDensity">38W/70C</strong></div><div class="design-meta-item design-meta-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div></div>
+<div class="design-meta"><div class="design-meta-item"><span>ゲージ</span><strong id="designGauge">28G</strong></div><div class="design-meta-item"><span>打込密度</span><strong id="designStitchC">—</strong></div><div class="design-meta-item"><span>仕上げ密度</span><strong id="designDensity">38W/70C</strong></div><div class="design-meta-item design-meta-total"><span>理論目付 合計</span><strong id="totalGsm">—</strong></div></div>
 <div class="guidebars" id="guidebars"></div>
 <p class="hint guidebar-hint">糸道の色と対応するGBの色を統一しています。</p>
 <div id="inputSummary" class="summary-list"></div>
@@ -1565,7 +1565,7 @@ async function buildLandscapeExportCanvas(){
   ctx.textBaseline='middle';ctx.textAlign='left';
   ctx.font=font(26,700);const labelW=ctx.measureText(item.label).width;
   ctx.font=font(58,850);const valueW=ctx.measureText(displayValue).width;
-  const pairGap=18,pairW=labelW+pairGap+valueW;
+  const pairGap=28,pairW=labelW+pairGap+valueW;
   const pairX=x+(metaW-pairW)/2;
   ctx.font=font(26,700);ctx.fillStyle=muted;
   ctx.fillText(item.label,pairX,y+metaH/2);
@@ -1743,7 +1743,7 @@ async function buildPortraitExportCanvas(){
   ctx.textBaseline='middle';ctx.textAlign='left';
   ctx.font=font(26,700);const labelW=ctx.measureText(item.label).width;
   ctx.font=font(58,850);const valueW=ctx.measureText(displayValue).width;
-  const pairGap=18,pairW=labelW+pairGap+valueW;
+  const pairGap=28,pairW=labelW+pairGap+valueW;
   const pairX=x+(metaW-pairW)/2;
   ctx.font=font(26,700);ctx.fillStyle=muted;
   ctx.fillText(item.label,pairX,y+metaH/2);
