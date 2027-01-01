@@ -1392,19 +1392,18 @@ async function buildLandscapeExportCanvas(){
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
  // 既存レイアウト座標を維持したまま、出力ピクセル密度だけ450dpi相当に拡大。
  ctx.scale(1.5,1.5);
- // 明るいブルー基調の背景。上下のアクセントラインはキャンバス端まで伸ばす。
- // 色の切り替わりを感じさせない、多段階の淡いブルーグラデーション。
+ // 明るいブルー基調。色の境目が見えないよう、近い色同士を広い範囲で緩やかに変化させる。
  const bg=ctx.createLinearGradient(0,0,W*.92,H);
- bg.addColorStop(0,'#fbfdff');bg.addColorStop(.18,'#f7fbff');bg.addColorStop(.38,'#f0f8ff');
- bg.addColorStop(.58,'#e8f4fd');bg.addColorStop(.78,'#deeffb');bg.addColorStop(1,'#d5eafb');
+ bg.addColorStop(0,'#f8fbff');bg.addColorStop(.22,'#f6faff');bg.addColorStop(.45,'#f1f8fd');
+ bg.addColorStop(.68,'#edf6fc');bg.addColorStop(.86,'#e9f4fb');bg.addColorStop(1,'#e5f1fa');
  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- // 大きく柔らかな光を重ね、境界のない自然な明暗にする。
- const glow=ctx.createRadialGradient(W*.20,H*.20,0,W*.20,H*.20,W*.88);
- glow.addColorStop(0,'rgba(255,255,255,.88)');glow.addColorStop(.32,'rgba(255,255,255,.54)');
- glow.addColorStop(.68,'rgba(255,255,255,.18)');glow.addColorStop(1,'rgba(255,255,255,0)');
+ // 広い半径の低コントラストな光を重ね、ぼかしたような連続的な明暗にする。
+ const glow=ctx.createRadialGradient(W*.18,H*.16,0,W*.18,H*.16,W*1.05);
+ glow.addColorStop(0,'rgba(255,255,255,.42)');glow.addColorStop(.38,'rgba(255,255,255,.24)');
+ glow.addColorStop(.72,'rgba(255,255,255,.08)');glow.addColorStop(1,'rgba(255,255,255,0)');
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
- const softBlue=ctx.createRadialGradient(W*.92,H*.56,0,W*.92,H*.56,W*.72);
- softBlue.addColorStop(0,'rgba(133,190,229,.16)');softBlue.addColorStop(.55,'rgba(160,205,235,.07)');softBlue.addColorStop(1,'rgba(160,205,235,0)');
+ const softBlue=ctx.createRadialGradient(W*.94,H*.60,0,W*.94,H*.60,W*.95);
+ softBlue.addColorStop(0,'rgba(133,190,229,.09)');softBlue.addColorStop(.52,'rgba(160,205,235,.045)');softBlue.addColorStop(1,'rgba(160,205,235,0)');
  ctx.fillStyle=softBlue;ctx.fillRect(0,0,W,H);
  // 上端のライン。左右端で途切れないようキャンバス幅いっぱいに描画。
  const topBand=ctx.createLinearGradient(0,0,W,0);
@@ -1454,7 +1453,7 @@ async function buildLandscapeExportCanvas(){
   rows.forEach((t,i)=>ctx.fillText(t,x,y+i*lineH));return rows.length*lineH;
  };
  const productCode=String($('saveName')?.value||activeSavedName||$('savedList')?.value||'').trim();
- if(productCode){ctx.fillStyle=ink;ctx.font=font(108,900);ctx.fillText(productCode,rightX,margin-2,rightW);}
+ if(productCode){ctx.fillStyle=ink;ctx.font=font(140,900);ctx.fillText(productCode,rightX,margin-2,rightW);}
  ctx.fillStyle=muted;ctx.font=font(52,700);ctx.fillText('設計詳細',rightX,margin+158);
  const sourceSvg=$('diagram').cloneNode(true);sourceSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
  // 印刷・画像保存では軸タイトルだけを除き、針位置・コースの目盛り数字は残す。
