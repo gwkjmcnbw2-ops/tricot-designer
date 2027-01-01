@@ -1507,20 +1507,20 @@ async function buildLandscapeExportCanvas(){
   const swatch=item.querySelector('.summary-swatch');const color=swatch?getComputedStyle(swatch).backgroundColor:'#1685d5';
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(rightX+24,y+29,10,0,Math.PI*2);ctx.fill();
   const head=item.querySelector('.summary-head')?.textContent.trim()||('GB'+(index+1));
-  ctx.fillStyle=ink;ctx.font=font(29,750);ctx.fillText(head,rightX+48,y+13);
+  ctx.fillStyle=ink;ctx.font=font(35,750);ctx.fillText(head,rightX+48,y+13);
   let yy=y+55;const primary=item.querySelector('.summary-primary .summary-cell');
   if(primary){
    const label=primary.querySelector('small')?.textContent||'',value=primary.querySelector('strong')?.textContent||'';
-   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,rightX+18,yy);
-   const h=drawWrapped(value,rightX+18,yy+25,rightW-36,28,ink,700,35,2);yy+=28+h+5;
+   ctx.fillStyle=muted;ctx.font=font(26,600);ctx.fillText(label,rightX+18,yy);
+   const h=drawWrapped(value,rightX+18,yy+30,rightW-36,34,ink,700,42,2);yy+=30+h+6;
   }
   const cells=Array.from(item.querySelectorAll('.summary-grid .summary-cell'));
   const colGap=18,colW=(rightW-36-colGap*2)/3;
   cells.forEach((cell,i)=>{
-   const col=i%3,row=Math.floor(i/3),x=rightX+18+col*(colW+colGap),cy=yy+row*72;
+   const col=i%3,row=Math.floor(i/3),x=rightX+18+col*(colW+colGap),cy=yy+row*84;
    const label=cell.querySelector('small')?.textContent||'',value=cell.querySelector('strong')?.textContent||'';
-   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,x,cy);
-   drawWrapped(value,x,cy+28,colW-8,28,ink,700,35,2);
+   ctx.fillStyle=muted;ctx.font=font(26,600);ctx.fillText(label,x,cy);
+   drawWrapped(value,x,cy+34,colW-8,34,ink,700,42,2);
   });
  });
  return canvas;
@@ -1645,20 +1645,20 @@ async function buildPortraitExportCanvas(){
   const swatch=item.querySelector('.summary-swatch');const color=swatch?getComputedStyle(swatch).backgroundColor:'#1685d5';
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(rightX+24,y+29,10,0,Math.PI*2);ctx.fill();
   const head=item.querySelector('.summary-head')?.textContent.trim()||('GB'+(index+1));
-  ctx.fillStyle=ink;ctx.font=font(29,750);ctx.fillText(head,rightX+48,y+13);
+  ctx.fillStyle=ink;ctx.font=font(35,750);ctx.fillText(head,rightX+48,y+13);
   let yy=y+55;const primary=item.querySelector('.summary-primary .summary-cell');
   if(primary){
    const label=primary.querySelector('small')?.textContent||'',value=primary.querySelector('strong')?.textContent||'';
-   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,rightX+18,yy);
-   const h=drawWrapped(value,rightX+18,yy+25,rightW-36,28,ink,700,35,2);yy+=28+h+5;
+   ctx.fillStyle=muted;ctx.font=font(26,600);ctx.fillText(label,rightX+18,yy);
+   const h=drawWrapped(value,rightX+18,yy+30,rightW-36,34,ink,700,42,2);yy+=30+h+6;
   }
   const cells=Array.from(item.querySelectorAll('.summary-grid .summary-cell'));
   const colGap=18,colW=(rightW-36-colGap*2)/3;
   cells.forEach((cell,i)=>{
-   const col=i%3,row=Math.floor(i/3),x=rightX+18+col*(colW+colGap),cy=yy+row*72;
+   const col=i%3,row=Math.floor(i/3),x=rightX+18+col*(colW+colGap),cy=yy+row*84;
    const label=cell.querySelector('small')?.textContent||'',value=cell.querySelector('strong')?.textContent||'';
-   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,x,cy);
-   drawWrapped(value,x,cy+28,colW-8,28,ink,700,35,2);
+   ctx.fillStyle=muted;ctx.font=font(26,600);ctx.fillText(label,x,cy);
+   drawWrapped(value,x,cy+34,colW-8,34,ink,700,42,2);
   });
  });
  return canvas;
