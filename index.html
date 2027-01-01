@@ -1622,6 +1622,16 @@ async function buildPortraitExportCanvas(){
  ctx.fillStyle=bottomBand;ctx.fillRect(0,H-92,W,92);
  ctx.fillStyle='#c8a45a';ctx.fillRect(0,H-101,W,6);
  ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillRect(0,H-95,W,3);
+  // 下端の帯に控えめなフッターを配置。図面・設計詳細の領域には干渉させない。
+  ctx.save();ctx.textBaseline='top';ctx.fillStyle='rgba(255,255,255,.78)';
+  ctx.textAlign='center';ctx.font='650 18px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';ctx.fillText('ENGINEERED STRUCTURE. PRECISE DESIGN.',W/2,H-82);
+  ctx.font='600 17px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
+  ctx.textAlign='left';ctx.fillText('DIGITAL SOLUTION',90,H-45);
+  ctx.textAlign='center';ctx.fillText('TEXTILE ENGINEERING',W/2,H-45);
+  ctx.textAlign='right';ctx.fillText('INTERNAL USE ONLY',W-90,H-45);
+  ctx.strokeStyle='rgba(200,164,90,.78)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(W*.30,H-49);ctx.lineTo(W*.30,H-31);ctx.moveTo(W*.70,H-49);ctx.lineTo(W*.70,H-31);ctx.stroke();
+  ctx.restore();
  const margin=90,gap=0,leftW=W-margin*2,rightX=margin,rightW=W-margin*2;
  const ink='#17232d',muted='#52616d',line='#cbdde8',pale='#f1f8fc';
  ctx.textBaseline='top';
