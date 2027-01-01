@@ -1526,9 +1526,9 @@ async function buildLandscapeExportCanvas(){
  return canvas;
 }
 async function buildPortraitExportCanvas(){
- const W=3508,H=4961,canvas=document.createElement('canvas');canvas.width=3508;canvas.height=4961;
+ const W=3508,H=4961,canvas=document.createElement('canvas');canvas.width=5262;canvas.height=7442;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
- // 既存レイアウト座標を維持したまま、出力ピクセル密度だけ450dpi相当に拡大。
+ // 以前の高解像度出力に戻す。論理レイアウトは3508×4961、実画素は1.5倍。
  ctx.scale(1.5,1.5);
  // 明るいブルー基調。色の境目が見えないよう、近い色同士を広い範囲で緩やかに変化させる。
  const bg=ctx.createLinearGradient(0,0,W*.92,H);
@@ -1607,18 +1607,18 @@ async function buildPortraitExportCanvas(){
  const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sourceSvg)],{type:'image/svg+xml;charset=utf-8'}));
  try{
   const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
-  const boxY=margin+190,boxH=2240,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
+  const boxY=margin+190,boxH=2600,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
   const dw=img.width*scale,dh=img.height*scale;
   ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
   ctx.drawImage(img,margin+(leftW-dw)/2,boxY+(boxH-dh)/2,dw,dh);
  }finally{URL.revokeObjectURL(svgUrl);}
- const legend=Array.from($('legend').querySelectorAll('span'));let lx=margin,ly=margin+2460;
+ const legend=Array.from($('legend').querySelectorAll('span'));let lx=margin,ly=margin+2820;
  legend.forEach(el=>{const dot=el.querySelector('.dot');const label=el.textContent.trim();const color=dot?getComputedStyle(dot).backgroundColor:'#52616d';
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(lx+9,ly+12,8,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=muted;ctx.font=font(22,600);ctx.fillText(label,lx+25,ly);lx+=ctx.measureText(label).width+68;
  });
  const meta=Array.from(document.querySelectorAll('#panel-details .design-meta-item'));
- const metaTop=margin+2570,metaGap=12,metaH=110,metaPad=24;
+ const metaTop=margin+2930,metaGap=12,metaH=110,metaPad=24;
  const metaParts=meta.map(el=>({
   label:el.querySelector('span')?.textContent||'',
   value:el.querySelector('strong')?.textContent||''
