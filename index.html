@@ -1387,6 +1387,20 @@ $('deleteBtn').addEventListener('click',async()=>{const name=$('savedList').valu
 $('backupBtn').addEventListener('click',async()=>{const saved=await getSaved();const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tricot-designer-backup.json';a.click();URL.revokeObjectURL(url);});
 $('restoreBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||typeof imported!=='object'||Array.isArray(imported))throw new Error('invalid');const current=await getSaved();await storeSaved({...current,...imported});await refreshSaved();$('status').textContent='バックアップを復元しました。';}catch(err){$('status').textContent='バックアップファイルを読み込めません。JSON形式を確認してください。';}e.target.value='';});
+function drawExportRaisedFrame(ctx,x,y,w,h,fillColor,lineColor='#7892a6',shadowBlur=12,shadowY=4){
+ // 印刷・保存用の立体枠。通常画面のCSSや描画には影響させない。
+ ctx.save();
+ ctx.shadowColor='rgba(20,48,72,.18)';ctx.shadowBlur=shadowBlur;ctx.shadowOffsetX=0;ctx.shadowOffsetY=shadowY;
+ ctx.fillStyle=fillColor;ctx.fillRect(x,y,w,h);
+ ctx.restore();
+ ctx.save();
+ ctx.lineWidth=3;ctx.strokeStyle=lineColor;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+ ctx.beginPath();ctx.moveTo(x+1,y+h-1);ctx.lineTo(x+1,y+1);ctx.lineTo(x+w-1,y+1);
+ ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x+1,y+h-1);ctx.lineTo(x+w-1,y+h-1);ctx.lineTo(x+w-1,y+1);
+ ctx.strokeStyle='rgba(30,58,79,.28)';ctx.lineWidth=3;ctx.stroke();
+ ctx.restore();
+}
 async function buildLandscapeExportCanvas(){
  const W=3508,H=2480,canvas=document.createElement('canvas');canvas.width=5262;canvas.height=3720;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas unavailable');
@@ -1514,7 +1528,7 @@ async function buildLandscapeExportCanvas(){
   const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
   const boxY=margin+54,boxH=H-margin*2-110,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
   const dw=img.width*scale,dh=img.height*scale;
-  ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
+  drawExportRaisedFrame(ctx,margin,boxY,leftW,boxH,'#fbfcfd',line,16,5);
   ctx.drawImage(img,margin+(leftW-dw)/2,boxY+(boxH-dh)/2,dw,dh);
  }finally{URL.revokeObjectURL(svgUrl);}
  const legend=Array.from($('legend').querySelectorAll('span'));let lx=margin,ly=H-margin-28;
@@ -1532,7 +1546,7 @@ async function buildLandscapeExportCanvas(){
  const metaW=usableMetaW/Math.max(1,metaParts.length);
  metaParts.forEach((item,i)=>{
   const x=rightX+i*(metaW+metaGap),y=metaTop;
-  ctx.fillStyle=pale;ctx.fillRect(x,y,metaW,metaH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(x,y,metaW,metaH);
+  drawExportRaisedFrame(ctx,x,y,metaW,metaH,pale,line,9,3);
   const innerW=metaW-metaPad*2;
   ctx.textAlign='center';ctx.textBaseline='top';
   ctx.font=font(23,650);ctx.fillStyle=muted;
@@ -1547,9 +1561,7 @@ async function buildLandscapeExportCanvas(){
  summaries.forEach((item,index)=>{
   const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
   // ごく薄い影と淡いブルーの見出し帯でカードの階層を明確にする。
-  ctx.save();ctx.shadowColor='rgba(23,59,87,.12)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
-  ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.restore();
-  ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
+  drawExportRaisedFrame(ctx,rightX,y,rightW,cardH,'#fff',line,13,4);
   ctx.fillStyle='#edf6fb';ctx.fillRect(rightX+1,y+1,rightW-2,55);
   ctx.fillStyle='rgba(200,164,90,.92)';ctx.fillRect(rightX+1,y+54,rightW-2,2);
   const swatch=item.querySelector('.summary-swatch');const color=swatch?getComputedStyle(swatch).backgroundColor:'#1685d5';
@@ -1676,7 +1688,7 @@ async function buildPortraitExportCanvas(){
   const img=new Image();img.src=svgUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
   const boxY=margin+190,boxH=2900,scale=Math.min((leftW-26)/img.width,(boxH-26)/img.height);
   const dw=img.width*scale,dh=img.height*scale;
-  ctx.fillStyle='#fbfcfd';ctx.fillRect(margin,boxY,leftW,boxH);ctx.strokeStyle=line;ctx.lineWidth=3;ctx.strokeRect(margin,boxY,leftW,boxH);
+  drawExportRaisedFrame(ctx,margin,boxY,leftW,boxH,'#fbfcfd',line,16,5);
   ctx.drawImage(img,margin+(leftW-dw)/2,boxY+(boxH-dh)/2,dw,dh);
  }finally{URL.revokeObjectURL(svgUrl);}
  const legend=Array.from($('legend').querySelectorAll('span'));let lx=margin,ly=margin+3120;
@@ -1694,7 +1706,7 @@ async function buildPortraitExportCanvas(){
  const metaW=usableMetaW/Math.max(1,metaParts.length);
  metaParts.forEach((item,i)=>{
   const x=rightX+i*(metaW+metaGap),y=metaTop;
-  ctx.fillStyle=pale;ctx.fillRect(x,y,metaW,metaH);ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(x,y,metaW,metaH);
+  drawExportRaisedFrame(ctx,x,y,metaW,metaH,pale,line,9,3);
   const innerW=metaW-metaPad*2;
   ctx.textAlign='center';ctx.textBaseline='top';
   ctx.font=font(23,650);ctx.fillStyle=muted;
@@ -1709,9 +1721,7 @@ async function buildPortraitExportCanvas(){
  summaries.forEach((item,index)=>{
   const y=summaryTop+index*(cardH+cardGap);if(y+cardH>H-margin)return;
   // ごく薄い影と淡いブルーの見出し帯でカードの階層を明確にする。
-  ctx.save();ctx.shadowColor='rgba(23,59,87,.12)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
-  ctx.fillStyle='#fff';ctx.fillRect(rightX,y,rightW,cardH);ctx.restore();
-  ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(rightX,y,rightW,cardH);
+  drawExportRaisedFrame(ctx,rightX,y,rightW,cardH,'#fff',line,13,4);
   ctx.fillStyle='#edf6fb';ctx.fillRect(rightX+1,y+1,rightW-2,55);
   ctx.fillStyle='rgba(200,164,90,.92)';ctx.fillRect(rightX+1,y+54,rightW-2,2);
   const head=item.querySelector('.summary-head')?.textContent.trim()||('GB'+(index+1));
