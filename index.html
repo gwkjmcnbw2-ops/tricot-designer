@@ -1154,28 +1154,18 @@ function draw(){
   const ry=Math.max(2.4,yPitch*.64);
   let loopGradientIndex=0;
   for(const p of loopGroups.values()){
-   // 下部は全GBを同じ軌道に重ね、上部に向かって段階的に左右へ広げる。
+   // 各GBを正確な楕円で描画。下部は薄く、上部に向かって各色の重なりを見せる。
    const layers=[...p.layers.entries()].sort((a,b)=>a[0]-b[0]).slice(0,4);
-   const loopCy=p.y-ry*.91;
    layers.forEach(([barIndex,layerOpacity],layerIndex)=>{
-    const strokeWidth='.52'; // ニードルループの線幅は糸線幅とは独立して固定。
+    const inset=layerIndex;
+    const layerRx=Math.max(.35,rx-inset*.13);
+    const layerRy=Math.max(1.2,ry-inset*.28);
+    const strokeWidth='.52'; // ニードルループの線幅は固定。
     const loopOpacity=(layerOpacity*.78).toFixed(3);
+    const loopCy=p.y-ry*.91;
     const gradientId='needleLoopGrad'+(loopGradientIndex++);
     const loopColor=colorFor(barIndex);
-    const spread=(layerIndex-(layers.length-1)/2)*xPitch*.10;
-    const points=[];
-    const steps=64;
-    for(let step=0;step<=steps;step++){
-     const angle=(Math.PI*2*step)/steps;
-     const sin=Math.sin(angle);
-     // 下半分（sin>=0）は完全に同じ位置。上半分だけ滑らかに分離させる。
-     const upperFactor=Math.pow(Math.max(0,-sin),1.35);
-     const xx=p.x+rx*Math.cos(angle)+spread*upperFactor;
-     const yy=loopCy+ry*sin;
-     points.push((step===0?'M':'L')+xx.toFixed(2)+','+yy.toFixed(2));
-    }
-    const loopPath=points.join(' ');
-    svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-ry).toFixed(2)}" x2="0" y2="${(loopCy+ry).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${loopOpacity}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.30).toFixed(3)}"/></linearGradient></defs><path d="${loopPath}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-layerRy).toFixed(2)}" x2="0" y2="${(loopCy+layerRy).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${loopOpacity}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.30).toFixed(3)}"/></linearGradient></defs><ellipse cx="${p.x.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}"/>`;
    });
   }
  }
