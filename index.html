@@ -1161,8 +1161,10 @@ function draw(){
     const layerRy=Math.max(1.2,ry-inset*.28);
     const strokeWidth='.52';
     const loopOpacity=(layerOpacity*.78).toFixed(3);
-    // 楕円の基準サイズ・針位置は維持し、縦位置のみ上げてコース線を下部へ通す。
-    svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${(p.y-layerRy*.84).toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="${colorFor(barIndex)}" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
+    // 全レイヤーで楕円の中心位置を共通化し、重ねても上下にずれないようにする。
+    // 外側の基準寸法は従来どおり。内側だけをわずかに小さくして色を分ける。
+    const loopCy=p.y-ry*.84;
+    svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="${colorFor(barIndex)}" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
    });
   }
  }
