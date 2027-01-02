@@ -1159,7 +1159,8 @@ function draw(){
    layers.forEach(([barIndex,layerOpacity],layerIndex)=>{
     const inset=layerIndex;
     const layerRx=Math.max(.35,rx-inset*.13);
-    const layerRy=Math.max(1.2,ry-inset*.28);
+    // 縦半径は共通にして全楕円の上下端を一致させ、横半径だけを変えて上部に重なりを見せる。
+    const layerRy=ry;
     const strokeWidth='.52'; // ニードルループの線幅は固定。
     const loopOpacity=(layerOpacity*.78).toFixed(3);
     const loopCy=p.y-ry*.91;
