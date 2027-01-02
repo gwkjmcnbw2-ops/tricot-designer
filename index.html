@@ -1157,16 +1157,17 @@ function draw(){
    // 各GBを正確な楕円で描画。下部は薄く、上部に向かって各色の重なりを見せる。
    const layers=[...p.layers.entries()].sort((a,b)=>a[0]-b[0]).slice(0,4);
    layers.forEach(([barIndex,layerOpacity],layerIndex)=>{
-    const inset=layerIndex;
-    const layerRx=Math.max(.35,rx-inset*.13);
-    // 縦半径は共通にして全楕円の上下端を一致させ、横半径だけを変えて上部に重なりを見せる。
+    // 楕円の形状・大きさは全GBで統一し、中心位置だけを左右に分ける。
+    // 下部はほぼ一体に見える濃さ、上部は各GBの線が判別できる濃さにする。
+    const layerRx=rx;
     const layerRy=ry;
     const strokeWidth='.52'; // ニードルループの線幅は固定。
-    const loopOpacity=(layerOpacity*.78).toFixed(3);
     const loopCy=p.y-ry*.91;
+    const centerSpread=xPitch*.22;
+    const layerCx=p.x+(layerIndex-(layers.length-1)/2)*centerSpread;
     const gradientId='needleLoopGrad'+(loopGradientIndex++);
     const loopColor=colorFor(barIndex);
-    svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-layerRy).toFixed(2)}" x2="0" y2="${(loopCy+layerRy).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${loopOpacity}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.30).toFixed(3)}"/></linearGradient></defs><ellipse cx="${p.x.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}"/>`;
+    svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-layerRy).toFixed(2)}" x2="0" y2="${(loopCy+layerRy).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.94).toFixed(3)}"/><stop offset="48%" stop-color="${(loopColor)}" stop-opacity="${(layerOpacity*.58).toFixed(3)}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.07).toFixed(3)}"/></linearGradient></defs><ellipse cx="${layerCx.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}"/>`;
    });
   }
  }
