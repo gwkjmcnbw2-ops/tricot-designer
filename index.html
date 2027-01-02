@@ -1037,7 +1037,7 @@ function draw(){
  diagramFullHeight=H;
  $('diagram').setAttribute('viewBox',viewX+' '+viewY+' '+viewW+' '+viewH);
  // dtexから見かけの糸径を一元計算。GB・糸タイプに関係なく同じ繊度なら同じ基準太さ。
- const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(.30,Math.min(3.0,.78*Math.sqrt(d/75))):.78;};
+ const lineWidth=i=>{const d=Number(state.fineness[i]);return Number.isFinite(d)&&d>0?Math.max(.23,Math.min(2.4,.62*Math.sqrt(d/75))):.62;};
  const pathFor=(pts,type,width)=>{
   if(pts.length<2)return '';const xy=pts.map(p=>p.split(',').map(Number));
   if(type==='DTY'){let out=[];for(let j=0;j<xy.length-1;j++){const x1=xy[j][0],y1=xy[j][1],x2=xy[j+1][0],y2=xy[j+1][1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(8,Math.ceil(len/2.5));for(let k=(j===0?0:1);k<=steps;k++){const t=k/steps,phase=t*len*2*Math.PI/5.5,amp=Math.max(.35,width*.22),off=Math.sin(phase)*amp;out.push([x1+dx*t+nx*off,y1+dy*t+ny*off]);}}return 'M'+out.map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' L');}
@@ -1164,7 +1164,7 @@ function draw(){
     const loopOpacity=(layerOpacity*.78).toFixed(3);
     // 全レイヤーで楕円の中心位置を共通化し、重ねても上下にずれないようにする。
     // 楕円上部は色を見せ、下部は透過させて重なりを控えめに表現する。
-    const loopCy=p.y-ry*.89;
+    const loopCy=p.y-ry*.91;
     const gradientId='needleLoopGrad'+(loopGradientIndex++);
     const loopColor=colorFor(barIndex);
     svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-layerRy).toFixed(2)}" x2="0" y2="${(loopCy+layerRy).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${loopOpacity}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.30).toFixed(3)}"/></linearGradient></defs><ellipse cx="${p.x.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}"/>`;
