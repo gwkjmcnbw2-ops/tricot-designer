@@ -1157,7 +1157,8 @@ function draw(){
    // 本数はラベルや重ね描きではなく、ループ線そのものの太さと濃さだけで区別する。
    const strokeWidth=count===1?'.48':count===2?'.76':'1.08';
    const loopOpacity=(p.opacity*(count===1?.48:count===2?.72:.96)).toFixed(3);
-   svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
+   // 楕円の大きさと針位置は維持し、縦位置だけ上げてコース線が楕円の下部を通るようにする。
+   svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${(p.y-ry*.55).toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
   }
  }
  if(!densityError&&(state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal'))!=='only'){
