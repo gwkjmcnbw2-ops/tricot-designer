@@ -1135,10 +1135,10 @@ function draw(){
      const p={x:(sx(a)+sx(b))/2,y:y(c-1)};
      loopSegment.push(p);
      const key=p.x.toFixed(2)+','+p.y.toFixed(2);
-     if(!loopGroups.has(key))loopGroups.set(key,{...p,count:0,opacity:0});
+     if(!loopGroups.has(key))loopGroups.set(key,{...p,layers:new Map()});
      const group=loopGroups.get(key);
-     group.count++;
-     group.opacity=Math.max(group.opacity,opacity*focusOpacity);
+     const previous=group.layers.get(i)??0;
+     group.layers.set(i,Math.max(previous,opacity*focusOpacity));
     }
     if(loopSegment.length)loopSegments.push(loopSegment);
     if((state.needleLoopMode||'normal')!=='only'){
@@ -1153,12 +1153,17 @@ function draw(){
   const rx=Math.max(.65,Math.min(1.15,xPitch*.18));
   const ry=Math.max(2.4,yPitch*.64);
   for(const p of loopGroups.values()){
-   const count=Math.min(3,p.count);
-   // 本数はラベルや重ね描きではなく、ループ線そのものの太さと濃さだけで区別する。
-   const strokeWidth=count===1?'.48':count===2?'.76':'1.08';
-   const loopOpacity=(p.opacity*(count===1?.48:count===2?.72:.96)).toFixed(3);
-   // 楕円の大きさと針位置は維持し、縦位置だけ上げてコース線が楕円の下部を通るようにする。
-   svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${(p.y-ry*.82).toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="none" stroke="#536b7d" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
+   // GB1を最外周に置き、GB番号が大きいバーほど内側へ重ねる。
+   const layers=[...p.layers.entries()].sort((a,b)=>a[0]-b[0]).slice(0,4);
+   layers.forEach(([barIndex,layerOpacity,],layerIndex)=>{
+    const inset=layerIndex;
+    const layerRx=Math.max(.35,rx-inset*.13);
+    const layerRy=Math.max(1.2,ry-inset*.28);
+    const strokeWidth='.52';
+    const loopOpacity=(layerOpacity*.78).toFixed(3);
+    // 楕円の基準サイズ・針位置は維持し、縦位置のみ上げてコース線を下部へ通す。
+    svg+=`<ellipse cx="${p.x.toFixed(2)}" cy="${(p.y-layerRy*.84).toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="${colorFor(barIndex)}" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}"/>`;
+   });
   }
  }
  if(!densityError&&(state.needleLoopMode|| (state.showNeedleLoops===false?'off':'normal'))!=='only'){
