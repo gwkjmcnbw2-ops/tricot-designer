@@ -1165,7 +1165,7 @@ function draw(){
     const layerRy=Math.max(1.2,ry-inset*.18);
     const gradientId='needleLoopGrad'+(loopGradientIndex++);
     const loopColor=colorFor(barIndex);
-    svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-layerRy).toFixed(2)}" x2="0" y2="${(loopCy+layerRy).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.96).toFixed(3)}"/><stop offset="30%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.82).toFixed(3)}"/><stop offset="68%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.34).toFixed(3)}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.025).toFixed(3)}"/></linearGradient></defs><ellipse cx="${p.x.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}"/>`;
+    svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-layerRy).toFixed(2)}" x2="0" y2="${(loopCy+layerRy).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.96).toFixed(3)}"/><stop offset="30%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.82).toFixed(3)}"/><stop offset="68%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.50).toFixed(3)}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.025).toFixed(3)}"/></linearGradient></defs><ellipse cx="${p.x.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}"/>`;
    });
   }
  }
