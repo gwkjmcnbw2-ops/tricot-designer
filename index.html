@@ -1162,15 +1162,12 @@ function draw(){
     const layerRy=Math.max(1.2,ry-inset*.28);
     const strokeWidth='.52';
     const loopOpacity=(layerOpacity*.78).toFixed(3);
-    // 全レイヤーで楕円の中心位置を共通化。線の濃さは変えず、下側の輪郭だけ短くして重なりを表現する。
+    // 全レイヤーで楕円の中心位置を共通化し、重ねても上下にずれないようにする。
+    // 楕円上部は色を見せ、下部は透過させて重なりを控えめに表現する。
     const loopCy=p.y-ry*.84;
-    const cx=p.x, left=(cx-layerRx).toFixed(2), right=(cx+layerRx).toFixed(2);
-    const cy=loopCy.toFixed(2), lowerY=(loopCy+layerRy*.866).toFixed(2);
-    const rightLower=(cx+layerRx*.5).toFixed(2), leftLower=(cx-layerRx*.5).toFixed(2);
+    const gradientId='needleLoopGrad'+(loopGradientIndex++);
     const loopColor=colorFor(barIndex);
-    const loopStroke=`stroke="${loopColor}" stroke-width="${strokeWidth}" stroke-opacity="${loopOpacity}" fill="none" stroke-linecap="round"`;
-    // 上側は輪郭を大きく見せ、下側は左右の短い弧だけ残して交差・重なりを控えめにする。
-    svg+=`<path d="M${left},${cy} A${layerRx.toFixed(2)},${layerRy.toFixed(2)} 0 0 0 ${right},${cy}" ${loopStroke}/><path d="M${right},${cy} A${layerRx.toFixed(2)},${layerRy.toFixed(2)} 0 0 1 ${rightLower},${lowerY}" ${loopStroke}/><path d="M${leftLower},${lowerY} A${layerRx.toFixed(2)},${layerRy.toFixed(2)} 0 0 1 ${left},${cy}" ${loopStroke}/>`;
+    svg+=`<defs><linearGradient id="${gradientId}" x1="0" y1="${(loopCy-layerRy).toFixed(2)}" x2="0" y2="${(loopCy+layerRy).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${loopColor}" stop-opacity="${loopOpacity}"/><stop offset="100%" stop-color="${loopColor}" stop-opacity="${(layerOpacity*.12).toFixed(3)}"/></linearGradient></defs><ellipse cx="${p.x.toFixed(2)}" cy="${loopCy.toFixed(2)}" rx="${layerRx.toFixed(2)}" ry="${layerRy.toFixed(2)}" fill="none" stroke="url(#${gradientId})" stroke-width="${strokeWidth}"/>`;
    });
   }
  }
